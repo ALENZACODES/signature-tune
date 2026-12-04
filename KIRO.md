@@ -61,6 +61,10 @@ UTC-5, so these fall on 4 December 2026 in local time.
 | sess_f782e47c-cb97-499e-96da-1868ac5439d4 | Update KIRO.md Session Table | 2026-12-04T08:31:30Z |
 | sess_82369eda-eaf9-4a70-90b2-2facde98b083 | Implement Cipher Decoder and Acceptance Criteria | 2026-12-04T09:01:41Z |
 | sess_128b68e2-5dbc-4687-b727-216e9790bae0 | Signature Tune Spec With EARS Criteria (documents, evidence package, and a card layout fix) | 2026-12-04T09:20:36Z |
+| sess_428c8822-d9cd-4d30-b306-c3575d2acc2d | Replace Convolve Reverb With Algorithmic Filter | 2026-12-04T10:53:33Z |
+| sess_9c9906e1-3615-4c6f-b234-eb6f2ae5908b | Fix Judges Button Contrast And Accessibility | 2026-12-04T11:12:23Z |
+| sess_a938e3d5-98ca-48d9-a8e4-87ca59262222 | Correct Signature Tune Documentation | 2026-12-04T11:26:50Z |
+| sess_7e6b80f0-6149-469e-b2c0-5fadffc5b19c | Fix Printed Card Layout Collisions | 2026-12-04T11:32:09Z |
 
 These later sessions (visual polish, two sound passes, the palace look, the
 documentation, the cipher decoder, and the documents-and-evidence session)
@@ -297,9 +301,10 @@ application code, the spec, the steering, the hooks, and the tests. A few things
 were done outside Kiro, and this is the honest list:
 
 - **Screenshots.** The images under `evidence/screenshots/` were captured from
-  the running application (a private headless browser driven from a Node script
-  during the verification sessions). Capturing and saving the image files is not
-  itself a Kiro action.
+  the running application (a private headless browser). Capturing and saving the
+  image files is not itself a Kiro action. After the printed-card layout fix,
+  shots 01 to 04 were taken again so the judges page shows the current card and
+  player. Shot 01 is a normal viewport capture, not a stitched full-page one.
 - **Git commits and pushes.** Committing the work and pushing it to the GitHub
   remote were run outside the agent.
 - **A few small wording edits.** Minor copy tidying in the public text was made
@@ -307,10 +312,10 @@ were done outside Kiro, and this is the honest list:
 - **The live deployment.** Enabling and checking GitHub Pages at the canonical
   URL happened outside Kiro.
 
-The later phases (responsive playback, the visual and form defect fixes, and
-this correction pass) respond to written outside-review notes. Those notes came
-from a review done outside Kiro; the changes they asked for were made in Kiro
-sessions.
+The later phases (responsive playback, the visual and form defect fixes, the
+evidence correction pass, and the printed-card transform fix) respond to written
+outside-review notes. Those notes came from a review done outside Kiro; the
+changes they asked for were made in Kiro sessions.
 
 ## Answers to the Devpost Kiro prompts
 
