@@ -1574,4 +1574,32 @@ honestly. The cipher, codec, arranger, and routing behaviour were not changed.
 - `tests/media-durations.test.js` passes against the freshly rendered `media/durations.json`.
 - `evidence/test-results.txt` regenerated from a real `npm test` run.
 
-CI run: (link added after push)
+CI run that executed the suite after the fix: https://github.com/ALENZACODES/signature-tune/actions/runs/47337054103 (commit 26d4584, PROP_SEED=81, 156 tests, 156 passed, 0 failed, reporter guard reported 156 tests).
+
+## Session 17: neutral authorship wording in steering and hooks (2026-12-04)
+
+A wording-only pass over the `.kiro/` steering and hook text, plus one evidence link.
+No product code, tests, styles, or public pages changed.
+
+- `.kiro/steering/product.md`: rewrote the closing "Identity and credit" paragraph as a
+  neutral scope and authorship rule (John Khan is the sole author; public text describes
+  the product and how it was built with Kiro and stays on the greeting-card topic; no
+  personal, professional, educational, or institutional details). Removed the earlier
+  "Kiro is the only named development tool" sentences without naming any other tool.
+- `.kiro/hooks/spec-alignment.json`: reworded the review prompt's "the copy rules
+  including Kiro as the only named development tool ..." to "the copy and authorship
+  rules including the phrase scan code in interface copy, the scan-code trademark notice
+  only in README.md, no em dashes, and no visible escaped line-break sequences." The hook
+  is otherwise unchanged and remains valid JSON.
+- Checked the rest of `.kiro/` (steering, hooks, specs) for the same "only named"
+  wording. The remaining mentions in `tasks.md` are historical completed-task lines
+  describing past edits and were left as they are; the `copy.md` note about the
+  public-copy script is already neutral.
+- Replaced the placeholder "CI run: (link added after push)" line above with the real CI
+  run that executed the suite after the Session 14 fix.
+
+### Checks
+
+- `npm test`: 177 tests, 177 passed, 0 failed. Count unchanged, so
+  `evidence/test-results.txt` was not regenerated.
+- `node scripts/check-public-copy.mjs`: no violations.

@@ -90,7 +90,6 @@ join changed look. The current rules:
 Author: John Khan. Location: Toronto, Ontario. Event: Kiroween 2026. Category:
 Frankenstein. Licence: MIT.
 
-Kiro is the only named development tool in any public material. No other development
-assistant, model, company, or tool is named anywhere. No university, institution, or
-academic reference appears anywhere. The product has no connection to finance or mortgage
-topics.
+John Khan is the sole author. Public text describes the product and how it was built with
+Kiro, and stays on the greeting-card topic. Do not add personal, professional,
+educational, or institutional details.
