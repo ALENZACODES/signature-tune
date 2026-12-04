@@ -28,6 +28,8 @@ Live site: https://alenza.dev/signature-tune/
 
 Repository: https://github.com/ALENZACODES/signature-tune
 
+Demo video: https://youtu.be/3qa7F3RAZX4
+
 ## Try the demo
 
 Open the primary demo card for Michael, from Sarah, and tap Play. The message
