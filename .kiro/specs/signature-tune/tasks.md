@@ -439,3 +439,59 @@ after its check passes.
   the full greeting, the cipher demo, the skip link, and the Michael Smith card in headless
   Chrome; append a Session 8 entry to the development log.
   - _Requirements: R9.6_
+
+## Phase 9: Card layout fix, documents, and the evidence package (session 9)
+
+A reviewer's free fixes: keep the card ornament off the text, state the purpose and the
+precise cipher wording everywhere, and build an honest evidence package on the judges page
+and in the documents. Each task is ticked only after its check passes.
+
+- [x] 9.1 Fix the printed card layout in src/card.js so the gold corner flourishes stay
+  clear of every text element (wordmark, tagline, name, sender line, scan instruction) and
+  of the scan code quiet zone, keeping the gilded frame and wax seal. Export the card
+  geometry and a layout record, and add tests in tests/svg.test.js that the text anchor
+  positions sit inside a safe box clear of the corner flourish regions and that the caption
+  fits within the card width.
+  - _Requirements: R13.1, R13.2, R5.2, R5.5_
+- [x] 9.2 Add the purpose statement directly under the introduction on judges.html and near
+  the top of README.md and docs/devpost-draft.md: words into a musical keepsake, who it is
+  for, and what it is useful for, with no claims about tested reactions or ages. Keep the
+  tagline "Every name has a tune."
+  - _Requirements: R13.3, A1_
+- [x] 9.3 Replace any claim of lossless or sound-decodable whole song in judges.html,
+  README.md, KIRO.md, and docs/devpost-draft.md with the precise cipher wording (P12 note
+  decoding, P10 exact preservation in link and melody events, P11 accompaniment, other
+  scripts and emoji not always recoverable from sound). Note that "From" is shown on screen
+  while the sender's name is encoded, and mention the interactive demo in How it works.
+  - _Requirements: R13.4, A3_
+- [x] 9.4 Create evidence/traceability.md with one concise table (Requirement,
+  Implementation, Proof, Kiro session), rows for cipher correctness, card serialization,
+  playback correctness, name independence, full greeting song, canonical note decoding, and
+  the session 8 interaction fixes, using the real session identifiers and relative links.
+  - _Requirements: R13.5, A2_
+- [x] 9.5 Correct the judges.html property table: add real seeds and 200-case counts for
+  P1, P2, P3, and P9; add the P12 row with its real seed; state that some song-property
+  cases skip generated inputs that fail card validation; and update the total test count
+  from a fresh run everywhere it appears (judges.html, README.md, KIRO.md, devpost draft).
+  - _Requirements: R13.6, A2_
+- [x] 9.6 Highlight two real Kiro examples on judges.html and in KIRO.md: the public-copy
+  hook failures during the palette rework and their fix, and the before-and-after audio
+  refinement across the two sound passes, quoting only what the logs show.
+  - _Requirements: R13.7, A2_
+- [x] 9.7 Build the evidence package on judges.html: a primary demo block with a static
+  Michael Smith anchor (exact script URL) and an arrangement link above every sample; rename
+  "Try it in twenty seconds" to "Start the demo in seconds" and state the arrangement is
+  about 37 seconds; a Screenshots section with the six named images (width and height set);
+  an Evidence links section with GitHub links to the documents, specs, steering, hooks,
+  tests, and the CI workflow; and links to the three arrangements, keeping the CSP working.
+  Add matching short sections to README.md and docs/devpost-draft.md. No video link.
+  - _Requirements: R13.8, R13.10, A5_
+- [x] 9.8 Add sessions 8 and 9 to the KIRO.md session table with their real identifiers (or
+  a clear note if session 9's identifier cannot be read), and mention the CI workflow.
+  - _Requirements: R13.9_
+- [x] 9.9 Run npm test and the public-copy check through the hook wrapper until both pass,
+  regenerate evidence/test-results.txt from a fresh npm test run, serve the repo and verify
+  in headless Chrome with scripting disabled that the Michael Smith anchor exists and its
+  link matches the script output and that no card flourish crosses text, then append a
+  Session 9 entry to the development log.
+  - _Requirements: R13.1, R13.8, R9.6_

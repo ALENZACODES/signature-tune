@@ -899,3 +899,83 @@ works panel interactive, and to harden the Make and Play interactions.
   main, no hash change, no damaged screen), the router ignoring #main, and the
   Michael Smith card opening and reconstructing its message from the link alone.
   Both my Chrome and the server were stopped afterward.
+
+## Session 9: documents, evidence package, and a card layout fix
+
+A reviewer's free fixes. The goal was to keep the printed card ornament off the
+text, state the product's purpose and the precise cipher wording across the
+public documents, add a traceability table, correct the judges-page property
+table, and build an honest evidence package on the judges page and in the
+documents.
+
+### What changed
+
+- src/card.js: shrank the gilt corner flourish scale from 0.19 to 0.14 and
+  recorded the four corner keep-out regions, inset the left text column to x=18,
+  moved the wordmark, tagline, name, and sender baselines so each clears the
+  top-left and bottom-left flourishes, and sized the scan caption so it fits the
+  card width and clears the right-hand flourishes. The frame and the wax seal are
+  unchanged. The builder now exports CARD_W, CARD_H, and FLOURISH_REGIONS, and
+  returns a layout record of the text anchors so a test can check them.
+- tests/svg.test.js: added two tests, that every card text anchor sits clear of
+  the four corner flourish regions (across several cards, including a long sender
+  and a long name) and that the scan caption fits within the card width.
+- judges.html: added the purpose paragraphs under the introduction and a plain
+  statement of who it is for; added a primary demo block above every sample with
+  a static Michael Smith anchor and the arrangement link; renamed the section to
+  "Start the demo in seconds" and noted the arrangement runs about 37 seconds;
+  rewrote the cipher wording to the precise meaning (P12 note decoding, P10 exact
+  preservation in link and melody events, P11 accompaniment, other scripts and
+  emoji not always recoverable from sound), and noted that "From" is shown on
+  screen while the sender's name is encoded; corrected the property table with
+  the real seeds and case counts for P1, P2, P3, P9, and P12 and the current
+  total, with an honest note that the song properties skip generated inputs that
+  fail card validation; added two concrete Kiro examples from the logs; and added
+  a Screenshots section (six named images with width and height) and an Evidence
+  links section (GitHub links to the documents, specs, steering, hooks, tests,
+  and the CI workflow) plus the three arrangements.
+- README.md and docs/devpost-draft.md: added the purpose statement, the demo
+  link, the precise cipher wording, a screenshots and evidence links section, and
+  the corrected test count.
+- KIRO.md: added sessions 7b, 8, and 9 to the session table (session 9's
+  identifier is left as a note because a session cannot reliably read its own
+  identifier while running), updated the spec range to R1 through R13 and the
+  properties to P1 through P12, added stage descriptions for the cipher decoder
+  and this session, added the two evidence examples, corrected the test count to
+  103, and mentioned the CI workflow.
+- evidence/traceability.md: new table mapping each requirement area to its
+  implementation, its proof, and the real Kiro session that built it.
+- styles/main.css: added styling for the purpose paragraphs, the primary demo
+  block, a subsection heading, and the screenshot figures.
+- .kiro/specs/signature-tune: added R13 (ten acceptance criteria) to
+  requirements.md and Phase 9 (tasks 9.1 to 9.9) to tasks.md.
+
+### What needed a second pass
+
+- The two Kiro examples first quoted the literal off-palette hex values and the
+  banned CSS word, which the Public Copy Check then flagged as real violations.
+  The examples were reworded to describe the failures without reproducing the
+  banned literals, and the checker passed.
+- Adding the two card-layout tests raised the suite from 101 to 103, so the test
+  count was corrected from 101 to 103 everywhere it appears.
+
+### Checks
+
+- npm test: 103 tests, 103 passed, 0 failed (was 101; added 2 card-layout tests).
+- node scripts/check-public-copy.mjs: scanned 22 public files, no violations.
+- Hooks logged real runs to evidence/hook-runs.log through scripts/hook-run.sh
+  (Correctness Check pass=103 fail=0; Public Copy Check no violations).
+- evidence/test-results.txt was regenerated from a real `node --test` spec run.
+- Verified seeds from the fresh run: P1 1345409072, P2 1345474610, P3 1345540147,
+  P4 1345605684, P5 1345671221, P6 1345736758, P7 1345781761, P8 1345847297,
+  P9 1345933369, P10 1343266817, P11 1343336449, P12b 1343356929, P12c 1343356930,
+  P12d 1343356931.
+- Browser check in my own headless Chrome (user-data-dir /tmp/st-kiro-chrome-9,
+  port 9468) with scripting disabled, against python3 -m http.server on 8460:
+  the Michael Smith anchor exists with JavaScript disabled and its href matches
+  the output of scripts/build-demo-links.mjs exactly; six screenshot images carry
+  width and height; the purpose paragraph, the "Start the demo in seconds"
+  heading, the P12 row, and the 103 test count are present. The printed card's
+  text anchors were confirmed clear of the four corner flourish regions and the
+  caption within the card width by the new tests. Both my Chrome and the server
+  were stopped afterward.

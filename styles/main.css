@@ -908,3 +908,50 @@ textarea:focus {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.95em;
 }
+
+/* Purpose paragraphs under the introduction */
+.purpose {
+  max-width: 60ch;
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+  color: var(--navy);
+}
+
+/* Primary demo block */
+.primary-demo {
+  margin: 1rem 0 0;
+  font-size: 1.1rem;
+  line-height: 1.9;
+}
+.primary-demo .demo-link {
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+/* A smaller heading inside a section */
+.subsection-heading {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.3rem;
+  margin: 1.5rem 0 0.4rem;
+  color: var(--navy);
+}
+
+/* Screenshots */
+.shot {
+  margin: 0 0 1.5rem;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 520px;
+  border: var(--gold-rule);
+  border-radius: 4px;
+  background: var(--white);
+}
+.shot figcaption {
+  margin-top: 0.4rem;
+  color: var(--muted-navy);
+  font-size: 0.95rem;
+}

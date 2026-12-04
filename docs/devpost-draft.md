@@ -18,6 +18,30 @@ scan code. The recipient scans it, taps Play, and the message appears one
 character at a time, each with its own note. The whole greeting travels inside
 the card link, so there is no account and no message database.
 
+## Why it matters
+
+Ordinary greetings are easy to send and easy to forget. Signature Tune turns your
+own words into a musical keepsake. A birthday wish, a thank you, or a simple I
+love you becomes a personal melody that someone can hold, scan, hear, and keep.
+No musical experience, no account, and no installation. Just your words, a piece
+of paper, and a song made from the greeting itself. It is for anyone sending a
+card to family, a partner, a friend, or a teacher.
+
+## Try the demo
+
+Open the primary demo card for Michael, from Sarah, and tap Play. The message
+appears in time with the melody. The full arrangement runs about 37 seconds.
+
+- Demo card: https://alenza.dev/signature-tune/#v1.WyJNaWNoYWVsIFNtaXRoIiwiSSBsb3ZlIHlvdSBNaWNoYWVsIFNtaXRoLCB5b3UgYXJlIG15IGFsbCIsIlNhcmFoIl0
+- Arrangement: `media/01-for-michael.mp3`
+
+Screenshots are under `evidence/screenshots/` (the desktop maker, the mobile
+player, a message mid-reveal, the print preview, the How it works panel, and the
+five-part diagram). The build evidence is in `KIRO.md`,
+`evidence/traceability.md`, `evidence/development-log.md`,
+`evidence/hook-runs.log`, `evidence/test-results.txt`, and the CI workflow at
+`.github/workflows/test.yml`.
+
 ## Inspiration
 
 Every name already has a rhythm when you say it. We wanted to turn that into
@@ -52,6 +76,17 @@ Turning a name into a melody is not claimed as a new invention on its own. The
 invention is the combination: five familiar parts sewn into one piece of paper
 that plays its own song. On the judges page the five parts are shown joined by a
 gilded thread, which is the Frankenstein join in the palace look.
+
+Every letter maps deterministically to a note. The canonical A to Z cipher is
+reversible: `decodeNotes` recovers A to Z text from the canonical pitch and
+duration alone, with no stored characters (property P12). The complete greeting
+is always preserved exactly in the card link and in the song's melody-event
+representation (property P10). Other writing systems and emoji still produce
+deterministic notes, but their original characters cannot always be recovered
+from sound alone. The accompaniment adds richness without changing the encoded
+greeting (property P11). The card and the player show the word "From" before the
+sender, while it is the sender's name that is encoded. You can try the cipher in
+the How it works panel on the card maker.
 
 ## How we built it
 
@@ -94,7 +129,7 @@ include sensitive information.
 
 ## Challenges we ran into
 
-- Keeping the melody losslessly reversible for A to Z while still letting other
+- Keeping the A to Z cipher reversible from the notes alone while still letting other
   writing systems and emoji produce a melody. The original text is always kept
   safe in the card link, so nothing is lost even when the notes alone cannot be
   read back.
@@ -124,12 +159,14 @@ capacity) concrete and testable, and kept later changes honest.
 
 ## Measurable correctness
 
-A fresh run of `npm test` reports 69 tests passing, 0 failing. The suite covers
-the correctness properties P1 through P11; the serialization, capacity,
-decoding, playback, and full-song properties each run 200 seeded cases plus
-fixed regression cases, and each prints its seed so a run reproduces exactly. The
-public-copy checker reports no violations. These are the real numbers, not
-estimates.
+A fresh run of `npm test` reports 103 tests passing, 0 failing. The suite covers
+the correctness properties P1 through P12; the serialization, capacity,
+decoding, playback, full-song, and note-decoding properties each run 200 seeded
+cases plus fixed regression cases, and each prints its seed so a run reproduces
+exactly. The song properties (P10, P11, and the full-song part of P12) skip any
+generated input that fails card validation, so their generated-case counts are
+not all assertions on valid cards. The public-copy checker reports no violations.
+These are the real numbers, not estimates.
 
 ## Built with
 

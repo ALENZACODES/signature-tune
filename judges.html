@@ -26,14 +26,21 @@
         <div class="hero-text">
           <h1 class="screen-heading">For the judges</h1>
           <p class="intro">Signature Tune is paper that carries its own song. A sender types a name, hears its melody, adds a message, and prints a card. The card carries a scan code. The recipient scans it, the player opens in the browser, and the message appears one character at a time, each with its own note. The greeting travels inside the card link, so there is no account and no message database.</p>
+          <p class="purpose">Ordinary greetings are easy to send and easy to forget. Signature Tune turns your own words into a musical keepsake. A birthday wish, a thank you, or a simple "I love you" becomes a personal melody that someone can hold, scan, hear, and keep. No musical experience, no account, and no installation. Just your words, a piece of paper, and a song made from the greeting itself.</p>
+          <p class="purpose">It is for anyone sending a card to family, a partner, a friend, or a teacher. Use it for a birthday, a thank you, a note to someone far away, or any small message you would rather hand over than text.</p>
         </div>
         <div class="hero-art" id="judges-music-box" aria-hidden="true"></div>
       </div>
     </section>
 
-    <section class="judges-section" aria-labelledby="try-heading">
-      <h2 id="try-heading" class="section-heading">Try it in twenty seconds</h2>
-      <p>Start with the primary demo, a card for Michael Smith, from Sarah. Open it, tap Play, and watch the message "I love you Michael Smith, you are my all" appear in time with the melody. Then try the birthday card and the thank you note below. Each sample is a real card: its link was built by the same encoder a sender uses, and the player rebuilds the greeting from the link alone.</p>
+    <section class="judges-section" aria-labelledby="demo-heading">
+      <h2 id="demo-heading" class="section-heading">Start the demo in seconds</h2>
+      <p>Start with the primary demo, a card for Michael, from Sarah. Open it, tap Play, and watch the message "I love you Michael Smith, you are my all" appear in time with the melody. The full arrangement runs about 37 seconds. Then try the birthday card and the thank you note below. Each sample is a real card: its link was built by the same encoder a sender uses, and the player rebuilds the greeting from the link alone.</p>
+      <p class="primary-demo">
+        <a class="demo-link" href="https://alenza.dev/signature-tune/#v1.WyJNaWNoYWVsIFNtaXRoIiwiSSBsb3ZlIHlvdSBNaWNoYWVsIFNtaXRoLCB5b3UgYXJlIG15IGFsbCIsIlNhcmFoIl0">For Michael, from Sarah: open and play this card</a>
+        <br>
+        <a href="media/01-for-michael.mp3">Hear the full arrangement (about 37 seconds)</a>
+      </p>
     </section>
 
     <section class="judges-section" aria-labelledby="samples-heading">
@@ -48,9 +55,9 @@
       <p>Signature Tune joins five small machines into one working object. A gilded thread shows how the separate parts are sewn together, which is the Frankenstein idea in the palace look: five pieces joined into one.</p>
       <div id="judges-diagram-host" class="five-parts-host"></div>
       <ol class="judges-parts">
-        <li><strong>Letter cipher.</strong> Each letter becomes one note. Ten pitches and three note lengths make thirty slots. A goes to the first slot, B to the next, through Z, with spaces and a few marks in the last slots. A to Z can be read straight back from the notes.</li>
-        <li><strong>Music box.</strong> The whole card plays as a short song, synthesized in the browser from code: a music-box lead over a soft accompaniment. Only the melody carries the words; the chords and the gentle beat fill out the song.</li>
-        <li><strong>Paper card.</strong> The finished card is drawn as SVG with explicit fills, as a royal invitation with a gold frame and a wax seal, so it prints cleanly without background graphics. The message is never printed on the paper.</li>
+        <li><strong>Letter cipher.</strong> Every letter maps deterministically to one note. Ten pitches and three note lengths make thirty slots. A goes to the first slot, B to the next, through Z, with a space and a few marks in the last slots. The canonical A to Z cipher is reversible: <code>decodeNotes</code> reads A to Z text back from the canonical pitch and duration alone, with no stored characters (property P12). Other writing systems and emoji still produce deterministic notes, but their original characters cannot always be recovered from sound alone; the complete greeting is always preserved exactly in the card link and in the song's melody-event representation (property P10). You can try this yourself in the How it works panel on the card maker, where the word LOVE and any short word you type are shown as notes and read back from the notes.</li>
+        <li><strong>Music box.</strong> The whole card plays as a short song, synthesized in the browser from code: a music-box lead over a soft accompaniment. Only the melody carries the words. The chords and the gentle beat add richness without changing the encoded greeting (property P11).</li>
+        <li><strong>Paper card.</strong> The finished card is drawn as SVG with explicit fills, as a royal invitation with a gold frame and a wax seal, so it prints cleanly without background graphics. The message is never printed on the paper. The card and the player show the word "From" before the sender, while it is the sender's name that is encoded in the card.</li>
         <li><strong>Scan code.</strong> The card link is turned into a scan code on the paper, on a clean white surface with its quiet zone kept clear.</li>
         <li><strong>Link as storage.</strong> The whole greeting is packed into the card link. There is no server and no database; the card carries its own song.</li>
       </ol>
@@ -63,27 +70,28 @@
 
     <section class="judges-section" aria-labelledby="correctness-heading">
       <h2 id="correctness-heading" class="section-heading">Measurable correctness</h2>
-      <p>The pure logic carries numbered correctness properties, implemented as property tests with seeded, deterministic generators. Each property test runs 200 generated cases plus fixed regression cases, and prints its seed and case count so a run reproduces exactly. The most recent full run reported 69 tests passing, 0 failing.</p>
+      <p>The pure logic carries numbered correctness properties, implemented as property tests with seeded, deterministic generators. Each seeded property runs 200 generated cases plus fixed regression cases, and prints its seed and case count so a run reproduces exactly. The most recent full run reported 103 tests passing, 0 failing.</p>
       <table class="props-table">
         <caption>Correctness properties and their most recent recorded seeds</caption>
         <thead>
           <tr><th scope="col">Property</th><th scope="col">What it checks</th><th scope="col">Seed and cases</th></tr>
         </thead>
         <tbody>
-          <tr><td>P1</td><td>A to Z letters round-trip exactly through the cipher.</td><td>regression cases</td></tr>
-          <tr><td>P2</td><td>Case does not change the melody; upper and lower map alike.</td><td>regression cases</td></tr>
-          <tr><td>P3</td><td>Every note lands in the scale; the fallback is deterministic.</td><td>regression cases</td></tr>
-          <tr><td>P4</td><td>A card survives packing into a link and unpacking back.</td><td>seed 1345605684, 200 cases + 5</td></tr>
+          <tr><td>P1</td><td>A to Z letters round-trip exactly through the cipher.</td><td>seed 1345409072, 200 cases + 3 regression</td></tr>
+          <tr><td>P2</td><td>Case does not change the melody; upper and lower map alike.</td><td>seed 1345474610, 200 cases + regression</td></tr>
+          <tr><td>P3</td><td>Every note lands in the scale; the fallback is deterministic.</td><td>seed 1345540147, 200 cases + 5 regression</td></tr>
+          <tr><td>P4</td><td>A card survives packing into a link and unpacking back.</td><td>seed 1345605684, 200 cases + 5 regression</td></tr>
           <tr><td>P5</td><td>The scan-code capacity gate matches the real encoder.</td><td>seed 1345671221, 200 cases + boundary</td></tr>
-          <tr><td>P6</td><td>Decoding is total and safe: it never throws on bad input.</td><td>seed 1345736758, 200 cases + 9</td></tr>
-          <tr><td>P7</td><td>Playback reveals characters in order, after the signature melody.</td><td>seed 1345781761, 200 cases + 1</td></tr>
-          <tr><td>P8</td><td>A stopped session cannot keep revealing text.</td><td>seed 1345847297, 200 cases + 2</td></tr>
-          <tr><td>P9</td><td>The melody of a name does not depend on the message or sender.</td><td>regression cases</td></tr>
-          <tr><td>P10</td><td>The full-card song round-trips: the melody recovers the exact fields.</td><td>seed 1343266817, 200 cases + 8</td></tr>
-          <tr><td>P11</td><td>Decorative events carry no text and are ignored by the decoder.</td><td>seed 1343336449, 200 cases + 8</td></tr>
+          <tr><td>P6</td><td>Decoding is total and safe: it never throws on bad input.</td><td>seed 1345736758, 200 cases + 9 regression</td></tr>
+          <tr><td>P7</td><td>Playback reveals characters in order, after the signature melody.</td><td>seed 1345781761, 200 cases + 1 regression</td></tr>
+          <tr><td>P8</td><td>A stopped session cannot keep revealing text.</td><td>seed 1345847297, 200 cases + 2 regression</td></tr>
+          <tr><td>P9</td><td>The melody of a name does not depend on the message or sender.</td><td>seed 1345933369, 200 cases</td></tr>
+          <tr><td>P10</td><td>The full-card song round-trips: the melody recovers the exact fields.</td><td>seed 1343266817, 200 cases + 8 regression</td></tr>
+          <tr><td>P11</td><td>Decorative events carry no text and are ignored by the decoder.</td><td>seed 1343336449, 200 cases + 8 regression</td></tr>
+          <tr><td>P12</td><td>Canonical note pitch and duration decode back to A to Z text, with no stored characters.</td><td>seeds 1343356929, 1343356930, 1343356931, 200 cases each</td></tr>
         </tbody>
       </table>
-      <p class="props-honest">These seeds come from the development log and from a fresh run of the test suite. The count of 69 tests is the current run, not an estimate. Anyone can reproduce it with <code>npm test</code>.</p>
+      <p class="props-honest">These seeds come from a fresh run of the test suite and from the development log. The count of 103 tests is the current run, not an estimate. Anyone can reproduce it with <code>npm test</code>. The song properties P10, P11, and the full-song part of P12 skip any generated input that fails card validation, so their generated-case counts are not all assertions on valid cards; the cases that pass validation are the ones that assert the property.</p>
     </section>
 
     <section class="judges-section" aria-labelledby="kiro-heading">
@@ -93,8 +101,14 @@
         <li><strong>Steering first.</strong> The <code>.kiro/steering</code> files set the product, the technology constraints, the brand, the privacy rules, and the writing standards before any code was written, so each session worked to the same rules.</li>
         <li><strong>A written spec.</strong> The <code>.kiro/specs/signature-tune</code> folder holds the EARS requirements (R1 through R11), the design with the cipher and data model, the numbered correctness properties, and the task list. The Analyze Requirements button in the IDE was not used; the equivalent review was written by Kiro in the CLI as <code>requirements-analysis.md</code>.</li>
         <li><strong>Hooks for safety.</strong> Two save hooks run on every change: one runs the test suite, one runs the public-copy checker. A turn-end hook reviews the changes against the spec and the steering. Their runs are recorded in <code>evidence/hook-runs.log</code>.</li>
-        <li><strong>Session by session.</strong> The foundation and steering came first, then the pure engine and its tests, then the Make, Play, and card screens, then visual polish, then two passes on the song and sound, then the current palace look, and finally the documentation. Each session left a log in <code>evidence/</code>.</li>
+        <li><strong>Session by session.</strong> The foundation and steering came first, then the pure engine and its tests, then the Make, Play, and card screens, then visual polish, then two passes on the song and sound, then the current palace look, the cipher decoder with its interactive demo, and the documentation. Each session left a log in <code>evidence/</code>.</li>
         <li><strong>Tests as the contract.</strong> The correctness properties were written into the design and implemented as tests, and no property was ever weakened to make a test pass.</li>
+      </ul>
+      <h3 class="subsection-heading">Two things the evidence shows</h3>
+      <p>These are drawn straight from the recorded logs, with nothing added.</p>
+      <ul class="kiro-list">
+        <li><strong>The copy hook caught off-brand colour and a banned word, and recorded the fix.</strong> During the palace rework, the Public Copy Check save hook failed. <code>evidence/hook-runs.log</code> shows a run of <code>exit=1</code> lines from 03:02 to 03:07 quoting the offending source, including a non-palette hex used for the wax-seal shading and two colour defaults left over from the previous palette. The checker also flagged a word in the CSS that matched one of the banned tool names. The session log records the fix: the wax-seal shading moved to an approved burgundy with reduced opacity, and the offending declarations were removed. The next line in the hook log, at 03:07:57, shows the checker passing with no violations.</li>
+        <li><strong>The sound improved across two measured passes.</strong> The first song pass measured the rendered demo at a peak of -3.24 dBFS with 0 clipped samples, and an earlier render had about 1,500 large sample-to-sample jumps that were removed by band-limiting the excitation and adding short click-free attacks. The second pass retuned the voices and the arrangement and measured the demo again: peak -1.56 dBFS (below -1), 0 clips, RMS from -14.14 to -10.99 dBFS, and the duration from 35.48 to 36.67 seconds. Both measurements are recorded in the session logs under <code>evidence/</code>.</li>
       </ul>
       <p class="kiro-honest">The full build log, with the real session identifiers and dates, is in <code>KIRO.md</code> and <code>evidence/development-log.md</code>.</p>
     </section>
@@ -103,6 +117,61 @@
       <h2 id="privacy-heading" class="section-heading">Privacy</h2>
       <p>A card holds only a name, an optional message, and an optional sender. Everything happens in the browser: making the melody, drawing the card and the scan code, decoding a link, and playing the sound. The app makes no network requests of its own at runtime and loads only its own files.</p>
       <p class="privacy-note">Your greeting is stored in the card link. Anyone with the link can open it. Do not include sensitive information. The link holds its data after the "#", which an ordinary page request does not send to a web server. That is not encryption: the link is readable by anyone who has it.</p>
+    </section>
+
+    <section class="judges-section" aria-labelledby="screens-heading">
+      <h2 id="screens-heading" class="section-heading">Screenshots</h2>
+      <p>These images were captured from the application. They are self-hosted, so the Content-Security-Policy allows them.</p>
+      <figure class="shot">
+        <img src="evidence/screenshots/01-desktop-maker-completed.png" width="1366" height="2216" alt="The card maker on desktop with a name, message, and sender filled in and a live card preview.">
+        <figcaption>The card maker on desktop, with a completed card and its live preview.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="evidence/screenshots/02-mobile-recipient-player.png" width="780" height="1688" alt="The player on a narrow mobile screen showing the invitation card and a Play button.">
+        <figcaption>The recipient player on a mobile screen.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="evidence/screenshots/03-message-partially-revealed.png" width="780" height="1688" alt="The player mid-playback with part of the message revealed one character at a time.">
+        <figcaption>A message partway through its reveal.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="evidence/screenshots/04-print-preview-card.png" width="1123" height="794" alt="The browser print preview showing one landscape card with the gold frame, name, scan code, and wax seal.">
+        <figcaption>The print preview: one landscape card, no message on the paper.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="evidence/screenshots/05-how-it-works-expanded.png" width="1100" height="1703" alt="The How it works panel expanded, with the interactive cipher demo showing a word as notes.">
+        <figcaption>The How it works panel with the interactive cipher demo.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="evidence/screenshots/06-five-part-diagram.png" width="1100" height="305" alt="The five-part diagram with the parts joined by a gilded thread.">
+        <figcaption>The five parts joined by a gilded thread.</figcaption>
+      </figure>
+    </section>
+
+    <section class="judges-section" aria-labelledby="evidence-heading">
+      <h2 id="evidence-heading" class="section-heading">Evidence</h2>
+      <p>Pre-rendered arrangements, produced offline by this project's own renderer from the same arranger and voices as the browser:</p>
+      <ul class="links-list">
+        <li><a href="media/01-for-michael.mp3">For Michael arrangement</a></li>
+        <li><a href="media/02-birthday-card.mp3">Birthday card arrangement</a></li>
+        <li><a href="media/03-thank-you-note.mp3">Thank you note arrangement</a></li>
+      </ul>
+      <p>Documents, the spec, the steering, the hooks, the tests, and the CI workflow. These point at the repository on GitHub, because the hosting service may not serve dot folders:</p>
+      <ul class="links-list">
+        <li><a href="https://github.com/ALENZACODES/signature-tune/blob/main/KIRO.md">KIRO.md: how the build was guided</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/blob/main/evidence/traceability.md">Traceability table</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/blob/main/evidence/development-log.md">Development log</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/blob/main/evidence/hook-runs.log">Hook run log</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/blob/main/evidence/test-results.txt">Test results</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/blob/main/.kiro/specs/signature-tune/requirements.md">Requirements (EARS)</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/blob/main/.kiro/specs/signature-tune/requirements-analysis.md">Requirements analysis</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/blob/main/.kiro/specs/signature-tune/design.md">Design</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/blob/main/.kiro/specs/signature-tune/tasks.md">Tasks</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/tree/main/.kiro/steering">Steering folder</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/tree/main/.kiro/hooks">Hooks folder</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/tree/main/tests">Tests folder</a></li>
+        <li><a href="https://github.com/ALENZACODES/signature-tune/blob/main/.github/workflows/test.yml">CI workflow</a></li>
+      </ul>
     </section>
 
     <section class="judges-section" aria-labelledby="links-heading">

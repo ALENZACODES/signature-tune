@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FakeDocument } from './fake-dom.js';
 import { buildTuneStrip } from '../src/tune-strip.js';
+import { buildCard, FLOURISH_REGIONS, CARD_W } from '../src/card.js';
 import {
   makeMatrix,
   matrixToSvg,
@@ -96,4 +97,56 @@ test('capacity check succeeds for a typical card', () => {
 
 test('matrixToSvg requires a document', () => {
   assert.throws(() => matrixToSvg([[true]], {}), /requires a DOM document/);
+});
+
+// Point (and its horizontal extent, for centred captions) is inside a box.
+function anchorOverlapsRegion(anchor, region) {
+  const half = anchor.halfWidth || 0;
+  const left = anchor.anchor === 'middle' ? anchor.x - half : anchor.x;
+  const right = anchor.anchor === 'middle' ? anchor.x + half : anchor.x;
+  const xOverlap = right >= region.x1 && left <= region.x2;
+  const yOverlap = anchor.y >= region.y1 && anchor.y <= region.y2;
+  return xOverlap && yOverlap;
+}
+
+test('card text anchors sit clear of the corner flourish regions', () => {
+  // Several cards, including a long sender and a long name, to exercise the
+  // bottom-left sender line and the title near the top-left flourish.
+  const cards = [
+    { name: 'Michael Smith', message: 'I love you Michael Smith, you are my all', sender: 'Sarah' },
+    { name: 'Nana', message: 'Happy birthday.', sender: 'Priyadarshini' },
+    { name: 'A', message: '', sender: '' },
+    { name: 'Mr Okafor', message: 'Thank you for a wonderful year.', sender: 'Alex' }
+  ];
+  for (const card of cards) {
+    const doc = new FakeDocument();
+    const result = buildCard(card, { document: doc });
+    assert.ok(result.ok, `card builds for ${card.name}`);
+    const { anchors } = result.layout;
+    assert.ok(anchors.length >= 5, 'card records its text anchors');
+    for (const anchor of anchors) {
+      for (const region of FLOURISH_REGIONS) {
+        assert.ok(
+          !anchorOverlapsRegion(anchor, region),
+          `${anchor.label} anchor overlaps a corner flourish region for ${card.name}`
+        );
+      }
+    }
+  }
+});
+
+test('card caption fits inside the card width', () => {
+  const doc = new FakeDocument();
+  const result = buildCard(
+    { name: 'Michael Smith', message: 'I love you', sender: 'Sarah' },
+    { document: doc }
+  );
+  assert.ok(result.ok);
+  const caption = result.layout.anchors.find((a) => a.label === 'caption');
+  assert.ok(caption, 'the card records a caption anchor');
+  assert.equal(caption.anchor, 'middle');
+  const left = caption.x - caption.halfWidth;
+  const right = caption.x + caption.halfWidth;
+  assert.ok(left >= 0, 'caption left edge stays on the card');
+  assert.ok(right <= CARD_W, 'caption right edge stays within the card width');
 });

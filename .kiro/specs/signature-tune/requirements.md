@@ -376,3 +376,66 @@ a versioned card fragment rather than showing the damaged-card screen.
 12.12. THE SYSTEM SHALL derive the demonstration card links for the judges page from the
 real codec and sample definitions through a script, so that each printed link decodes
 through the codec back to exactly the sample fields.
+
+### R13. Keep the card legible and present an honest evidence package
+
+**User story:** As a judge or a sender, I want the printed card to keep its ornament clear
+of every word, and I want the judges page and the documents to explain the product, the
+cipher, and the real build evidence accurately, so that I can review the project quickly
+and trust what it says.
+
+Acceptance criteria:
+
+13.1. THE SYSTEM SHALL draw the printed card so that each gold corner flourish stays clear
+of every text element on the card (the wordmark, the tagline, the recipient name, the
+sender line, and the scan instruction) and clear of the scan code's quiet zone, while
+keeping the gilded frame and the wax seal.
+
+13.2. THE SYSTEM SHALL keep the scan instruction caption within the card width.
+
+13.3. THE SYSTEM SHALL state, on the judges page and near the top of the README and the
+devpost draft, a plain purpose statement that explains what the product turns words into,
+who it is for (anyone sending a card to family, a partner, a friend, or a teacher), and
+what it is useful for, without claiming any tested reaction or any appeal to a particular
+age range.
+
+13.4. THE SYSTEM SHALL describe the cipher precisely in the judges page, the README, the
+KIRO file, and the devpost draft: every letter maps deterministically to a note; the
+canonical A to Z cipher is reversible and `decodeNotes` recovers A to Z text from canonical
+pitch and duration alone with no stored characters (P12); the complete greeting is
+preserved exactly in the card link and the song's melody-event representation (P10); other
+writing systems and emoji produce deterministic notes whose original characters cannot
+always be recovered from sound alone; and the accompaniment adds richness without changing
+the encoded greeting (P11). It SHALL note that the word "From" is shown on screen while the
+sender's name is what is encoded, and SHALL mention the interactive demo in How it works.
+
+13.5. THE SYSTEM SHALL present a traceability table in `evidence/traceability.md` mapping
+each requirement area to its implementation, its proof, and the real Kiro session that
+built it, with relative links to the implementation files.
+
+13.6. THE SYSTEM SHALL show, in the judges-page correctness table, the real seed and case
+count for every seeded property (including P1, P2, P3, P9, and P12) taken from a fresh test
+run, and SHALL state that some song-property cases skip generated inputs that fail card
+validation, so generated-case counts are not all assertions on valid cards. The total test
+count SHALL match a fresh run wherever it appears.
+
+13.7. THE SYSTEM SHALL highlight, on the judges page and in the KIRO file, two real
+examples drawn from the recorded evidence: the public-copy hook failures during the palette
+rework and how they were fixed, and the before-and-after audio refinement across the two
+sound passes, quoting only what the logs show.
+
+13.8. THE SYSTEM SHALL present, on the judges page, a primary demo block above every other
+sample with a plain static anchor whose link is the exact Michael Smith card URL produced
+by the demo-link script and that works with scripting disabled, a link to the pre-rendered
+arrangement, a screenshots section with width and height on each image, an evidence-links
+section linking the documents, specs, steering, hooks, tests, and the CI workflow, and
+links to the three pre-rendered arrangements, while keeping the Content-Security-Policy
+working for self-hosted images.
+
+13.9. THE SYSTEM SHALL record the session 8 and session 9 Kiro sessions in the KIRO session
+table with their real identifiers where known, and SHALL mention the CI workflow.
+
+13.10. THE SYSTEM SHALL NOT claim that any demonstration video exists, that the card was
+tested on a phone or printed on paper, or that the product produced any measured reaction
+from real users.
+

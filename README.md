@@ -14,9 +14,28 @@ character at a time, each character landing with its own note.
 The greeting travels inside the card link. There is no account, no installation,
 and no message database.
 
+Ordinary greetings are easy to send and easy to forget. Signature Tune turns
+your own words into a musical keepsake. A birthday wish, a thank you, or a simple
+I love you becomes a personal melody that someone can hold, scan, hear, and keep.
+No musical experience, no account, and no installation. Just your words, a piece
+of paper, and a song made from the greeting itself.
+
+It is for anyone sending a card to family, a partner, a friend, or a teacher. Use
+it for a birthday, a thank you, a note to someone far away, or any small message
+you would rather hand over than text.
+
 Live site: https://alenza.dev/signature-tune/
 
 Repository: https://github.com/ALENZACODES/signature-tune
+
+## Try the demo
+
+Open the primary demo card for Michael, from Sarah, and tap Play. The message
+appears one character at a time in time with the melody. The full arrangement
+runs about 37 seconds.
+
+- Demo card: https://alenza.dev/signature-tune/#v1.WyJNaWNoYWVsIFNtaXRoIiwiSSBsb3ZlIHlvdSBNaWNoYWVsIFNtaXRoLCB5b3UgYXJlIG15IGFsbCIsIlNhcmFoIl0
+- Arrangement: [`media/01-for-michael.mp3`](media/01-for-michael.mp3)
 
 ## What makes it a Frankenstein
 
@@ -32,6 +51,19 @@ Turning a name into a melody is not claimed as a new invention on its own. The
 interesting part is giving that melody a physical form that someone else can
 open and play. The five parts are shown joined by a gilded thread, so the whole
 reads as one object sewn together from separate pieces.
+
+Every letter maps deterministically to a note. The canonical A to Z cipher is
+reversible: `decodeNotes` recovers A to Z text from the canonical pitch and
+duration alone, with no stored characters (property P12). The complete greeting
+is always preserved exactly in the card link and in the song's melody-event
+representation (property P10). Other writing systems and emoji still produce
+deterministic notes, but their original characters cannot always be recovered
+from sound alone. The accompaniment (the chords and the gentle beat) adds
+richness without changing the encoded greeting (property P11). The card and the
+player show the word "From" before the sender, while it is the sender's name
+that is encoded. You can try the cipher in the How it works panel on the card
+maker, which shows the word LOVE and any short word you type as notes and reads
+them back from the notes.
 
 ## How to open the app
 
@@ -65,11 +97,33 @@ npm test                          # run the full Node test suite
 node scripts/check-public-copy.mjs  # run the public-copy checks
 ```
 
-As of this writing `npm test` reports 69 tests passing. The suite includes the
-correctness properties P1 through P11; the serialization, capacity, decoding,
-playback, and full-song properties each run 200 seeded cases plus fixed
-regression cases, and each run prints its seed and case count so a run can be
-reproduced.
+As of this writing `npm test` reports 103 tests passing. The suite includes the
+correctness properties P1 through P12; the serialization, capacity, decoding,
+playback, full-song, and note-decoding properties each run 200 seeded cases plus
+fixed regression cases, and each run prints its seed and case count so a run can
+be reproduced. The song properties (P10, P11, and the full-song part of P12) skip
+any generated input that fails card validation, so their generated-case counts
+are not all assertions on valid cards.
+
+## Evidence and screenshots
+
+Screenshots of the application (self-hosted under `evidence/screenshots/`):
+
+- [`01-desktop-maker-completed.png`](evidence/screenshots/01-desktop-maker-completed.png): the card maker on desktop with a completed card.
+- [`02-mobile-recipient-player.png`](evidence/screenshots/02-mobile-recipient-player.png): the player on a mobile screen.
+- [`03-message-partially-revealed.png`](evidence/screenshots/03-message-partially-revealed.png): a message partway through its reveal.
+- [`04-print-preview-card.png`](evidence/screenshots/04-print-preview-card.png): the print preview, one landscape card.
+- [`05-how-it-works-expanded.png`](evidence/screenshots/05-how-it-works-expanded.png): the How it works panel with the interactive cipher demo.
+- [`06-five-part-diagram.png`](evidence/screenshots/06-five-part-diagram.png): the five parts joined by a gilded thread.
+
+Build evidence:
+
+- [`KIRO.md`](KIRO.md): how the build was guided.
+- [`evidence/traceability.md`](evidence/traceability.md): requirement to implementation to proof to session.
+- [`evidence/development-log.md`](evidence/development-log.md): the session-by-session log.
+- [`evidence/hook-runs.log`](evidence/hook-runs.log): the recorded save-hook runs.
+- [`evidence/test-results.txt`](evidence/test-results.txt): the saved test output.
+- [`.github/workflows/test.yml`](.github/workflows/test.yml): the CI workflow.
 
 ## Privacy
 

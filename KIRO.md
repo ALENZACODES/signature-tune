@@ -17,9 +17,9 @@ The build followed a steering-first, spec-driven loop:
    These were always in context, so every session worked to the same rules.
 
 2. **Spec.** The folder `.kiro/specs/signature-tune` holds four files:
-   `requirements.md` (EARS acceptance criteria, R1 through R11),
+   `requirements.md` (EARS acceptance criteria, R1 through R13),
    `design.md` (the cipher, the data model, the song form, and the numbered
-   correctness properties P1 through P11), `tasks.md` (the checkbox task list by
+   correctness properties P1 through P12), `tasks.md` (the checkbox task list by
    phase, each task tied to requirements), and `requirements-analysis.md`.
 
 3. **Hooks.** Three hooks under `.kiro/hooks` ran automatically: two save hooks
@@ -56,10 +56,16 @@ UTC-5, so these fall on 4 December 2026 in local time.
 | sess_93bee43c-65e9-483c-b79c-8c78550183de | Audio Refinement Second Pass | 2026-12-04T07:59:05Z |
 | sess_8b25d248-4531-46f0-bd26-aba715471a35 | Implement Versailles Look For Signature Tune | 2026-12-04T08:17:59Z |
 | sess_09559312-8756-494c-9b40-f3ff49ebe874 | Document Signature Tune Build Deliverables | 2026-12-04T08:28:04Z |
+| sess_f782e47c-cb97-499e-96da-1868ac5439d4 | Update KIRO.md Session Table | 2026-12-04T08:31:30Z |
+| sess_82369eda-eaf9-4a70-90b2-2facde98b083 | Implement Cipher Decoder and Acceptance Criteria | 2026-12-04T09:01:41Z |
+| sess_128b68e2-5dbc-4687-b727-216e9790bae0 | Signature Tune Spec With EARS Criteria (documents, evidence package, and a card layout fix) | 2026-12-04T09:20:36Z |
 
-These later sessions (visual polish, two sound passes, the palace look, and the
-documentation session) continued the same loop; their work is also logged in
-`evidence/development-log.md`. What each stage produced:
+These later sessions (visual polish, two sound passes, the palace look, the
+documentation, the cipher decoder, and the documents-and-evidence session)
+continued the same loop; their work is also logged in
+`evidence/development-log.md`. Session 9's identifier was read from
+`kiro-cli chat --list-sessions` after it finished. What each stage
+produced:
 
 ### Foundation and steering
 
@@ -124,8 +130,8 @@ the song form in the design, and the properties P10 and P11. Built
 no recorded samples), and rewrote the audio path to render the whole song once
 and play it from a single buffer. A second pass retuned the voices and the
 arrangement using objective measurements of the render (peak, clipping, clicks,
-spectrum, and section dynamics). The melody still decodes losslessly back to the
-exact fields, so A to Z reversibility was never touched. After these passes the
+spectrum, and section dynamics). The melody events still carry the exact
+fields (P10), and the A to Z cipher was never touched. After these passes the
 suite stood at 69 tests passing.
 
 The same two modules are imported by `scripts/render-song.mjs`, an offline Node
@@ -151,6 +157,57 @@ the gilded-thread join (requirement R9.2 and the matching design and task copy);
 removed a leftover row of chips from the "Five parts, one song" section so the
 polished diagram is the single illustration; and added "Hear the full
 arrangement" for the pre-rendered samples on the judges page.
+
+### The cipher decoder and interaction fixes
+
+Added a pure `decodeNotes` path that reads A to Z text back from the canonical
+note pitch and duration alone, with no stored characters, proving the A to Z
+cipher is readable from the notes and not only preserved as event text. Added the
+interactive cipher demo in the How it works panel (the word LOVE and any short
+word the visitor types, shown as notes and read back from the notes), a clipboard
+fallback that shows the real link when copying fails, a playback lifecycle that
+stops and invalidates a player so its timers cannot fire later, a skip-link and
+router guard, a "Hear your full greeting" control on the Make screen, and honest
+validation feedback with real counts. The property P12 was added with 200 seeded
+cases, and the interface and source no longer claim the whole song decodes
+losslessly from sound.
+
+### Documents, the evidence package, and a card layout fix
+
+Fixed the printed card so the gold corner flourishes stay clear of every text
+element and of the scan code quiet zone, with a test that checks the text anchors
+sit in a safe box and the caption fits the card width. Stated the product's
+purpose, who it is for, and the precise cipher wording across the judges page, the
+README, this file, and the devpost draft. Corrected the judges-page property table
+with the real seeds and case counts for every seeded property (including P1, P2,
+P3, P9, and P12) and the current total from a fresh run, and stated that the song
+properties skip generated inputs that fail card validation. Added
+`evidence/traceability.md`, two concrete Kiro examples drawn from the logs, and an
+evidence package on the judges page (a primary demo card, screenshots, evidence
+links, and the pre-rendered arrangements).
+
+### Two examples from the evidence
+
+Two moments from the recorded logs show how the rules and the measurements kept
+the build honest:
+
+- **The copy hook caught off-brand colour and a banned word.** During the palace
+  rework, the Public Copy Check save hook failed. `evidence/hook-runs.log` shows a
+  run of `exit=1` lines from 03:02 to 03:07 quoting the offending source, including
+  a non-palette hex used for the wax-seal shading and two colour defaults left over
+  from the previous palette, and the checker also flagged a word in the CSS that
+  matched one of the banned tool names. The session log records the fix: the
+  wax-seal shading moved to an approved burgundy with reduced opacity and the
+  offending declarations were removed. The hook log line at 03:07:57 shows the
+  checker passing with no violations.
+- **The sound improved across two measured passes.** The first song pass measured
+  the rendered demo at a peak of -3.24 dBFS with 0 clipped samples, and an earlier
+  render had about 1,500 large sample-to-sample jumps that were removed by
+  band-limiting the excitation and adding short click-free attacks. The second pass
+  retuned the voices and the arrangement and measured the demo again: peak -1.56
+  dBFS (below -1), 0 clips, RMS from -14.14 to -10.99 dBFS, and the duration from
+  35.48 to 36.67 seconds. Both measurements are recorded in the session logs under
+  `evidence/`.
 
 ## The hooks
 
@@ -180,16 +237,20 @@ those were fixed.
 
 ## Test results
 
-From a fresh run of `npm test` in the documentation session:
+From a fresh run of `npm test`:
 
-- 69 tests, 69 passing, 0 failing.
-- The suite covers the correctness properties P1 through P11. The serialization,
-  capacity, decoding, playback, and full-song properties (P4, P5, P6, P7, P8,
-  P10, P11) each run 200 seeded cases plus fixed regression cases. The seeds are
-  recorded in `evidence/development-log.md` and printed on each run, so a run
-  reproduces exactly.
+- 103 tests, 103 passing, 0 failing.
+- The suite covers the correctness properties P1 through P12. The serialization,
+  capacity, decoding, playback, full-song, and note-decoding properties (P4, P5,
+  P6, P7, P8, P10, P11, P12) each run 200 seeded cases plus fixed regression
+  cases. The seeds are recorded in `evidence/development-log.md` and printed on
+  each run, so a run reproduces exactly. The song properties (P10, P11, and the
+  full-song part of P12) skip any generated input that fails card validation, so
+  their generated-case counts are not all assertions on valid cards.
 - `node scripts/check-public-copy.mjs` scans the public files and reports no
   violations.
+- A GitHub Actions workflow at `.github/workflows/test.yml` runs `npm test` and
+  the public-copy check on every push and saves the test output as an artifact.
 
 No counts here are invented. They come from the test runner and from the
 evidence under `evidence/`.
