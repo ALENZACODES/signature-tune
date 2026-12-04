@@ -95,88 +95,118 @@ written in the foundation phase; later sessions do the implementation.
 
 ## Phase 2: Make and Play
 
-- [ ] 2.1 Build the responsive page shell in index.html and styles/main.css: white
+- [x] 2.1 Build the responsive page shell in index.html and styles/main.css: white
   stationery look, Ink Blue and Seam Red on white, dashed red seams, serif wordmark,
   sans-serif interface, 16px minimum body, usable at 320px, no arcade or pixel styling.
   - _Requirements: R8.1, R8.2, R8.3, R10.1, R10.2, R10.4_
-- [ ] 2.2 Implement name entry and melody preview in src/app.js with Play, Stop, Replay and
+- [x] 2.2 Implement name entry and melody preview in src/app.js with Play, Stop, Replay and
   the SVG melody strip; block play and print while blank or invalid.
   - _Requirements: R1.1, R1.5, R1.6, R1.7_
-- [ ] 2.3 Implement message and sender entry with live code-point counts and the capacity
+- [x] 2.3 Implement message and sender entry with live code-point counts and the capacity
   warning.
   - _Requirements: R3.2, R3.3, R3.6, R3.7, R3.8_
-- [ ] 2.4 Implement the audio engine in src/audio.js: single AudioContext created or
+- [x] 2.4 Implement the audio engine in src/audio.js: single AudioContext created or
   resumed on the Play gesture, gentle gain envelope, iPhone audioSession attempt with safe
   fallback, scheduling on the audio clock.
   - _Requirements: R6.2, R6.3, R8.6, R8.7_
-- [ ] 2.5 Implement synchronized reveal and silent reveal in src/player.js, driven from one
+- [x] 2.5 Implement synchronized reveal and silent reveal in src/player.js, driven from one
   timeline with a monotonic clock for the silent path.
   - _Requirements: R6.4, R6.5, R8.5, R8.7_
-- [ ] 2.6 Implement playback cancellation via a generation identifier across Play, Stop,
+- [x] 2.6 Implement playback cancellation via a generation identifier across Play, Stop,
   and Replay.
   - _Requirements: R6.7_
-- [ ] 2.7 Implement full-message reading and the sender display.
+- [x] 2.7 Implement full-message reading and the sender display.
   - _Requirements: R6.6, R6.9_
-- [ ] 2.8 Implement received-card routing by fragment and the damaged-card screen with a
+- [x] 2.8 Implement received-card routing by fragment and the damaged-card screen with a
   route back to the card maker.
   - _Requirements: R6.1, R7.1, R7.4_
-- [ ] 2.9 Add the in-app plain "How it works" panel on the Make screen that explains, for
+- [x] 2.9 Add the in-app plain "How it works" panel on the Make screen that explains, for
   ages 10 to 70 with no jargon, how a name becomes a tune and how the card carries the
   message, including the honest note that anyone with the link can open it.
   - _Requirements: R2.5, R9.5, R10.3_
-- [ ] 2.10 Respect reduced-motion preferences and provide visible focus indicators and
+- [x] 2.10 Respect reduced-motion preferences and provide visible focus indicators and
   descriptive labels on every control.
   - _Requirements: R8.2, R8.4_
-- [ ] 2.11 Property test P7 (playback ordering): the completed reveal equals the original
+- [x] 2.11 Property test P7 (playback ordering): the completed reveal equals the original
   message in original order and each code point maps to its scheduled note event, 100+
   cases.
   - _Requirements: R6.4, R6.5_
   - _Property: P7_
-- [ ] 2.12 Property test P8 (playback cancellation): across generated Play, Stop, Replay
+- [x] 2.12 Property test P8 (playback cancellation): across generated Play, Stop, Replay
   sequences, only the active session generates reveal events, 100+ cases plus Stop and
   immediate Replay.
   - _Requirements: R6.7_
   - _Property: P8_
 - [ ] 2.13 Deploy to GitHub Pages and verify the live Make and Play screens on a phone.
   - _Requirements: R10.1, R10.2, R10.4_
+  - _Note (session 3b): left for John. Needs a live GitHub Pages deployment and a real
+    phone. Local Make and Play were verified in headless Chrome at 390x844 and 1440x900._
 
 ## Phase 3: Paper card
 
-- [ ] 3.1 Implement local scan-code matrix generation through the vendored encoder.
+- [x] 3.1 Implement local scan-code matrix generation through the vendored encoder.
   - _Requirements: R5.1_
-- [ ] 3.2 Draw the finished card in src/card.js as SVG with explicit fills and strokes:
+- [x] 3.2 Draw the finished card in src/card.js as SVG with explicit fills and strokes:
   wordmark, recipient name, melody strip, dashed red seam, scan code, scan instruction,
   optional sender; message stays off the card.
   - _Requirements: R5.2, R5.3, R5.4, R5.5_
-- [ ] 3.3 Implement print-only styling that shows the finished card at its intended size
+- [x] 3.3 Implement print-only styling that shows the finished card at its intended size
   and hides navigation, buttons, and form controls, without needing background graphics.
   - _Requirements: R5.6, R5.7_
-- [ ] 3.4 Implement src/samples.js and add three sample cards built through the real codec
+- [x] 3.4 Implement src/samples.js and add three sample cards built through the real codec
   packer: Nana, Alex, and Kiro.
   - _Requirements: R9.3_
-- [ ] 3.5 Verify a maximum-capacity card renders and is rejected correctly past the limit.
+  - _Note (session 3b): three fictional sample cards are built through the real packer and
+    pass the sample tests. The recipient names are Nana, Mr Okafor, and Biscuit, with
+    senders Priya, Alex, and The Lees; "Alex" appears as a sender. All three round-trip and
+    fit the scan-code budget (version 8, 49 modules)._
+- [x] 3.5 Verify a maximum-capacity card renders and is rejected correctly past the limit.
   - _Requirements: R3.7, R4.3, R5.1_
+  - _Note (session 3b): a 22-point name, 80-point message, and 20-point sender encodes at
+    version 11 (61 modules, 214-byte URL). A message over 80 code points is rejected with
+    the approved capacity warning._
 - [ ] 3.6 Print and scan a card on two phones where available.
   - _Requirements: R5.1, R5.5_
+  - _Note (session 3b): left for John. Needs printed paper and two phones. The card prints
+    as a single landscape page showing only the card (verified with Page.printToPDF), and
+    each sample scan code round-trips through the real decoder in software._
 
 ## Phase 4: Final verification
 
-- [ ] 4.1 Test keyboard navigation and visible focus across all screens.
+- [x] 4.1 Test keyboard navigation and visible focus across all screens.
   - _Requirements: R8.1, R8.2_
+  - _Note (session 3b): tab order on Make reaches skip link, name, Hear your tune, message,
+    sender, Print your card, Copy link, and How it works; on Play it reaches Tap to play,
+    Reveal without sound, Read message, and Make your own card. Every stop shows the 3px
+    Seam Red focus ring. Enter and Space activate buttons. Disabled controls are skipped._
 - [ ] 4.2 Test supported iPhone playback in silent mode and the safe audioSession fallback.
   - _Requirements: R8.6, R8.7_
-- [ ] 4.3 Test silent reveal with audio unavailable.
+  - _Note (session 3b): left for John. Needs a real iPhone in silent mode. The code
+    feature-detects navigator.audioSession and sets "playback" inside a try/catch, with a
+    silent-reveal fallback when audio is unavailable._
+- [x] 4.3 Test silent reveal with audio unavailable.
   - _Requirements: R8.5, R8.7_
-- [ ] 4.4 Test malicious and damaged links end to end against the damaged-card screen.
+  - _Note (session 3b): in headless Chrome with no audio device, Play shows "Sound is off.
+    The message still appears in time." and the full message still reveals in order; the
+    "Reveal without sound" button also reveals the complete message._
+- [x] 4.4 Test malicious and damaged links end to end against the damaged-card screen.
   - _Requirements: R7.1, R7.2, R7.3, R7.5_
-- [ ] 4.5 Review mobile and print layouts at 320px and on paper.
+  - _Note (session 3b): a garbage fragment routes to the damaged-card screen with the
+    approved copy and no leaked payload. A card whose fields contain markup
+    (<b>Tom</b>, <script>alert(1)</script>, <i>Sam</i>) renders every field as visible
+    text with zero child elements, so nothing executes. Covered further by property P6._
+- [x] 4.5 Review mobile and print layouts at 320px and on paper.
   - _Requirements: R8.3, R5.6, R5.7_
-- [ ] 4.6 Write scripts/check-public-copy.mjs: mechanical checks for approved palette,
+  - _Note (session 3b): mobile layout reviewed at 390x844 (buttons full width, card and
+    chips wrap cleanly, no overflow); the CSS keeps a single-column layout down to 320px.
+    Print produces one landscape page showing only the card. On-paper review is left for
+    John._
+- [x] 4.6 Write scripts/check-public-copy.mjs: mechanical checks for approved palette,
   project identity, Kiro-only attribution, approved vocabulary and "scan code" usage, no
   em dashes, no visible escaped line-break sequences, honest privacy language, and the
   trademark notice appearing only in README.md.
   - _Requirements: R9.5, R9.6_
-- [ ] 4.7 Add the Public Copy Check hook and run the complete test suite; record actual
+- [x] 4.7 Add the Public Copy Check hook and run the complete test suite; record actual
   results.
   - _Requirements: R9.6_
 

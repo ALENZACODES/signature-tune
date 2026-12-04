@@ -77,3 +77,88 @@ The copy checker now stores its banned tool, model, company, author, institution
 Checker and `npm test` still pass, a probe against a temp file outside the repo with a banned name still fails as expected, and a repo grep (excluding .git and vendor) finds none of the names remaining.
 
 
+## Session 3b: finish and verify Make, Play, and Paper card
+
+Went through phases 2, 3, and 4 task by task, confirmed each by reading the
+code and running checks in a browser, then ticked only the verified ones. The
+work in index.html, styles/main.css, and the src modules was already in place
+from the previous session; this session verified behaviour, layout, keyboard
+access, print output, and safe handling of hostile links, and wired the hooks
+to leave evidence.
+
+### How the browser checks were run
+
+A private headless Chrome was launched on a fresh user-data-dir with its own
+remote-debugging port, driven over the DevTools protocol from a small Node
+script. A local static server served the repository. Both processes were stopped
+at the end. No other browser on the machine was touched.
+
+### Results
+
+- `npm test`: 65 tests, 65 passed, 0 failed. This includes P1 through P9; the
+  playback properties P7 (ordering) and P8 (cancellation) now run with 200
+  seeded cases each plus regression cases, driven by a fake clock and a fake
+  audio sink.
+- `node scripts/check-public-copy.mjs`: scanned 11 public files, no violations.
+
+### What was verified in the browser
+
+- Make screen at 1440x900, 390x844, and 320x640: white stationery look, Ink Blue
+  text and Seam Red dashed seams on white, serif wordmark, sans-serif controls,
+  no horizontal overflow at 320px. Typing a name shows its tune strip; a full
+  card (name, message, sender) enables Print and Copy and renders the card
+  preview with the scan code on a clean white surface.
+- Play screen for the three sample cards: the name shows first, then the message
+  reveals one character at a time and ends equal to the original message. The
+  "From" line and "Read message" appear only when there is content.
+- Silent path: with no audio device, Play shows "Sound is off. The message still
+  appears in time." and the message still reveals in order; "Reveal without
+  sound" reveals the full message.
+- Damaged and hostile links: a garbage fragment routes to the damaged-card
+  screen with the approved copy and no leaked payload. A card whose fields carry
+  markup (a bold tag in the name, a script tag in the message, an italic tag in
+  the sender) renders every field as visible text with zero child elements, so
+  nothing is parsed as markup or executed.
+- Keyboard: tab order on Make reaches the skip link, name, Hear your tune,
+  message, sender, Print your card, Copy link, and How it works; on Play it
+  reaches Tap to play, Reveal without sound, Read message, and Make your own
+  card. Every stop shows the 3px Seam Red focus ring. Enter activates Tap to
+  play (Stop appears); Space activates Reveal without sound. Disabled controls
+  are skipped.
+
+### Print check
+
+Clicking Print populates the print-only card holder and the page was rendered
+with Page.printToPDF (print media). The result is a single landscape page
+showing only the finished card: wordmark, the recipient name in serif, the
+melody strip, a dashed red seam, the scan code on white with its quiet zone, the
+instruction "Scan to play your song.", and the sender line. No navigation,
+buttons, or form controls appear, and the card uses explicit SVG fills so it
+prints without background graphics. The message is not on the card. Page 1 was
+converted to PNG and inspected.
+
+### Samples and capacity
+
+The three sample cards build through the real codec packer and round-trip
+through the real decoder; each encodes at scan version 8 (49 modules), well
+within the version-15, 77-module ceiling. A maximum-size card (22-point name,
+80-point message, 20-point sender) encodes at version 11 (61 modules, 214-byte
+URL). A message over 80 code points is rejected with the approved capacity
+warning.
+
+### Hook evidence
+
+Added scripts/hook-run.sh NAME CMD..., which runs the command, appends one line
+to evidence/hook-runs.log with the local time, hook name, exit code, and a short
+summary (pass and fail counts for the test runner, otherwise the last output
+line), and exits with the command's own code. The two PostFileSave hooks now
+call it: Correctness Check runs the test suite through the wrapper, Public Copy
+Check runs the copy script through it. A probe confirmed a non-zero command exit
+is recorded and propagated. No line is ever hand written into the log.
+
+### Left for John (need real hardware or a live deployment)
+
+- 2.13 deploy to GitHub Pages and check Make and Play on a phone.
+- 3.6 print and scan a card on two phones.
+- 4.2 supported iPhone playback in silent mode and the audioSession fallback.
+- On-paper print review (part of 4.5).

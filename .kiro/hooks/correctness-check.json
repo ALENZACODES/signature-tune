@@ -8,7 +8,7 @@
       "matcher": "^(src|tests)/",
       "action": {
         "type": "command",
-        "command": "npm test --silent"
+        "command": "bash scripts/hook-run.sh \"Correctness Check\" npm test --silent"
       }
     }
   ]
