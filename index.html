@@ -24,50 +24,56 @@
       <h1 class="screen-heading">Every name has a tune.</h1>
       <p class="intro">Type a name and hear its melody. Add a message and turn it into a card.</p>
 
-      <form id="make-form" novalidate autocomplete="off">
-        <div class="field">
-          <label for="name-input">Who is this for?</label>
-          <input id="name-input" class="name-input" type="text" inputmode="text" maxlength="48" aria-describedby="name-count">
-          <p class="count" id="name-count" aria-live="polite">0 of 24</p>
-        </div>
-
-        <div class="tune-area">
-          <h2 class="section-label">Its tune</h2>
-          <div id="tune-strip-host" class="tune-strip-host" aria-hidden="true"></div>
-          <div class="playback-controls" role="group" aria-label="Melody playback">
-            <button type="button" id="make-play" class="btn btn-primary">Hear your tune</button>
-            <button type="button" id="make-stop" class="btn btn-secondary" hidden>Stop</button>
-            <button type="button" id="make-replay" class="btn btn-secondary" hidden>Play again</button>
+      <div class="make-grid">
+       <div class="make-left">
+        <form id="make-form" novalidate autocomplete="off">
+          <div class="field">
+            <label for="name-input">Who is this for?</label>
+            <input id="name-input" class="name-input" type="text" inputmode="text" maxlength="48" aria-describedby="name-count">
+            <p class="count" id="name-count" aria-live="polite">0 of 24</p>
           </div>
-          <p id="make-audio-note" class="audio-note" role="status" hidden></p>
-        </div>
 
-        <div class="field">
-          <label for="message-input">What would you like to say?</label>
-          <textarea id="message-input" class="message-input" rows="3" maxlength="160" aria-describedby="message-count message-warning"></textarea>
-          <p class="count" id="message-count" aria-live="polite">0 of 80</p>
-          <p class="warning" id="message-warning" role="alert" hidden>This message is a little too long for the card. Try shortening it.</p>
-        </div>
+          <div class="tune-area">
+            <h2 class="section-label">Its tune</h2>
+            <div id="tune-strip-host" class="tune-strip-host" aria-hidden="true"></div>
+            <div class="playback-controls" role="group" aria-label="Melody playback">
+              <button type="button" id="make-play" class="btn btn-primary">Hear your tune</button>
+              <button type="button" id="make-stop" class="btn btn-secondary" hidden>Stop</button>
+              <button type="button" id="make-replay" class="btn btn-secondary" hidden>Play again</button>
+            </div>
+            <p id="make-audio-note" class="audio-note" role="status" hidden></p>
+          </div>
 
-        <div class="field">
-          <label for="sender-input">From</label>
-          <input id="sender-input" class="sender-input" type="text" maxlength="48" aria-describedby="sender-count">
-          <p class="count" id="sender-count" aria-live="polite">0 of 24</p>
-        </div>
+          <div class="field">
+            <label for="message-input">What would you like to say?</label>
+            <textarea id="message-input" class="message-input" rows="3" maxlength="160" aria-describedby="message-count message-warning"></textarea>
+            <p class="count" id="message-count" aria-live="polite">0 of 80</p>
+            <p class="warning" id="message-warning" role="alert" hidden>This message is a little too long for the card. Try shortening it.</p>
+          </div>
 
-        <p class="form-error" id="make-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="sender-input">From</label>
+            <input id="sender-input" class="sender-input" type="text" maxlength="48" aria-describedby="sender-count">
+            <p class="count" id="sender-count" aria-live="polite">0 of 24</p>
+          </div>
 
-        <div class="actions" role="group" aria-label="Card actions">
-          <button type="button" id="make-print" class="btn btn-primary">Print your card</button>
-          <button type="button" id="make-copy" class="btn btn-secondary">Copy link</button>
-          <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
-        </div>
-      </form>
+          <p class="form-error" id="make-error" role="alert" hidden></p>
 
-      <section class="card-preview" aria-label="Card preview">
-        <h2 class="section-label">Your card</h2>
-        <div id="card-preview-host" class="card-host"></div>
-      </section>
+          <div class="actions" role="group" aria-label="Card actions">
+            <button type="button" id="make-print" class="btn btn-primary">Print your card</button>
+            <button type="button" id="make-copy" class="btn btn-secondary">Copy link</button>
+            <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+       </div>
+
+       <aside class="make-right" aria-label="Card preview">
+        <section class="card-preview">
+          <h2 class="section-label">Your card</h2>
+          <div id="card-preview-host" class="card-host"></div>
+        </section>
+       </aside>
+      </div>
 
       <details class="how-it-works">
         <summary>How it works</summary>
@@ -87,48 +93,53 @@
 
     <!-- Play screen -->
     <section id="play-screen" class="screen" hidden>
-      <p class="play-for">A tune for</p>
-      <h1 id="play-name" class="play-name"></h1>
+      <div class="play-card">
+        <p class="play-for">A tune for</p>
+        <h1 id="play-name" class="play-name"></h1>
 
-      <div id="play-tune-host" class="tune-strip-host" aria-hidden="true"></div>
+        <div id="play-tune-host" class="tune-strip-host play-tune-host" aria-hidden="true"></div>
 
-      <div class="play-start">
-        <button type="button" id="play-start" class="btn btn-primary btn-big">Tap to play</button>
-        <button type="button" id="play-stop" class="btn btn-secondary" hidden>Stop</button>
-        <button type="button" id="play-replay" class="btn btn-secondary" hidden>Play again</button>
-      </div>
-
-      <p id="play-audio-note" class="audio-note" role="status" hidden></p>
-
-      <div class="reveal-area">
-        <h2 class="section-label">Message</h2>
-        <p id="reveal-text" class="reveal-text" aria-live="polite"></p>
-        <div class="reveal-controls">
-          <button type="button" id="play-silent" class="btn btn-secondary">Reveal without sound</button>
-          <button type="button" id="play-full" class="btn btn-secondary">Read message</button>
+        <div class="play-start">
+          <button type="button" id="play-start" class="btn btn-primary btn-big">Tap to play</button>
+          <button type="button" id="play-stop" class="btn btn-secondary" hidden>Stop</button>
+          <button type="button" id="play-replay" class="btn btn-secondary" hidden>Play again</button>
         </div>
+
+        <p id="play-audio-note" class="audio-note" role="status" hidden></p>
+
+        <div class="reveal-area">
+          <p id="reveal-text" class="reveal-text" aria-live="polite"></p>
+          <div class="reveal-controls">
+            <button type="button" id="play-silent" class="btn btn-secondary">Reveal without sound</button>
+            <button type="button" id="play-full" class="btn btn-secondary">Read message</button>
+          </div>
+        </div>
+
+        <p id="play-sender" class="play-sender" hidden></p>
+
+        <p class="make-your-own">
+          <a id="make-own-link" href="." class="btn btn-secondary">Make your own card</a>
+        </p>
       </div>
-
-      <p id="play-sender" class="play-sender" hidden></p>
-
-      <p class="make-your-own">
-        <a id="make-own-link" href="." class="text-link">Make your own card</a>
-      </p>
     </section>
 
     <!-- Damaged card screen -->
     <section id="damaged-screen" class="screen" hidden>
-      <h1 class="screen-heading">This card could not be opened.</h1>
-      <p class="intro">Try scanning it again or ask the sender for a new card.</p>
-      <p>
-        <a id="damaged-make-link" href="." class="btn btn-primary">Make a card</a>
-      </p>
+      <div class="damaged-card">
+        <div class="torn-illustration" id="torn-host" aria-hidden="true"></div>
+        <h1 class="screen-heading">This card could not be opened.</h1>
+        <p class="intro">Try scanning it again or ask the sender for a new card.</p>
+        <p>
+          <a id="damaged-make-link" href="." class="btn btn-primary">Make a card</a>
+        </p>
+      </div>
     </section>
 
     <!-- Five parts, one song -->
     <section class="five-parts" aria-label="Five parts, one song">
       <h2 class="section-label">Five parts, one song</h2>
-      <p class="five-parts-intro">Signature Tune joins five small machines into one card.</p>
+      <p class="five-parts-intro">Signature Tune joins five small machines into one card. Dashed red stitches show how the parts are sewn into one working object.</p>
+      <div id="five-parts-host" class="five-parts-host" aria-hidden="true"></div>
       <ol class="parts-list">
         <li class="part">Letter cipher</li>
         <li class="part">Music box</li>

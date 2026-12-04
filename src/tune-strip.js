@@ -1,16 +1,20 @@
 // tune-strip.js
 //
-// Draws the compact SVG melody strip for a name's signature tune. It builds SVG
-// with DOM methods only, never from strings, so no user-controlled text is ever
-// interpreted as markup. Pitches are placed as blue notes on fine blue staff
-// lines; higher pitches sit higher, and longer notes are drawn a little wider.
+// Draws the SVG melody strip for a name's signature tune, styled like a music
+// box comb or a stave: five thin Ink Blue lines, each note a rounded bead whose
+// length shows its duration, and the revealed letter shown under its note. The
+// strip is built with DOM methods only, never from strings, so no user text is
+// ever interpreted as markup. It is deterministic: the same name always draws
+// the same strip. During playback, the current note can be lit in Seam Red
+// through the returned highlight handle.
 
-import { encode, PITCHES, DURATIONS } from './cipher.js';
+import { encode, PITCHES, DURATIONS, decodeSlot } from './cipher.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// Palette (Ink Blue on white).
+// Palette: Ink Blue and Seam Red on white, nothing else.
 const INK_BLUE = '#011F5B';
+const SEAM_RED = '#990000';
 const WHITE = '#FFFFFF';
 
 const PITCH_MIN = Math.min(...PITCHES);
@@ -26,19 +30,24 @@ const DURATION_MAX = Math.max(...DURATIONS);
  * @param {Document} [options.document] DOM document (defaults to global document)
  * @param {number} [options.height] strip height in pixels
  * @param {number} [options.noteSpacing] horizontal spacing between notes
- * @param {number} [options.noteRadius] base note radius in pixels
- * @returns {SVGElement}
+ * @param {number} [options.noteRadius] base bead height in pixels
+ * @param {boolean} [options.showLetters] draw the revealed letter under each note
+ * @returns {SVGElement & {highlight?: (index: number) => void}}
  */
 export function buildTuneStrip(name, options = {}) {
   const doc = options.document || (typeof document !== 'undefined' ? document : null);
   if (!doc) {
     throw new Error('buildTuneStrip requires a DOM document');
   }
-  const height = options.height || 56;
-  const noteSpacing = options.noteSpacing || 18;
-  const baseRadius = options.noteRadius || 3;
-  const padX = options.padX || 12;
-  const padY = options.padY || 10;
+  const showLetters = options.showLetters === true;
+  const noteSpacing = options.noteSpacing || 22;
+  const baseRadius = options.noteRadius || 3.2;
+  const padX = options.padX || 14;
+  const laneTop = options.padY || 12;
+  const laneHeight = options.laneHeight || 56;
+  const letterRow = showLetters ? 22 : 0;
+  const laneBottom = laneTop + laneHeight;
+  const height = options.height || (laneBottom + 12 + letterRow);
 
   const events = encode(name);
   const width = padX * 2 + Math.max(1, events.length) * noteSpacing;
@@ -49,7 +58,6 @@ export function buildTuneStrip(name, options = {}) {
   svg.setAttribute('height', String(height));
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('role', 'img');
-  // A plain text label describing the strip for assistive technology.
   const title = doc.createElementNS(SVG_NS, 'title');
   title.appendChild(doc.createTextNode('Melody strip'));
   svg.appendChild(title);
@@ -63,43 +71,74 @@ export function buildTuneStrip(name, options = {}) {
   background.setAttribute('fill', WHITE);
   svg.appendChild(background);
 
-  // Three fine blue staff lines.
-  const topY = padY;
-  const bottomY = height - padY;
-  for (let i = 0; i < 3; i++) {
-    const y = topY + ((bottomY - topY) * i) / 2;
+  // Five fine blue lines, like the teeth of a music box comb.
+  for (let i = 0; i < 5; i++) {
+    const y = laneTop + (laneHeight * i) / 4;
     const line = doc.createElementNS(SVG_NS, 'line');
     line.setAttribute('x1', String(padX));
     line.setAttribute('y1', String(y));
     line.setAttribute('x2', String(width - padX));
     line.setAttribute('y2', String(y));
     line.setAttribute('stroke', INK_BLUE);
-    line.setAttribute('stroke-width', '0.5');
-    line.setAttribute('stroke-opacity', '0.4');
+    line.setAttribute('stroke-width', '0.75');
+    line.setAttribute('stroke-opacity', '0.35');
     svg.appendChild(line);
   }
 
   const pitchSpan = PITCH_MAX - PITCH_MIN || 1;
   const durationSpan = DURATION_MAX - DURATION_MIN || 1;
+  const beadHeight = baseRadius * 2;
+
+  const beads = [];
 
   events.forEach((event, index) => {
-    const cx = padX + noteSpacing * index + noteSpacing / 2;
-    // Higher pitch sits higher on the strip.
+    const slotLeft = padX + noteSpacing * index;
     const pitchFraction = (event.pitch - PITCH_MIN) / pitchSpan;
-    const cy = bottomY - pitchFraction * (bottomY - topY);
-    // Longer notes are a touch wider.
+    const cy = laneBottom - pitchFraction * laneHeight;
+    // Longer notes are drawn as longer beads.
     const durationFraction = (event.duration - DURATION_MIN) / durationSpan;
-    const rx = baseRadius + durationFraction * (baseRadius * 0.8);
-    const ry = baseRadius;
+    const beadLen = noteSpacing * 0.5 + durationFraction * noteSpacing * 0.42;
+    const beadX = slotLeft + (noteSpacing - beadLen) / 2;
 
-    const note = doc.createElementNS(SVG_NS, 'ellipse');
-    note.setAttribute('cx', String(cx));
-    note.setAttribute('cy', String(cy));
-    note.setAttribute('rx', String(rx));
-    note.setAttribute('ry', String(ry));
-    note.setAttribute('fill', INK_BLUE);
-    svg.appendChild(note);
+    const bead = doc.createElementNS(SVG_NS, 'rect');
+    bead.setAttribute('x', String(beadX));
+    bead.setAttribute('y', String(cy - baseRadius));
+    bead.setAttribute('width', String(beadLen));
+    bead.setAttribute('height', String(beadHeight));
+    bead.setAttribute('rx', String(baseRadius));
+    bead.setAttribute('ry', String(baseRadius));
+    bead.setAttribute('fill', INK_BLUE);
+    bead.setAttribute('class', 'note-bead');
+    svg.appendChild(bead);
+    beads.push(bead);
+
+    if (showLetters) {
+      // Show the decoded A to Z letter under the note, or a small dot for
+      // notes that have no unique letter (spaces, punctuation, other scripts).
+      const letter = decodeSlot(event.slot);
+      const label = doc.createElementNS(SVG_NS, 'text');
+      label.setAttribute('x', String(slotLeft + noteSpacing / 2));
+      label.setAttribute('y', String(laneBottom + 20));
+      label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('font-family', 'Georgia, "Times New Roman", serif');
+      label.setAttribute('font-size', '13');
+      label.setAttribute('fill', INK_BLUE);
+      label.appendChild(doc.createTextNode(letter === null ? '.' : letter));
+      if (letter === null) label.setAttribute('fill-opacity', '0.4');
+      svg.appendChild(label);
+    }
   });
+
+  // Highlight handle: light one note in Seam Red, reset the rest to Ink Blue.
+  svg.highlight = (index) => {
+    beads.forEach((bead, i) => {
+      bead.setAttribute('fill', i === index ? SEAM_RED : INK_BLUE);
+    });
+  };
+  svg.clearHighlight = () => {
+    beads.forEach((bead) => bead.setAttribute('fill', INK_BLUE));
+  };
+  svg.highlightCount = () => beads.length;
 
   return svg;
 }

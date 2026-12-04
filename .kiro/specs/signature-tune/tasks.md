@@ -210,6 +210,72 @@ written in the foundation phase; later sessions do the implementation.
   results.
   - _Requirements: R9.6_
 
+## Phase 4b: Visual polish (session 4)
+
+Visual polish so the app reads as a finished, delightful product for ages 10 to 70.
+Each task was confirmed in a headless-Chrome screenshot before it was ticked. Screenshots
+are in /tmp/signature-tune-shots/polish/ at 390x844 and 1440x900.
+
+- [x] 4b.1 Desktop two-column Make layout: composer on the left, the live card on the
+  right that updates as you type, collapsing to one column on phones, using the wide
+  space well instead of a narrow strip.
+  - _Requirements: R8.1, R8.3_
+  - _Checked in make-empty-desktop.png and make-typed-desktop.png: at 1440x900 the page
+    is a centred two-column grid (composer left, sticky "Your card" panel right that
+    updates live). make-empty-mobile.png / make-typed-mobile.png show one column._
+- [x] 4b.2 Stationery feel: white card surfaces with a fine Ink Blue rule and a soft
+  shadow using rgba of Ink Blue, a system serif display face for headings and names,
+  generous line height, body type at least 18px on phones, 48px touch targets.
+  - _Requirements: R8.1, R8.2, R8.3, R10.1_
+  - _Checked: the card preview and Play card carry a 1px Ink Blue edge plus an rgba Ink
+    Blue shadow; serif headings and names; body is 19px desktop and keeps serif/sans
+    system stacks; buttons stay min-height 48px and go full width on phones._
+- [x] 4b.3 Music box tune strip: five thin Ink Blue lines like a comb or stave, notes as
+  rounded beads whose length shows duration, the current note lit in Seam Red during
+  playback, the revealed letter shown under its note, still SVG and deterministic.
+  - _Requirements: R1.6, R6.4_
+  - _Checked in play-mid-desktop.png: five lines, duration-scaled beads, one bead lit in
+    Seam Red, and N A N A under the notes. Still built with DOM methods; unit test counts
+    one bead per code point._
+- [x] 4b.4 Frankenstein stitches: a "Five parts, one song" SVG diagram with simple line
+  icons (letters, music box comb, folded card, scan code squares, link chain) joined by
+  dashed Seam Red seams so it reads as one creature stitched from five parts.
+  - _Requirements: R9.2, R10.4_
+  - _Checked in damaged-desktop.png (diagram is below the fold on every screen): five
+    labelled line icons joined by dashed Seam Red seams with small stitch crosses._
+- [x] 4b.5 Play screen: a full-width "Tap to play" greeting card like opening an envelope,
+  the name large, the message appearing letter by letter under the stave in big type,
+  then the sender line, then Play again and Make your own card.
+  - _Requirements: R6.1, R6.4, R6.6, R6.9_
+  - _Checked in play-mid-*.png and play-finished-*.png: the Play card has an Ink Blue top
+    edge, the name in large serif, the message revealing in big serif under the dashed red
+    seam, "From Priya", and a "Make your own card" button._
+- [x] 4b.6 Damaged-link screen: friendly and calm, a torn-card SVG with a Seam Red dashed
+  tear, plain words, and a button to make a new card.
+  - _Requirements: R7.1, R7.4_
+  - _Checked in damaged-desktop.png / damaged-mobile.png: a torn stationery card with a
+    Seam Red dashed tear, the approved copy, and a "Make a card" button._
+- [x] 4b.7 Printed card: re-check the PDF print; one page, card only, crisp.
+  - _Requirements: R5.6, R5.7_
+  - _Checked: Page.printToPDF (print media) for the Nana card produced one landscape page
+    showing only the card (wordmark, serif name, music box stave, dashed red seams, scan
+    code on clean white, instruction, sender), converted to print-card-1.png. The message
+    is not on the card._
+- [x] 4b.8 No arcade look: nothing dark, no pixel fonts, no neon; only Ink Blue, Seam Red,
+  white, and rgba tints of the two colours.
+  - _Requirements: R10.1, R10.2_
+  - _Checked: a grep of styles/main.css and src finds only #011F5B, #990000, #FFFFFF and
+    rgba() of Ink Blue (1,31,91) or Seam Red (153,0,0). System serif/sans only, white
+    backgrounds throughout._
+- [x] 4b.9 Re-take and review the six screenshots at both sizes.
+  - _Requirements: R8.1, R8.3_
+  - _Done: Make empty, Make typed, Play mid reveal, Play finished, damaged link, and How it
+    works open, each at 390x844 and 1440x900, in /tmp/signature-tune-shots/polish/._
+- [x] 4b.10 npm test and the public-copy check pass; session 4 appended to the log.
+  - _Requirements: R9.6_
+  - _Done: 65 tests pass (includes P7 and P8); check-public-copy scans 12 files with no
+    violations._
+
 ## Phase 5: Documentation and submission preparation
 
 - [ ] 5.1 Write README.md: overview, project identity, privacy note, actual test results,

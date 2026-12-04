@@ -162,3 +162,91 @@ is recorded and propagated. No line is ever hand written into the log.
 - 3.6 print and scan a card on two phones.
 - 4.2 supported iPhone playback in silent mode and the audioSession fallback.
 - On-paper print review (part of 4.5).
+
+
+## Session 4: visual polish
+
+Added Phase 4b to tasks.md and worked each item until it looked finished in a
+screenshot, so the app reads as thoughtful stationery with a music box inside,
+not an arcade cabinet. All colour stays within Ink Blue, Seam Red, and white
+plus rgba tints of the two.
+
+### How the browser checks were run
+
+A private headless Chrome (own user-data-dir under /tmp/st-chrome-*, remote
+debugging port 9465) was driven over the DevTools protocol from small Node
+scripts, with a local http.server on port 8765 serving the repository. Only
+those two processes were started and both were stopped at the end. No other
+browser or port was touched.
+
+### What changed
+
+- index.html: the Make screen is now a two-column grid (composer left, a live
+  "Your card" panel right). The Play screen is wrapped in one greeting card with
+  an envelope-like top edge. The damaged screen gained a torn-card illustration
+  host. The "Five parts, one song" section gained an SVG diagram host and a line
+  about the dashed red stitches.
+- styles/main.css: widened the page to 1120px and added the two-column grid that
+  collapses to one column under 900px, with the card panel sticky on wide
+  screens. Card surfaces are white with a fine Ink Blue rule and a soft rgba Ink
+  Blue shadow. Body type is 19px (at least 18px with the serif display face for
+  headings, names, and the reveal). The Play card, reveal text, torn-card host,
+  and five-parts diagram host were all styled. Buttons keep 48px targets and go
+  full width on phones.
+- src/tune-strip.js: redrawn as a music box comb or stave. Five thin Ink Blue
+  lines, each note a rounded bead whose length follows its duration, an optional
+  row of decoded A to Z letters under the notes (a faint dot for notes with no
+  unique letter), and a highlight handle that lights the current bead in Seam Red
+  during playback. Still DOM-only and deterministic.
+- src/diagrams.js (new): buildFivePartsDiagram draws five labelled line icons
+  (letters, music box comb, folded card, scan code squares, link chain) joined by
+  dashed Seam Red seams with small stitch crosses. buildTornCard draws a calm
+  torn stationery card with a Seam Red dashed tear. DOM methods only, two brand
+  colours on white.
+- src/player.js: added an optional onNote callback and a signatureIndex on each
+  schedule event, so the strip can light the matching note. The generation guard
+  still gates every callback, so stale notes do nothing (P7 and P8 unchanged).
+- src/app.js: renders the five-parts diagram on boot and the torn card on the
+  damaged screen; the Play strip now shows letters and lights the current note
+  (during the message reveal the lit bead advances across the comb so a note is
+  always lit). A playback tick resets on each Play.
+- src/card.js: the printed card's tune strip call was given an explicit
+  laneHeight so the compact strip still fits the card after the strip rewrite.
+- tests/svg.test.js: the "one note per code point" test now selects beads by the
+  note-bead class (rect) instead of the old ellipse.
+
+### Results
+
+- npm test: 65 tests, 65 passed, 0 failed, including P7 (ordering) and P8
+  (cancellation) at 200 seeded cases each.
+- node scripts/check-public-copy.mjs: scanned 12 public files (the new
+  diagrams.js included), no violations.
+- Colour audit: a grep of styles/main.css and src finds only #011F5B, #990000,
+  #FFFFFF and rgba() of Ink Blue or Seam Red. No other colours, no pixel fonts,
+  no dark surfaces.
+
+### What each screenshot showed
+
+Captured at 390x844 and 1440x900 into /tmp/signature-tune-shots/polish/.
+
+- Make empty: desktop is a balanced two-column layout, composer left, a "Your
+  card" panel on the right reading "Enter a name to see your card." Mobile is a
+  single clean column. Disabled "Hear your tune" shows at reduced opacity.
+- Make typed (Nana, a birthday message, from Priya): the right panel shows the
+  live card (wordmark, serif name, music box stave, dashed red seam, scan code,
+  sender). The form name field uses the serif display face.
+- Play mid reveal: the envelope-style card, the name Nana in large serif, the
+  stave with a Seam Red lit note and N A N A under the beads, "Happy birthday."
+  appearing in big serif under the dashed red seam, the Stop button, the
+  sound-off note, and "From Priya".
+- Play finished: the full message "Happy birthday. Thank you for every song you
+  sang to me." in large serif, with Reveal without sound, Read message, the
+  sender line, and Make your own card. Mobile shows the same with full-width
+  buttons.
+- Damaged link: a torn stationery card with a Seam Red dashed tear, the approved
+  copy, and a Make a card button; calm and legible at both sizes.
+- How it works open: serif subheadings, generous body text, and the honest note
+  that anyone with the link can open the card.
+- Print: Page.printToPDF for the Nana card gave one landscape page showing only
+  the card, crisp, with the message correctly absent and the scan code on clean
+  white.

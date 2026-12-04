@@ -104,7 +104,7 @@ export function buildCard(card, options = {}) {
 
   // Melody strip under the name, scaled to fit the left area before the seam.
   const strip = buildTuneStrip(card.name, {
-    document: doc, height: 14, noteSpacing: 6, noteRadius: 1.1, padX: 2, padY: 3
+    document: doc, height: 14, noteSpacing: 6, noteRadius: 1.1, padX: 2, padY: 2, laneHeight: 10
   });
   // Available width from x=10 to a little before the vertical seam.
   const stripMaxWidth = (CARD_W - 52) - 10 - 4;

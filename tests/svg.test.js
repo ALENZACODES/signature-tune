@@ -25,11 +25,12 @@ test('tune strip builds an svg with one note per code point', () => {
   const doc = new FakeDocument();
   const svg = buildTuneStrip('Kiro 🎵', { document: doc });
   assert.equal(svg.nodeName, 'svg');
-  const notes = svg.querySelectorAll('ellipse');
-  assert.equal(notes.length, [...'Kiro 🎵'].length);
+  // Notes are rounded beads (rect) carrying the note-bead class.
+  const beads = svg.querySelectorAll('rect').filter((r) => r.getAttribute('class') === 'note-bead');
+  assert.equal(beads.length, [...'Kiro 🎵'].length);
   // Notes are Ink Blue only.
-  for (const note of notes) {
-    assert.equal(note.getAttribute('fill'), INK_BLUE);
+  for (const bead of beads) {
+    assert.equal(bead.getAttribute('fill'), INK_BLUE);
   }
 });
 

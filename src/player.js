@@ -51,7 +51,8 @@ export function buildSchedule(card) {
   // Phase 1: signature melody (the name's tune).
   // If there is no message, the name is revealed here, one char per note.
   let revealed = '';
-  for (const ev of nameEvents) {
+  for (let i = 0; i < nameEvents.length; i++) {
+    const ev = nameEvents[i];
     const revealsHere = !hasMessage;
     if (revealsHere) revealed += ev.char;
     events.push({
@@ -59,6 +60,7 @@ export function buildSchedule(card) {
       durationMs: ev.duration,
       pitch: ev.pitch,
       phase: 'signature',
+      signatureIndex: i,
       reveals: revealsHere,
       char: revealsHere ? ev.char : null,
       revealedSoFar: revealed
@@ -77,6 +79,7 @@ export function buildSchedule(card) {
         durationMs: ev.duration,
         pitch: ev.pitch,
         phase: 'message',
+        signatureIndex: -1,
         reveals: true,
         char: ev.char,
         revealedSoFar: revealed
@@ -120,13 +123,14 @@ export class Player {
    * @param {() => void} [deps.onDone] called when playback completes
    * @param {(active: boolean) => void} [deps.onStateChange] called when playing state changes
    */
-  constructor({ setTimer, clearTimer, audio = null, onReveal = null, onDone = null, onStateChange = null }) {
+  constructor({ setTimer, clearTimer, audio = null, onReveal = null, onDone = null, onStateChange = null, onNote = null }) {
     this.setTimer = setTimer;
     this.clearTimer = clearTimer;
     this.audio = audio;
     this.onReveal = onReveal;
     this.onDone = onDone;
     this.onStateChange = onStateChange;
+    this.onNote = onNote;
     this.generation = 0;
     this.timers = [];
     this.playing = false;
@@ -164,6 +168,13 @@ export class Player {
           if (this.onReveal) this.onReveal(ev.revealedSoFar, ev);
         }, ev.startMs);
         this.timers.push(id);
+      }
+      if (this.onNote) {
+        const noteId = this.setTimer(() => {
+          if (generation !== this.generation) return;
+          this.onNote(ev);
+        }, ev.startMs);
+        this.timers.push(noteId);
       }
     }
 

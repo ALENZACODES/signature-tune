@@ -22,6 +22,7 @@ import {
 } from './codec.js';
 import { buildTuneStrip } from './tune-strip.js';
 import { buildCard } from './card.js';
+import { buildFivePartsDiagram, buildTornCard } from './diagrams.js';
 import { AudioEngine } from './audio.js';
 import { Player } from './player.js';
 
@@ -244,6 +245,8 @@ function wireMake() {
 // ---------- Play screen ----------
 let playPlayer = null;
 let currentCard = null;
+let playStrip = null;
+let playNoteTick = 0;
 
 function showPlay(card) {
   currentCard = card;
@@ -253,7 +256,8 @@ function showPlay(card) {
 
   const tuneHost = $('play-tune-host');
   tuneHost.replaceChildren();
-  tuneHost.appendChild(buildTuneStrip(card.name, { document: doc }));
+  playStrip = buildTuneStrip(card.name, { document: doc, showLetters: true });
+  tuneHost.appendChild(playStrip);
 
   const reveal = $('reveal-text');
   reveal.textContent = '';
@@ -284,12 +288,27 @@ function ensurePlayPlayer(withAudio) {
     onReveal: (revealedSoFar) => {
       reveal.textContent = revealedSoFar;
     },
+    onNote: (ev) => {
+      if (!playStrip || !playStrip.highlight) return;
+      if (ev.phase === 'signature') {
+        playStrip.highlight(ev.signatureIndex);
+      } else {
+        // During the message reveal, keep the music box comb alive by lighting
+        // a note in turn, so a note is always lit while playing.
+        if (playStrip.highlightCount) {
+          playStrip.highlight(playNoteTick % playStrip.highlightCount());
+          playNoteTick += 1;
+        }
+      }
+    },
     onStateChange: (active) => {
       $('play-stop').hidden = !active;
       $('play-replay').hidden = active;
+      if (!active && playStrip && playStrip.clearHighlight) playStrip.clearHighlight();
     },
     onDone: () => {
       $('play-replay').hidden = false;
+      if (playStrip && playStrip.clearHighlight) playStrip.clearHighlight();
     }
   });
   return playPlayer;
@@ -308,6 +327,7 @@ async function playStart() {
   }
   $('reveal-text').textContent = '';
   ensurePlayPlayer(ready);
+  playNoteTick = 0;
   playPlayer.play(currentCard);
   $('play-replay').hidden = true;
 }
@@ -319,6 +339,7 @@ function playSilent() {
   audioNote.hidden = false;
   $('reveal-text').textContent = '';
   ensurePlayPlayer(false);
+  playNoteTick = 0;
   playPlayer.play(currentCard);
   $('play-replay').hidden = true;
 }
@@ -342,6 +363,10 @@ function wirePlay() {
 // ---------- Damaged screen ----------
 function showDamaged() {
   showScreen('damaged');
+  const host = $('torn-host');
+  if (host && host.childElementCount === 0) {
+    host.appendChild(buildTornCard({ document: doc }));
+  }
 }
 
 // ---------- "make your own" links ----------
@@ -362,6 +387,14 @@ function wireMakeOwnLinks() {
 }
 
 // ---------- boot ----------
+function renderStaticDiagrams() {
+  const host = $('five-parts-host');
+  if (host && host.childElementCount === 0) {
+    host.appendChild(buildFivePartsDiagram({ document: doc }));
+  }
+}
+
 window.addEventListener('hashchange', route);
 wireMakeOwnLinks();
+renderStaticDiagrams();
 route();
