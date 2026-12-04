@@ -126,6 +126,9 @@ export class Player {
     this.generation = 0;
     this.timers = [];
     this.playing = false;
+    // Once disposed, the player stays inert: play() is a no-op and no timer
+    // callback can ever fire, so a stopped player cannot keep revealing text.
+    this.disposed = false;
   }
 
   /** @returns {boolean} whether a session is currently active */
@@ -134,11 +137,15 @@ export class Player {
   }
 
   /**
-   * Start playing a card. Any previous session is cancelled first.
+   * Start playing a card. Any previous session is cancelled first. A disposed
+   * player does nothing.
    * @param {{name: string, message: string, sender: string}} card
    * @returns {ReturnType<typeof buildSchedule>} the schedule that will play
    */
   play(card) {
+    if (this.disposed) {
+      return buildSchedule(card);
+    }
     this.cancel();
     const generation = ++this.generation;
     this.playing = true;
@@ -187,12 +194,23 @@ export class Player {
 
   /**
    * Stop the current session. Bumps the generation so pending callbacks and
-   * audio from the old session are inert, and clears pending timers.
+   * audio from the old session are inert, and clears pending timers. Idempotent:
+   * calling it again on an already-stopped player is safe and does nothing
+   * observable beyond another (harmless) generation bump.
    */
   stop() {
     this.cancel();
     this.playing = false;
     if (this.onStateChange) this.onStateChange(false);
+  }
+
+  /**
+   * Permanently dispose the player: stop it and mark it inert so a later play()
+   * is a no-op and no stale callback can ever reveal text again.
+   */
+  dispose() {
+    this.stop();
+    this.disposed = true;
   }
 
   /**

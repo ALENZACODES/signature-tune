@@ -316,3 +316,63 @@ the song timeline, revealing each message code point in time with its own melody
 
 11.8. WHEN a sing-along option is provided, THE SYSTEM SHALL keep it off by default, use
 only the local browser speech facility when enabled, and require no network voice pack.
+
+### R12. Demonstrate and read back the cipher from the notes
+
+**User story:** As a curious visitor or judge, I want to see and verify that the A to Z
+cipher can be read back from the notes alone, and I want the interface to behave honestly
+and reliably while I explore and play cards.
+
+Acceptance criteria:
+
+12.1. THE SYSTEM SHALL provide a pure function that maps an array of canonical
+`{pitch, duration}` note pairs, with no character field, back to the canonical text: slots
+0 to 25 to A to Z, 26 to a space, 27 to a period, 28 to an exclamation mark, and 29 to a
+question mark, deriving each slot as pitch index times three plus duration index.
+
+12.2. WHEN a note pair carries a pitch or duration outside the defined cipher sets, THE
+SYSTEM SHALL throw a clear error rather than returning a wrong character.
+
+12.3. THE SYSTEM SHALL carry each melody event's canonical cipher pitch and duration
+separately from any sounding octave, so the canonical pitch and duration of the melody
+events alone decode to the uppercase name, message, and sender in order.
+
+12.4. THE SYSTEM SHALL provide an interactive cipher demonstration in the How it works
+panel that, using the real cipher functions at runtime, shows a word as rows of letter,
+canonical note name, and duration, and a line that recovers the word from the canonical
+pitch and duration only, updating as the visitor types a short A to Z word and offering a
+control to play just those notes after stopping any other playback.
+
+12.5. THE SYSTEM SHALL render all visitor-typed demonstration content as text only.
+
+12.6. THE SYSTEM SHALL NOT state anywhere in the interface or source that the whole song
+can be decoded losslessly from sound; it SHALL state that the A to Z cipher can be read
+back from the notes and that other writing systems keep their exact text only in the card
+link.
+
+12.7. IF the clipboard is unavailable or a copy fails, THEN THE SYSTEM SHALL show the
+actual card link on screen in a visible, selectable, read-only field, and SHALL NOT
+instruct the visitor to copy an address that is not shown.
+
+12.8. WHEN a preview or song generation fails because a field is too long or otherwise
+invalid, THE SYSTEM SHALL report the real problem with the real count and limit next to
+the field and in the preview area, and SHALL show the "Enter a name to see your card."
+prompt only when the name is actually empty.
+
+12.9. THE SYSTEM SHALL provide, in addition to the name-tune preview, a clearly labelled
+control on the Make screen that plays the whole card song (name tune, message verse,
+sender line, and name tune return) through the same arranger and player path the recipient
+uses, with a Stop control.
+
+12.10. WHEN a player is replaced, a playback mode changes, or the visitor navigates between
+cards or screens, THE SYSTEM SHALL stop and invalidate the existing player so its timers
+cannot fire later, and SHALL cancel any pending browser speech. Player stop SHALL be
+idempotent and a stopped player SHALL ignore late timer callbacks.
+
+12.11. WHEN the skip link is activated, THE SYSTEM SHALL move keyboard focus to the main
+content without changing the URL fragment, and the router SHALL ignore any hash that is not
+a versioned card fragment rather than showing the damaged-card screen.
+
+12.12. THE SYSTEM SHALL derive the demonstration card links for the judges page from the
+real codec and sample definitions through a script, so that each printed link decodes
+through the codec back to exactly the sample fields.

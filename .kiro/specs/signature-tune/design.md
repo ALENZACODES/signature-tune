@@ -488,6 +488,24 @@ adding more of them does not change the decoded name, message, or sender. The me
 lossless regardless of the accompaniment.
 Validates **R11** (11.3, 11.4).
 
+### P12. Canonical note decoding
+
+For every A to Z string (and the space, period, exclamation mark, and question mark slots),
+building the canonical `{pitch, duration}` pairs with no character field and decoding them
+through `decodeNotes` recovers the canonical text exactly. For every generated A to Z
+greeting, taking only the canonical pitch and duration of the melody events of its song,
+stripping the character and every other field, and decoding them recovers the uppercase
+name, message, and sender in order. Lowercase letters decode to their uppercase form. An
+unknown pitch or duration throws a clear error.
+Validates **R12** (12.1, 12.2, 12.3).
+
+Note (session 8): the canonical decoder proves the A to Z cipher is readable from the notes
+alone, not only preserved as event text. `decodeSong` remains event-text preservation (P10,
+any Unicode); `decodeNotes` is the from-the-notes path (P12, A to Z). The How it works copy
+and the source no longer claim the whole song decodes losslessly from sound: the A to Z
+cipher reads back from the notes, while other writing systems keep their exact text in the
+card link only.
+
 ## Testing strategy
 
 - Node.js built-in test runner with the built-in assert module. No external framework.

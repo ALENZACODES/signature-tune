@@ -66,12 +66,27 @@
             <p class="count" id="sender-count" aria-live="polite">0 of 24</p>
           </div>
 
+          <div class="full-greeting" role="group" aria-label="Full greeting playback">
+            <h2 class="section-label">Hear the whole card</h2>
+            <p class="full-greeting-hint">Play the whole song the recipient will hear: the name tune, your message, the sender line, and the name tune again.</p>
+            <div class="playback-controls">
+              <button type="button" id="make-full-play" class="btn btn-primary">Hear your full greeting</button>
+              <button type="button" id="make-full-stop" class="btn btn-secondary" hidden>Stop</button>
+            </div>
+            <p id="make-full-note" class="audio-note" role="status" hidden></p>
+          </div>
+
           <p class="form-error" id="make-error" role="alert" hidden></p>
 
           <div class="actions" role="group" aria-label="Card actions">
             <button type="button" id="make-print" class="btn btn-primary">Print your card</button>
             <button type="button" id="make-copy" class="btn btn-secondary">Copy link</button>
             <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+          </div>
+
+          <div class="copy-fallback field" id="copy-fallback" hidden>
+            <label for="copy-link-field">Copy this link</label>
+            <input id="copy-link-field" class="copy-link-field" type="text" readonly aria-describedby="copy-status">
           </div>
         </form>
        </div>
@@ -88,8 +103,23 @@
         <summary>How it works</summary>
         <div class="how-body">
           <h3>How a name becomes a tune</h3>
-          <p>Each letter gets its own note. There are ten notes and three note lengths, which makes thirty slots in all. A goes to the first slot, B to the next, and so on through Z. Spaces and a few marks fill the last slots.</p>
-          <p>Because the letters always map to the same notes, the same name always makes the same little tune. Type a name twice and you hear the same melody both times.</p>
+          <p>Every letter maps to one musical note, always the same one. The A to Z cipher can be read back from the notes alone. The complete greeting travels exactly in the card link and in the song's melody events. Other writing systems and emoji still get a fixed note, but their original characters cannot always be recovered from sound alone. The accompaniment adds richness without changing the encoded greeting.</p>
+
+          <div class="cipher-demo">
+            <h3>See it for yourself</h3>
+            <p>Here is the word LOVE as four notes. Type your own short word, up to twelve letters, to see its notes.</p>
+            <div class="field">
+              <label for="cipher-demo-input">Word to map</label>
+              <input id="cipher-demo-input" class="name-input" type="text" inputmode="text" maxlength="12" autocomplete="off" aria-describedby="cipher-demo-recovered">
+            </div>
+            <div id="cipher-demo-rows" class="cipher-rows"></div>
+            <p id="cipher-demo-recovered" class="cipher-recovered" aria-live="polite"></p>
+            <div class="playback-controls" role="group" aria-label="Play the demo notes">
+              <button type="button" id="cipher-demo-play" class="btn btn-secondary">Play these notes</button>
+            </div>
+            <p id="cipher-demo-note" class="audio-note" role="status" hidden></p>
+          </div>
+
           <h3>How the card plays as a song</h3>
           <p>The card plays as a short song. The name is the opening tune. The message becomes the verse, one note for each letter. If you added a sender, "from" that sender plays as a soft closing line. Then the name comes back at the end to finish the song.</p>
           <p>The letters are the melody you follow. The other instruments, like the soft chords and the gentle beat, are just accompaniment that fills out the song. Only the melody carries the words.</p>

@@ -234,6 +234,22 @@ export function fitsUrlBudget(card) {
   return linkByteLength(card) <= MAX_URL_BYTES;
 }
 
+/**
+ * Is this hash a card fragment the router should try to open? A card fragment
+ * begins with the version marker ("#v1." or "v1."). Any other non-empty hash
+ * (for example "#main" from a skip link, or "#section") is a page anchor, not a
+ * card, and the router should ignore it rather than show the damaged-card
+ * screen. An empty hash is not a card fragment either.
+ * @param {unknown} hash the value of location.hash (may include the leading '#')
+ * @returns {boolean}
+ */
+export function isCardFragment(hash) {
+  if (typeof hash !== 'string') return false;
+  let fragment = hash;
+  if (fragment.startsWith('#')) fragment = fragment.slice(1);
+  return fragment.startsWith(PAYLOAD_PREFIX);
+}
+
 const strictDecoder = new TextDecoder('utf-8', { fatal: true });
 
 /**

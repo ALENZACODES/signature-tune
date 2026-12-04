@@ -8,11 +8,15 @@
 // with a counter-melody, and a ritardando into a held tonic cadence.
 //
 // The song is a flat list of events, each tagged with a role. Melody events
-// (roles 'name', 'verse', 'sender') carry the original character and the cipher
-// slot, one melody event per original code point, in order. Everything else
-// (intro, bass, chord, pad, perc, counter, cadence) is decorative: it carries
-// no decodable character, and the decoder ignores it. So decodeSong recovers
-// the exact name, message, and sender from the melody events alone (P10, P11).
+// (roles 'name', 'verse', 'sender') carry the original character, the cipher
+// slot, and the canonical cipher pitch and duration, one melody event per
+// original code point, in order. Everything else (intro, bass, chord, pad,
+// perc, counter, cadence) is decorative: it carries no decodable character, and
+// the decoder ignores it. decodeSong reads back the exact name, message, and
+// sender from the event text the melody events preserve (P10); separately, the
+// A to Z cipher can be decoded from each melody event's canonical pitch and
+// duration alone through cipher.decodeNotes (P12). Non-A-to-Z text is not
+// claimed to be recoverable from sound; its exact text lives in the card link.
 //
 // The arrangement (bass, chords, percussion, counter-melody, cadence, and the
 // per-note humanization) is derived deterministically from the melody and a
@@ -464,7 +468,13 @@ export function melodyEvents(song) {
 }
 
 /**
- * Recover the exact name, message, and sender from the melody events alone.
+ * Read back the exact name, message, and sender from the event text that the
+ * melody events preserve. This reads each melody event's stored `char`, so it
+ * recovers the original text (any Unicode) exactly; it is event-text
+ * preservation (P10), not decoding from sound. To decode the A to Z cipher from
+ * the notes alone, read each melody event's canonical pitch and duration and
+ * pass them to cipher.decodeNotes (P12).
+ *
  * Decorative events are ignored. The melody events spell, in order, the name,
  * then the message, then the sender; the field lengths split them.
  *

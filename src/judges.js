@@ -110,3 +110,15 @@ function renderSamples() {
 
 renderOrnaments();
 renderSamples();
+
+// Skip link: move focus to the main content without changing the hash, so the
+// behaviour matches the Make page and no "#main" fragment is left in the URL.
+(function wireSkipLink() {
+  const link = doc.querySelector('.skip-link');
+  const main = $('main');
+  if (!link || !main) return;
+  link.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    main.focus();
+  });
+})();

@@ -810,3 +810,92 @@ was confirmed here, so task 5.4 moved from in-progress to done:
 
 - npm test: 69 tests, 69 passed, 0 failed.
 - node scripts/check-public-copy.mjs: no violations.
+
+## Session 8: cipher demonstration and interaction fixes
+
+A reviewer's free fixes. The goal was to prove the A to Z cipher decodes from
+the notes themselves (not just from preserved event text), to make the How it
+works panel interactive, and to harden the Make and Play interactions.
+
+### What changed
+
+- src/cipher.js: added `canonicalPairs(text)` (the {pitch, duration} pairs for a
+  string, no char field), `decodeNotes(pairs)` (maps each pair back to its slot
+  `pitchIndex*3 + durationIndex` and to the canonical character; throws a clear
+  error on an unknown pitch or duration), `slotForPair`, and a `noteName(midi)`
+  label helper (for example 67 -> "G4"). `decodeSong`'s doc comment was retitled
+  so it reads as event-text preservation (P10), not decoding from sound; the
+  canonical-note path is P12.
+- src/arrange.js: the file header no longer implies the whole song decodes
+  losslessly from sound; melody events already carried the canonical cipher
+  pitch (`pitch`) separately from the sounding octave (`soundingMidi`), so a
+  test can read canonical pitch and duration only.
+- src/cipher-demo.js (new): the interactive cipher demo. Shows a word as rows of
+  letter, canonical note name, and duration, plus a line recovered by decodeNotes
+  on pairs with no char field. A typed A to Z word (up to 12) updates it live; a
+  button plays just those notes after stopping any other playback. Text only.
+- index.html: rewrote the first How it works paragraph to the approved wording,
+  added the cipher demo markup, a "Hear your full greeting" block after the
+  sender field, and a read-only clipboard fallback field.
+- src/app.js: rewritten around a single tracked active player and a
+  `disposeActivePlayer()` that stops the player (idempotent) and cancels speech.
+  Routing, mode changes (sound/silent), replacing a preview, navigating, and the
+  "make your own" links all dispose first. The clipboard fallback shows the real
+  link on screen (selectable, read-only, selected on focus) when the clipboard is
+  unavailable or rejects, and never points at an off-screen address. Honest
+  validation through `previewState`: the real count and limit next to the field
+  and in the preview, with "Enter a name to see your card." only for an empty
+  name. The skip link moves focus to #main without touching the hash, and the
+  router ignores any non-card hash instead of showing the damaged-card screen.
+- src/make-helpers.js (new): pure `previewState` and `copyResult` helpers.
+- src/codec.js: added `isCardFragment(hash)` so the router opens only versioned
+  card fragments.
+- src/player.js: `stop()` is idempotent, added `dispose()` and a `disposed` flag
+  so a stopped player ignores late callbacks and a disposed player's `play()` is
+  a no-op.
+- src/audio.js: `resume()` now races the context resume against a 600 ms timeout
+  so a headless or audio-less environment can never hang the UI before its silent
+  fallback.
+- src/judges.js: the skip link moves focus to main without changing the hash.
+- scripts/build-demo-links.mjs (new): prints the exact canonical card URLs for
+  the Michael Smith demo card and the other samples, derived from the real codec
+  and src/samples.js.
+- .github/workflows/test.yml (new): on push and pull_request, Node 20 on
+  ubuntu-latest runs the Node test runner (spec output tee'd to test-results.txt),
+  the public-copy check, and uploads test-results.txt with
+  actions/upload-artifact@v4.
+- styles/main.css: styles for the cipher demo, the full-greeting block, and the
+  clipboard fallback, all within the approved Versailles palette.
+- Spec: added R12 (EARS 12.1 to 12.12) to requirements.md, property P12 and a
+  session note to design.md, and Phase 8 tasks (8.1 to 8.10) to tasks.md.
+- Tests added: tests/property.notes.test.js (P12, 200 cases each for parts b, c,
+  and d, plus the 26 letters and error cases), tests/make-helpers.test.js,
+  tests/lifecycle.test.js, tests/cipher-demo.test.js, tests/demo-links.test.js.
+  tests/fake-dom.js grew getElementById, replaceChildren, addEventListener, a
+  dispatch helper, and form-like fields so the demo could be driven in Node.
+
+### What failed first
+
+- The first headless browser run showed the "Hear your full greeting" Stop
+  control never appearing. The cause was `AudioContext.resume()` not settling in
+  headless Chrome with no audio device, so the click handler stalled on the
+  await. Racing resume against a 600 ms timeout in src/audio.js fixed it, and
+  also removed a real-world way for the UI to hang. With a genuine user gesture
+  the context resumes immediately and the control appears.
+
+### Checks
+
+- npm test: 101 tests, 101 passed, 0 failed (was 69; added 32). The seeded
+  properties still record their seeds; P12's parts run 200 cases each.
+- node scripts/check-public-copy.mjs: scanned 22 public files, no violations.
+- Hooks logged real runs to evidence/hook-runs.log through scripts/hook-run.sh
+  (Correctness Check pass=101 fail=0; Public Copy Check no violations).
+- evidence/test-results.txt was regenerated from a real `node --test` spec run.
+- Browser check in my own headless Chrome (user-data-dir /tmp/st-kiro-chrome-8,
+  port 9465) against python3 -m http.server on 8460: 18 of 18 checks passed,
+  covering the Make screen, the live tune strip and card preview, honest
+  over-length feedback, the "Hear your full greeting" Stop control, the cipher
+  demo seeding and recovering LOVE and a typed word, the skip link (focus to
+  main, no hash change, no damaged screen), the router ignoring #main, and the
+  Michael Smith card opening and reconstructing its message from the link alone.
+  Both my Chrome and the server were stopped afterward.

@@ -381,3 +381,61 @@ task is ticked only after it passes.
   - _Session 7: npm test reports 69 tests passing, 0 failing, covering P1 through P11. The
     seeded properties (P4, P5, P6, P7, P8, P10, P11) each run 200 cases plus regression; the
     recorded seeds are in evidence/development-log.md and printed on each run._
+
+## Phase 8: Cipher demonstration and interaction fixes (session 8)
+
+A reviewer's free fixes: prove the cipher decodes from the notes, make the How it works
+panel interactive, and harden the Make and Play interactions. Each task is ticked only
+after its check passes.
+
+- [x] 8.1 Add cipher.decodeNotes(pairs) and cipher.canonicalPairs(text) (no char field):
+  map canonical {pitch, duration} back to slots and canonical text; throw on an unknown
+  pitch or duration. Keep decodeSong as event-text preservation and rename its doc comment
+  accordingly. Add tests/property.notes.test.js (P12, 200 cases): letters round-trip,
+  random canonical strings round-trip, full-song melody canonical pitch and duration decode
+  to the greeting, lowercase decodes to uppercase.
+  - _Requirements: R12.1, R12.2, R12.3_
+  - _Property: P12_
+- [x] 8.2 Add the interactive cipher demo (src/cipher-demo.js) in the How it works panel:
+  LOVE as rows of letter, canonical note name, duration, and a recovered line from
+  decodeNotes on pairs with no char field; a typed A to Z word (up to 12) updates it; a
+  button plays just those notes after stopping other playback. Text-only rendering. Update
+  the How it works copy to the approved wording and remove any claim that the whole song
+  decodes losslessly from sound.
+  - _Requirements: R12.4, R12.5, R12.6, R2.5, R2.6_
+- [x] 8.3 Clipboard fallback in src/app.js: when the clipboard is missing or writeText
+  rejects, show the real link in a visible, selectable, read-only input labelled "Copy this
+  link" and select on focus; never point at an off-screen address. Unit-test the decision
+  helper (copyResult).
+  - _Requirements: R12.7_
+- [x] 8.4 Playback lifecycle in src/app.js and src/player.js: stop and invalidate the
+  active player before replacing it, before a mode change, and before any navigation, and
+  cancel pending speech. Player.stop is idempotent; a stopped player ignores late callbacks
+  (generation counter plus a disposed flag). Tests with fake timers: rapid Play/Stop/Replay
+  x20, silent after sound, navigation disposes and no reveal fires after, speech cancel on
+  stop and navigation.
+  - _Requirements: R12.10, R6.7_
+- [x] 8.5 Skip link: activating it moves focus to main (tabindex -1, preventDefault, focus)
+  without changing the hash; the router ignores any non-card hash (for example #main)
+  instead of the damaged-card screen. Test the router guard (isCardFragment).
+  - _Requirements: R12.11, R7.1_
+- [x] 8.6 "Hear your full greeting" on the Make screen: a second labelled button that plays
+  the whole card song through the same buildSong and Player path as the recipient, with a
+  Stop control, obeying the lifecycle rules.
+  - _Requirements: R12.9, R11.1, R11.7_
+- [x] 8.7 Honest validation feedback: previewState reports the real problem with real counts
+  and limits next to the field and in the preview area, and shows "Enter a name to see your
+  card." only when the name is empty. Unit-test previewState.
+  - _Requirements: R12.8, R3.7, R3.8_
+- [x] 8.8 Add scripts/build-demo-links.mjs that prints the exact card URLs (Michael Smith
+  and the other samples) from the real codec and samples. Test that the Michael Smith link
+  decodes through codec.js back to exactly those fields.
+  - _Requirements: R12.12, R9.3_
+- [x] 8.9 Add .github/workflows/test.yml (ubuntu-latest, Node 20): npm test saved to
+  test-results.txt, the public-copy check, and upload-artifact@v4. Write the real npm test
+  output to evidence/test-results.txt by running it.
+  - _Requirements: R9.6_
+- [x] 8.10 Run npm test and the public-copy check until both pass; verify the Make screen,
+  the full greeting, the cipher demo, the skip link, and the Michael Smith card in headless
+  Chrome; append a Session 8 entry to the development log.
+  - _Requirements: R9.6_

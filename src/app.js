@@ -3,11 +3,18 @@
 // Entry point and screen routing for Signature Tune. One page, hash routing:
 //   - no fragment            -> Make screen
 //   - #v1.PAYLOAD (valid)    -> Play screen
-//   - anything else after #  -> Damaged card screen
+//   - #v1.PAYLOAD (invalid)  -> Damaged card screen
+//   - any non-card hash      -> ignored (treated as a page anchor, Make screen)
 //
 // All user-controlled content is rendered with textContent or DOM node
 // creation. No innerHTML, no document.write, no dynamic navigation from card
 // text. No network requests at runtime.
+//
+// Playback lifecycle: every Player is tracked. Before a new player replaces an
+// old one, before a mode change, and before any screen or card navigation, the
+// active player is stopped and disposed so its timers cannot fire later, and
+// any pending speech is cancelled. Player.stop is idempotent and a stopped
+// player ignores late timer callbacks through its generation counter.
 
 import {
   validateCard,
@@ -16,10 +23,12 @@ import {
   unpackFragment,
   fitsUrlBudget,
   codePointLength,
+  isCardFragment,
   NAME_MAX,
   MESSAGE_MAX,
   SENDER_MAX
 } from './codec.js';
+import { previewState, copyResult } from './make-helpers.js';
 import { buildTuneStrip } from './tune-strip.js';
 import { buildCard } from './card.js';
 import { buildFivePartsDiagram, buildTornCard } from './diagrams.js';
@@ -27,6 +36,7 @@ import { buildMusicBox } from './ornament.js';
 import { AudioEngine } from './audio.js';
 import { Player } from './player.js';
 import { SingAlong } from './singalong.js';
+import { wireCipherDemo } from './cipher-demo.js';
 
 const doc = document;
 
@@ -50,6 +60,19 @@ function makeTimerDeps() {
   };
 }
 
+// The single active player across the whole app. Only one thing plays at a
+// time. disposeActivePlayer() stops it (idempotent) and cancels speech, so no
+// stale timer or speech can fire after it.
+let activePlayer = null;
+
+function disposeActivePlayer() {
+  if (activePlayer) {
+    activePlayer.stop();
+    activePlayer = null;
+  }
+  singAlong.cancel();
+}
+
 // ---------- routing ----------
 function showScreen(name) {
   for (const key of Object.keys(screens)) {
@@ -59,11 +82,20 @@ function showScreen(name) {
 
 function route() {
   const hash = window.location.hash || '';
+  // Any navigation stops and disposes the current player first.
+  disposeActivePlayer();
+
   if (hash === '' || hash === '#') {
     showMake();
     return;
   }
-  // Something after '#'. Try to decode it as a card.
+  // Only try to open a hash that is actually a card fragment. A page anchor
+  // such as "#main" from the skip link is not a card and must not show the
+  // damaged-card screen.
+  if (!isCardFragment(hash)) {
+    showMake();
+    return;
+  }
   const result = unpackFragment(hash);
   if (result.ok) {
     showPlay(result.card);
@@ -73,7 +105,8 @@ function route() {
 }
 
 // ---------- Make screen ----------
-let makePlayer = null;
+let makePlayer = null;      // the name-tune preview player
+let makeFullPlayer = null;  // the full-greeting preview player
 
 function showMake() {
   showScreen('make');
@@ -96,7 +129,8 @@ function setCount(el, value, max) {
 }
 
 function updateMakePreview() {
-  const { name, message, sender } = readMakeFields();
+  const fields = readMakeFields();
+  const { name, message, sender } = fields;
 
   setCount($('name-count'), name, NAME_MAX);
   setCount($('message-count'), message, MESSAGE_MAX);
@@ -109,60 +143,62 @@ function updateMakePreview() {
     stripHost.appendChild(buildTuneStrip(name, { document: doc }));
   }
 
-  const validation = validateCard(name, message, sender);
   const warning = $('message-warning');
   const error = $('make-error');
   warning.hidden = true;
   error.hidden = true;
 
   const playBtn = $('make-play');
+  const fullBtn = $('make-full-play');
   const printBtn = $('make-print');
   const copyBtn = $('make-copy');
 
-  // Decide playable / printable.
-  let printable = false;
-  if (!validation.ok) {
-    // Only surface an error for a non-blank name that is actually wrong;
-    // keep the form quiet while the name is still empty.
-    if (name.trim().length > 0) {
-      error.textContent = validation.reason;
-      error.hidden = false;
-    }
-    playBtn.disabled = name.trim().length === 0 || !validateCard(name, '', '').ok;
-  } else {
-    playBtn.disabled = false;
-    if (!fitsUrlBudget(validation.card)) {
+  // Decide what the preview should show, honestly, from the real limits.
+  const state = previewState(fields);
+  const printable = state.kind === 'card';
+
+  // Per-field error and preview message.
+  const previewHost = $('card-preview-host');
+  previewHost.replaceChildren();
+
+  if (state.kind === 'problem') {
+    // Show the real problem next to the field and in the preview area.
+    error.textContent = state.message;
+    error.hidden = false;
+    if (state.field === 'message') {
+      warning.textContent = state.message;
       warning.hidden = false;
-      printable = false;
-    } else {
-      printable = true;
+    }
+    const note = doc.createElement('p');
+    note.className = 'count';
+    note.textContent = state.message;
+    previewHost.appendChild(note);
+  } else if (state.kind === 'empty') {
+    const note = doc.createElement('p');
+    note.className = 'count';
+    note.textContent = state.message;
+    previewHost.appendChild(note);
+  } else {
+    const card = buildCard(state.card, { document: doc });
+    if (card.ok) {
+      previewHost.appendChild(card.svg);
     }
   }
 
-  // The tune can play as long as the name alone is valid, even if the message
-  // is over the budget.
+  // The name tune can play whenever the name alone is valid, even if the
+  // message is over budget. The full greeting needs a printable, valid card.
   const nameOnly = validateCard(name, '', '');
   playBtn.disabled = !nameOnly.ok;
+  if (fullBtn) fullBtn.disabled = !printable;
 
   printBtn.disabled = !printable;
   copyBtn.disabled = !printable;
 
-  // Card preview.
-  const previewHost = $('card-preview-host');
-  previewHost.replaceChildren();
-  if (printable) {
-    const card = buildCard(validation.card, { document: doc });
-    if (card.ok) {
-      previewHost.appendChild(card.svg);
-    }
-  } else {
-    const note = doc.createElement('p');
-    note.className = 'count';
-    note.textContent = 'Enter a name to see your card.';
-    previewHost.appendChild(note);
-  }
+  // Hide the copy fallback whenever the preview changes.
+  const fallback = $('copy-fallback');
+  if (fallback) fallback.hidden = true;
 
-  return { validation, printable };
+  return { printable, card: printable ? state.card : null };
 }
 
 async function makeHearTune() {
@@ -170,7 +206,9 @@ async function makeHearTune() {
   const nameOnly = validateCard(name, '', '');
   if (!nameOnly.ok) return;
 
-  // Start audio from this gesture.
+  // Stop and dispose anything already playing before this new preview.
+  disposeActivePlayer();
+
   const ready = await audio.resume();
   const audioNote = $('make-audio-note');
   if (ready) {
@@ -181,25 +219,52 @@ async function makeHearTune() {
     audioNote.hidden = false;
   }
 
-  if (!makePlayer) {
-    makePlayer = new Player({
-      ...makeTimerDeps(),
-      audio: ready ? audio : null,
-      onStateChange: (active) => {
-        $('make-stop').hidden = !active;
-        $('make-replay').hidden = active;
-      },
-      onDone: () => {
-        $('make-replay').hidden = false;
-      }
-    });
-  } else {
-    makePlayer.audio = ready ? audio : null;
-  }
+  makePlayer = new Player({
+    ...makeTimerDeps(),
+    audio: ready ? audio : null,
+    onStateChange: (active) => {
+      $('make-stop').hidden = !active;
+      $('make-replay').hidden = active;
+    },
+    onDone: () => {
+      $('make-replay').hidden = false;
+    }
+  });
+  activePlayer = makePlayer;
 
   // Play just the signature tune: a card with no message reveals the name.
   makePlayer.play({ name: nameOnly.card.name, message: '', sender: '' });
   $('make-replay').hidden = true;
+}
+
+async function makeHearFullGreeting() {
+  const { printable, card } = updateMakePreview();
+  if (!printable || !card) return;
+
+  // Stop and dispose anything already playing before this new preview.
+  disposeActivePlayer();
+
+  const ready = await audio.resume();
+  const note = $('make-full-note');
+  if (ready) {
+    audio.beginSession();
+    note.hidden = true;
+  } else {
+    note.textContent = 'Sound is off. The full greeting still plays its reveal in time.';
+    note.hidden = false;
+  }
+
+  makeFullPlayer = new Player({
+    ...makeTimerDeps(),
+    audio: ready ? audio : null,
+    onStateChange: (active) => {
+      $('make-full-stop').hidden = !active;
+    }
+  });
+  activePlayer = makeFullPlayer;
+
+  // The full card song: the same buildSong and Player path as the recipient.
+  makeFullPlayer.play(card);
 }
 
 function wireMake() {
@@ -211,26 +276,29 @@ function wireMake() {
 
   $('make-play').addEventListener('click', makeHearTune);
   $('make-replay').addEventListener('click', makeHearTune);
-  $('make-stop').addEventListener('click', () => {
-    if (makePlayer) makePlayer.stop();
-  });
+  $('make-stop').addEventListener('click', disposeActivePlayer);
+
+  $('make-full-play').addEventListener('click', makeHearFullGreeting);
+  $('make-full-stop').addEventListener('click', disposeActivePlayer);
 
   $('make-print').addEventListener('click', () => {
-    const { validation, printable } = updateMakePreview();
-    if (!printable || !validation.ok) return;
-    const card = buildCard(validation.card, { document: doc });
-    if (!card.ok) return;
+    const { printable, card } = updateMakePreview();
+    if (!printable || !card) return;
+    const built = buildCard(card, { document: doc });
+    if (!built.ok) return;
     const host = $('print-card');
     host.replaceChildren();
-    host.appendChild(card.svg);
+    host.appendChild(built.svg);
     window.print();
   });
 
   $('make-copy').addEventListener('click', async () => {
-    const { validation, printable } = updateMakePreview();
+    const { printable, card } = updateMakePreview();
     const status = $('copy-status');
-    if (!printable || !validation.ok) return;
-    const link = buildLink(validation.card);
+    const fallback = $('copy-fallback');
+    const field = $('copy-link-field');
+    if (!printable || !card) return;
+    const link = buildLink(card);
     let copied = false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -240,8 +308,37 @@ function wireMake() {
     } catch {
       copied = false;
     }
-    status.textContent = copied ? 'Link copied.' : 'Copy the link from the address bar after printing.';
-    window.setTimeout(() => { status.textContent = ''; }, 4000);
+    const result = copyResult(copied);
+    status.textContent = result.status;
+    if (result.showFallback && fallback && field) {
+      // Show the real link on screen in a selectable, read-only input.
+      field.value = link;
+      fallback.hidden = false;
+      field.focus();
+      field.select();
+    } else if (fallback) {
+      fallback.hidden = true;
+      window.setTimeout(() => { status.textContent = ''; }, 4000);
+    }
+  });
+
+  // Select the fallback link when the visitor focuses it.
+  const copyField = $('copy-link-field');
+  if (copyField) {
+    copyField.addEventListener('focus', () => copyField.select());
+  }
+
+  // Interactive cipher demo inside the How it works panel.
+  wireCipherDemo({
+    document: doc,
+    stopOthers: disposeActivePlayer,
+    playNotes: async (song) => {
+      const ready = await audio.resume();
+      if (!ready) return false;
+      audio.beginSession();
+      audio.playSong(song);
+      return true;
+    }
   });
 }
 
@@ -284,9 +381,9 @@ function showPlay(card) {
 
 const playState = { wired: false };
 
-function ensurePlayPlayer(withAudio) {
+function buildPlayPlayer(withAudio) {
   const reveal = $('reveal-text');
-  playPlayer = new Player({
+  const player = new Player({
     ...makeTimerDeps(),
     audio: withAudio ? audio : null,
     onReveal: (revealedSoFar) => {
@@ -302,8 +399,6 @@ function ensurePlayPlayer(withAudio) {
       if (ev.phase === 'signature') {
         playStrip.highlight(ev.signatureIndex);
       } else {
-        // During the message reveal, keep the music box comb alive by lighting
-        // a note in turn, so a note is always lit while playing.
         if (playStrip.highlightCount) {
           playStrip.highlight(playNoteTick % playStrip.highlightCount());
           playNoteTick += 1;
@@ -320,7 +415,22 @@ function ensurePlayPlayer(withAudio) {
       if (playStrip && playStrip.clearHighlight) playStrip.clearHighlight();
     }
   });
-  return playPlayer;
+  return player;
+}
+
+function startPlayback(card, withAudio) {
+  // Stop and dispose any current player (and any pending speech) before the
+  // new session, so a mode change (sound/silent) cannot leave stale timers.
+  disposeActivePlayer();
+  $('reveal-text').textContent = '';
+  playNoteTick = 0;
+  singAlong.reset();
+  playPlayer = buildPlayPlayer(withAudio);
+  activePlayer = playPlayer;
+  const schedule = playPlayer.play(card);
+  const verseNotes = schedule.events.filter((e) => e.role === 'verse');
+  lastVerseStartMs = verseNotes.length ? verseNotes[verseNotes.length - 1].startMs : Infinity;
+  $('play-replay').hidden = true;
 }
 
 async function playStart() {
@@ -334,14 +444,7 @@ async function playStart() {
     audioNote.textContent = 'Sound is off. The message still appears in time.';
     audioNote.hidden = false;
   }
-  $('reveal-text').textContent = '';
-  ensurePlayPlayer(ready);
-  playNoteTick = 0;
-  singAlong.reset();
-  const schedule = playPlayer.play(currentCard);
-  const verseNotes = schedule.events.filter((e) => e.role === 'verse');
-  lastVerseStartMs = verseNotes.length ? verseNotes[verseNotes.length - 1].startMs : Infinity;
-  $('play-replay').hidden = true;
+  startPlayback(currentCard, ready);
 }
 
 function playSilent() {
@@ -349,35 +452,23 @@ function playSilent() {
   const audioNote = $('play-audio-note');
   audioNote.textContent = 'Sound is off. The message still appears in time.';
   audioNote.hidden = false;
-  $('reveal-text').textContent = '';
-  ensurePlayPlayer(false);
-  playNoteTick = 0;
-  singAlong.reset();
-  const schedule = playPlayer.play(currentCard);
-  const verseNotes = schedule.events.filter((e) => e.role === 'verse');
-  lastVerseStartMs = verseNotes.length ? verseNotes[verseNotes.length - 1].startMs : Infinity;
-  $('play-replay').hidden = true;
+  startPlayback(currentCard, false);
 }
 
 function wirePlay() {
   playState.wired = true;
   $('play-start').addEventListener('click', playStart);
   $('play-replay').addEventListener('click', playStart);
-  $('play-stop').addEventListener('click', () => {
-    if (playPlayer) playPlayer.stop();
-    singAlong.cancel();
-  });
+  $('play-stop').addEventListener('click', disposeActivePlayer);
   $('play-silent').addEventListener('click', playSilent);
   $('play-full').addEventListener('click', () => {
     if (!currentCard) return;
-    if (playPlayer) playPlayer.stop();
-    singAlong.cancel();
+    disposeActivePlayer();
     const target = currentCard.message.length > 0 ? currentCard.message : currentCard.name;
     $('reveal-text').textContent = target;
   });
   const singBox = $('play-sing');
   if (singBox) {
-    // Off by default. Hide the control if the browser offers no local speech.
     singBox.checked = false;
     if (!singAlong.isSupported()) {
       const label = singBox.closest('.sing-toggle');
@@ -399,20 +490,32 @@ function showDamaged() {
 }
 
 // ---------- "make your own" links ----------
-// Clear the fragment and route to the Make screen without a full reload.
 function wireMakeOwnLinks() {
   for (const id of ['make-own-link', 'damaged-make-link']) {
     const link = $(id);
     if (!link) continue;
     link.addEventListener('click', (ev) => {
       ev.preventDefault();
+      disposeActivePlayer();
       if (window.location.hash) {
-        // Clearing the hash triggers hashchange -> route().
         history.pushState('', document.title, window.location.pathname + window.location.search);
       }
       route();
     });
   }
+}
+
+// ---------- skip link ----------
+// The skip link moves focus to the main content without ever touching the hash
+// (so the router never sees "#main" as a card fragment).
+function wireSkipLink() {
+  const link = doc.querySelector('.skip-link');
+  const main = $('main');
+  if (!link || !main) return;
+  link.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    main.focus();
+  });
 }
 
 // ---------- boot ----------
@@ -429,5 +532,6 @@ function renderStaticDiagrams() {
 
 window.addEventListener('hashchange', route);
 wireMakeOwnLinks();
+wireSkipLink();
 renderStaticDiagrams();
 route();

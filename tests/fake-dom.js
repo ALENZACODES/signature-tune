@@ -12,6 +12,11 @@ class FakeNode {
     this.attributes = {};
     this.children = [];
     this.textContent = '';
+    // Form-like state used by some interface helpers under test.
+    this.value = '';
+    this.disabled = false;
+    this.hidden = false;
+    this.listeners = {};
   }
 
   setAttribute(name, value) {
@@ -29,6 +34,25 @@ class FakeNode {
     return child;
   }
 
+  /** Replace all children with the given nodes. */
+  replaceChildren(...nodes) {
+    this.children = [];
+    for (const n of nodes) this.children.push(n);
+  }
+
+  /** Record an event listener so a test can dispatch it. */
+  addEventListener(type, handler) {
+    (this.listeners[type] = this.listeners[type] || []).push(handler);
+  }
+
+  /** Dispatch a recorded event type to its listeners. */
+  dispatch(type, event = {}) {
+    for (const h of this.listeners[type] || []) h(event);
+  }
+
+  focus() { /* no-op in the stub */ }
+  select() { /* no-op in the stub */ }
+
   /** All descendant elements with the given tag name. */
   querySelectorAll(tag) {
     const out = [];
@@ -44,6 +68,10 @@ class FakeNode {
 }
 
 export class FakeDocument {
+  constructor() {
+    this.byId = new Map();
+  }
+
   createElementNS(_ns, name) {
     return new FakeNode('element', name);
   }
@@ -56,5 +84,16 @@ export class FakeDocument {
     const node = new FakeNode('text', '#text');
     node.textContent = String(text);
     return node;
+  }
+
+  /** Register an element under an id so getElementById finds it. */
+  register(id, node) {
+    node.id = id;
+    this.byId.set(id, node);
+    return node;
+  }
+
+  getElementById(id) {
+    return this.byId.get(id) || null;
   }
 }

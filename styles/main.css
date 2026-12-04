@@ -445,6 +445,66 @@ textarea:focus {
   color: var(--navy);
 }
 
+/* Interactive cipher demo inside How it works. */
+.cipher-demo {
+  margin: 1.25rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid rgba(138, 109, 29, 0.4);
+  border-radius: var(--radius);
+  background: rgba(201, 216, 228, 0.18);
+}
+.cipher-rows {
+  margin: 0.75rem 0;
+}
+.cipher-row {
+  display: flex;
+  gap: 1.25rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid rgba(138, 109, 29, 0.25);
+}
+.cipher-letter {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.5rem;
+  color: var(--burgundy);
+  min-width: 1.5ch;
+}
+.cipher-note {
+  color: var(--navy);
+  min-width: 10ch;
+}
+.cipher-dur {
+  color: var(--muted-navy);
+}
+.cipher-recovered {
+  font-weight: 600;
+  color: var(--navy);
+  margin: 0.5rem 0;
+}
+
+/* Full-greeting playback block on the Make screen. */
+.full-greeting {
+  margin: 1.5rem 0;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(138, 109, 29, 0.35);
+}
+.full-greeting-hint {
+  color: var(--muted-navy);
+  margin: 0 0 0.75rem;
+  max-width: 56ch;
+}
+
+/* Clipboard fallback: the real link on screen, read-only and selectable. */
+.copy-fallback {
+  margin-top: 0.75rem;
+}
+.copy-link-field {
+  width: 100%;
+  font-family: var(--sans);
+  font-size: 1rem;
+}
+
 /* Play screen: one invitation card framed in gold, opened by hand. */
 .play-card {
   position: relative;

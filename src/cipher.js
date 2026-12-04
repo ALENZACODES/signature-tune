@@ -108,6 +108,22 @@ export function midiToFrequency(midi) {
   return 440 * 2 ** ((midi - 69) / 12);
 }
 
+// Note names for the twelve pitch classes, using sharps. Used only to label the
+// canonical pitches in the How it works demo (for example 60 -> "C4").
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+/**
+ * Human-readable note name for a MIDI pitch, for example 67 -> "G4". Uses
+ * scientific pitch notation with middle C as C4 (MIDI 60).
+ * @param {number} midi
+ * @returns {string}
+ */
+export function noteName(midi) {
+  const pc = ((midi % 12) + 12) % 12;
+  const octave = Math.floor(midi / 12) - 1;
+  return NOTE_NAMES[pc] + String(octave);
+}
+
 /**
  * Decode a single slot back to a canonical uppercase letter.
  * Defined only for slots 0 to 25. Other slots are not uniquely invertible and
@@ -149,4 +165,94 @@ export function decodeSlots(slots) {
  */
 export function decodeEvents(events) {
   return decodeSlots(events.map((e) => e.slot));
+}
+
+// ---------------------------------------------------------------------------
+// Canonical note decoding (P12)
+//
+// The functions below map between the canonical cipher text and the canonical
+// {pitch, duration} pairs with no character field. decodeNotes recovers the
+// text from the notes alone, so the A to Z cipher can be demonstrated as
+// genuinely readable from music, not just preserved as event text.
+// ---------------------------------------------------------------------------
+
+// Inverse pitch lookup: canonical MIDI pitch -> its index in PITCHES.
+const PITCH_INDEX = new Map(PITCHES.map((p, i) => [p, i]));
+// Inverse duration lookup: duration in ms -> its index in DURATIONS.
+const DURATION_INDEX = new Map(DURATIONS.map((d, i) => [d, i]));
+
+// Full inverse of DIRECT_MAP: slot 0 to 29 back to its canonical character.
+// Slots 0 to 25 are A to Z, 26 is a space, 27 '.', 28 '!', 29 '?'.
+const SLOT_TO_CHAR = (() => {
+  const arr = new Array(SLOT_COUNT).fill(null);
+  for (const [ch, slot] of DIRECT_MAP) {
+    arr[slot] = ch;
+  }
+  return arr;
+})();
+
+/**
+ * Recover the slot (0 to 29) for a canonical {pitch, duration} pair. The pitch
+ * must be one of PITCHES and the duration one of DURATIONS, matching the pair
+ * that canonicalPairs would produce. Throws a clear error otherwise.
+ * @param {{pitch: number, duration: number}} pair
+ * @returns {number} slot index 0 to 29
+ */
+export function slotForPair(pair) {
+  if (!pair || typeof pair !== 'object') {
+    throw new Error('decodeNotes: each note must be an object with pitch and duration');
+  }
+  const pitchIndex = PITCH_INDEX.get(pair.pitch);
+  if (pitchIndex === undefined) {
+    throw new Error(`decodeNotes: unknown pitch ${pair.pitch}`);
+  }
+  const durationIndex = DURATION_INDEX.get(pair.duration);
+  if (durationIndex === undefined) {
+    throw new Error(`decodeNotes: unknown duration ${pair.duration}`);
+  }
+  return pitchIndex * 3 + durationIndex;
+}
+
+/**
+ * Build the canonical {pitch, duration} pairs for a string, with no char field.
+ * One pair per Unicode code point, in order. These are the same pitch and
+ * duration values that encode() assigns to each code point's slot, so they can
+ * be fed straight back into decodeNotes for A to Z text.
+ * @param {string} text
+ * @returns {Array<{pitch: number, duration: number}>}
+ */
+export function canonicalPairs(text) {
+  const pairs = [];
+  for (const ch of text) {
+    const slot = slotForCodePoint(ch);
+    const pitchIndex = Math.floor(slot / 3);
+    const durationIndex = slot % 3;
+    pairs.push({ pitch: PITCHES[pitchIndex], duration: DURATIONS[durationIndex] });
+  }
+  return pairs;
+}
+
+/**
+ * Decode an array of canonical {pitch, duration} pairs (no char field) back to
+ * the canonical text, reading from the notes alone. Each pair maps to its slot
+ * (pitchIndex * 3 + durationIndex), and each slot maps to its canonical
+ * character: slots 0 to 25 to A to Z, 26 to a space, 27 '.', 28 '!', 29 '?'.
+ * An unknown pitch or duration throws a clear error.
+ * @param {Array<{pitch: number, duration: number}>} pairs
+ * @returns {string} the recovered canonical text
+ */
+export function decodeNotes(pairs) {
+  if (!Array.isArray(pairs)) {
+    throw new Error('decodeNotes: expected an array of {pitch, duration} notes');
+  }
+  let out = '';
+  for (const pair of pairs) {
+    const slot = slotForPair(pair);
+    const ch = SLOT_TO_CHAR[slot];
+    if (ch === null || ch === undefined) {
+      throw new Error(`decodeNotes: slot ${slot} has no canonical character`);
+    }
+    out += ch;
+  }
+  return out;
 }

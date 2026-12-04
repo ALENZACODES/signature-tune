@@ -53,7 +53,13 @@ export class AudioEngine {
         // Assignment failed; ignore and keep playing in the default mode.
       }
       if (this.ctx.state === 'suspended') {
-        await this.ctx.resume();
+        // Guard against environments where resume() never settles (for
+        // example a headless browser with no audio device): race it against a
+        // short timeout so the UI can always proceed to its silent fallback.
+        await Promise.race([
+          this.ctx.resume(),
+          new Promise((resolve) => setTimeout(resolve, 600))
+        ]);
       }
       return this.ctx.state === 'running';
     } catch {
