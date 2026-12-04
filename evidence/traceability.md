@@ -1,6 +1,6 @@
 # Traceability
 
-Each row below links a requirement (R1 through R17) to the modules that implement it, the
+Each row below links a requirement (R1 through R18) to the modules that implement it, the
 test files that prove it, and its current status. Test names in parentheses are real tests
 that assert the behaviour. File paths are relative to the repository root. Criteria that
 need real hardware, paper, or a live deployment are marked "not yet verified": they cannot
