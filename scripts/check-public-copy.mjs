@@ -15,8 +15,9 @@
 //   - the trademarked scan-code name outside the README notice; the trademark
 //     text is stored in plain form and only the README is allowed to carry it
 //
-// It scans public files (index.html, judges.html, README.md, KIRO.md, styles/,
-// src/, and any .svg) and skips vendor/ and node_modules/.
+// It scans public files (index.html, judges.html, README.md, KIRO.md, the
+// docs/ and styles/ and src/ directories, media/durations.json, and any .svg)
+// and skips vendor/ and node_modules/.
 //
 // Earlier versions of this script carried hashed lists of banned tool, model,
 // company, institution, and author names and compared file tokens against them.
@@ -46,7 +47,10 @@ const SKIP_DIRS = new Set(['vendor', 'node_modules', '.git', '.kiro', 'tests', '
 
 // Files and directories that count as authored public copy.
 const PUBLIC_ROOT_FILES = ['index.html', 'judges.html', 'README.md', 'KIRO.md'];
-const PUBLIC_DIRS = ['styles', 'src'];
+const PUBLIC_DIRS = ['styles', 'src', 'docs'];
+// Individual public files outside the directories above (for example the
+// machine-readable sample-duration manifest the renderer writes).
+const PUBLIC_EXTRA_FILES = ['media/durations.json'];
 
 const README = 'README.md';
 
@@ -123,6 +127,10 @@ function collectFiles() {
   for (const dir of PUBLIC_DIRS) {
     const p = join(ROOT, dir);
     if (existsSync(p)) walk(p, files);
+  }
+  for (const f of PUBLIC_EXTRA_FILES) {
+    const p = join(ROOT, f);
+    if (existsSync(p)) files.push(p);
   }
   // Any .svg anywhere outside skipped directories.
   walk(ROOT, files, true);

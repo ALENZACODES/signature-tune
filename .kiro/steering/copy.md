@@ -53,10 +53,8 @@ John Khan is the sole project author.
 
 Use Toronto, Ontario as the project location.
 
-Kiro is the only named development assistant or model in public project material.
-
-Do not introduce additional development-assistant names, assistant signatures, or model
-identifiers into public content, generated documentation, or commit messages.
+Do not add authorship trailers, assistant signatures, or model identifiers to commits or
+files. Keep public text about the product itself and about how it was built with Kiro.
 
 Do not add unrelated personal, professional, educational, institutional, or credential
 information.

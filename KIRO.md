@@ -2,8 +2,7 @@
 
 This is an honest log of how Signature Tune was built with Kiro. It records what
 each session produced, how the steering and the spec shaped the work, how the
-hooks kept it on the rails, and the real test results. Kiro is the only
-development tool named in this project.
+hooks kept it on the rails, and the real test results.
 
 ## The shape of the workflow
 
@@ -17,7 +16,7 @@ The build followed a steering-first, spec-driven loop:
    These were always in context, so every session worked to the same rules.
 
 2. **Spec.** The folder `.kiro/specs/signature-tune` holds four files:
-   `requirements.md` (EARS acceptance criteria, R1 through R15),
+   `requirements.md` (EARS acceptance criteria, R1 through R17),
    `design.md` (the cipher, the data model, the song form, and the numbered
    correctness properties P1 through P12), `tasks.md` (the checkbox task list by
    phase, each task tied to requirements), and `requirements-analysis.md`.
@@ -65,12 +64,17 @@ UTC-5, so these fall on 4 December 2026 in local time.
 | sess_9c9906e1-3615-4c6f-b234-eb6f2ae5908b | Fix Judges Button Contrast And Accessibility | 2026-12-04T11:12:23Z |
 | sess_a938e3d5-98ca-48d9-a8e4-87ca59262222 | Correct Signature Tune Documentation | 2026-12-04T11:26:50Z |
 | sess_7e6b80f0-6149-469e-b2c0-5fadffc5b19c | Fix Printed Card Layout Collisions | 2026-12-04T11:32:09Z |
+| id not recorded | Make CI actually run the tests and keep the generators valid | 2026-12-04 (session 14) |
+| id not recorded | Fix interaction, print, layout, and playback defects from outside review | 2026-12-04 (session 15) |
+| sess_287f18b5-2b44-4d72-a35e-d31a8f7254bd | Match the sample audio and every public claim to the live build | 2026-12-04 (session 16) |
 
 These later sessions (visual polish, two sound passes, the palace look, the
 documentation, the cipher decoder, and the documents-and-evidence session)
 continued the same loop; their work is also logged in
 `evidence/development-log.md`. Session 9's identifier was read from
-`kiro-cli chat --list-sessions` after it finished. What each stage
+`kiro-cli chat --list-sessions` after it finished. The CLI session identifiers
+for sessions 14 and 15 were not captured at the time; their work is recorded by
+date in `evidence/development-log.md` and in the commit history. What each stage
 produced:
 
 ### Foundation and steering
@@ -267,7 +271,7 @@ log line.
 
 From a fresh run of `npm test`:
 
-- 150 tests, 150 passing, 0 failing.
+- 177 tests, 177 passing, 0 failing.
 - The suite covers the correctness properties P1 through P12. The serialization,
   capacity, decoding, playback, full-song, and note-decoding properties (P4, P5,
   P6, P7, P8, P10, P11, P12) each run 200 seeded cases plus fixed regression
@@ -278,7 +282,14 @@ From a fresh run of `npm test`:
 - `node scripts/check-public-copy.mjs` scans the public files and reports no
   violations.
 - A GitHub Actions workflow at `.github/workflows/test.yml` runs `npm test` and
-  the public-copy check on every push and saves the test output as an artifact.
+  the public-copy check and saves the test output as an artifact. Its history is
+  not a clean green line: until Session 14 the workflow ran on Node 20 and passed
+  a quoted `tests/**/*.test.js` glob that the Node 20 test runner did not expand,
+  so it found no test files and exited non-zero, and the output was piped into
+  `tee` without `set -o pipefail`, which hid the failure. Those earlier green runs
+  executed no tests. Since Session 14 the workflow runs on Node 22 with
+  `set -o pipefail`, an explicit list of test files, and a guard that fails the
+  job when the reporter counts zero tests, with a fresh property seed each run.
 
 No counts here are invented. They come from the test runner and from the
 evidence under `evidence/`.

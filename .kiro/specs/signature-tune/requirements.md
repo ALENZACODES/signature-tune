@@ -14,7 +14,7 @@ message database.
 This document states acceptance criteria in EARS form (Easy Approach to Requirements
 Syntax). Criteria use WHEN for event-driven behaviour, WHILE for state-driven behaviour,
 IF for conditional behaviour, and THE SYSTEM SHALL for the required response. Each
-requirement is numbered R1 through R15, and each acceptance criterion is numbered within
+requirement is numbered R1 through R17, and each acceptance criterion is numbered within
 its requirement (for example 1.1).
 
 The deployment base used for card links is `https://alenza.dev/signature-tune/`, and the
@@ -642,3 +642,31 @@ character limits, so that the P4 and P5 property assertions on validity hold for
 
 16.7. THE SYSTEM SHALL keep a fresh property-test seed per continuous-integration run while
 the property tests pass for every seed.
+
+### R17. Keep the sample arrangements and every stated duration true to the current build
+
+**User story:** As a judge who hears a sample arrangement and reads a stated length, I want
+the audio files and the written durations to match the song the current arranger produces,
+so that nothing I hear or read is from an older render.
+
+Acceptance criteria:
+
+17.1. THE SYSTEM SHALL render the sample MP3 files under `media/` from the current arranger
+and the current synthesized voices (`src/arrange.js` and `src/instruments.js`), through the
+offline renderer (`scripts/render-song.mjs`), so a sample file is never an older render.
+
+17.2. THE SYSTEM SHALL write a machine-readable durations manifest (`media/durations.json`)
+recording each sample's rendered song duration in seconds, produced by the same renderer
+that writes the MP3 files.
+
+17.3. THE SYSTEM SHALL keep each sample MP3's duration within 0.5 seconds of the duration
+the current arranger produces for that sample card (the song length plus the renderer's
+fixed release tail).
+
+17.4. THE SYSTEM SHALL state every "about N seconds" duration claim in public copy
+(`README.md`, `judges.html`, and `docs/devpost-draft.md`) as the current demo arrangement's
+rendered duration rounded to the nearest second.
+
+17.5. WHEN the sample MP3 files are rendered, THE SYSTEM SHALL strip all audio-file metadata
+and set no personal metadata other than, at most, an artist tag reading "John Khan", and
+SHALL keep the files small.

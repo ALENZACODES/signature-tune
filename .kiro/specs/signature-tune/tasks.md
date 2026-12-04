@@ -809,3 +809,46 @@ the notes end.
   update evidence/traceability.md for the new tests; append a dated Session 15 entry to
   evidence/development-log.md.
   - _Requirements: R9.6_
+
+## Phase 16: Make the sample audio and every public claim match the live build (session 16)
+
+The pages say the demo arrangement "runs about 37 seconds", but `buildSong()` for the demo
+card now renders about 34.75 seconds (song length plus the renderer's fixed release tail),
+and the `media/*.mp3` files are an older, longer render. CI, the hook wording, the attribution
+lines, and the test-count and requirement/property range claims also drifted from the live
+build. This phase makes the audio files and every public claim match the current build, and
+records the CI history honestly.
+
+- [x] 16.1 Add acceptance criteria R17.1 through R17.5: the sample MP3s are rendered from the
+  current arranger and voices through the offline renderer; a `media/durations.json` manifest
+  records each sample's rendered duration; each MP3 stays within 0.5 s of the current
+  arrangement; every "about N seconds" claim matches the demo arrangement rounded to the
+  nearest second; the MP3s carry no metadata beyond, at most, an artist tag of "John Khan" and
+  stay small. Add this Phase 16 to tasks.md.
+  - _Requirements: R17.1, R17.2, R17.3, R17.4, R17.5_
+- [x] 16.2 Write a test first (`tests/media-durations.test.js`): compute each sample's rendered
+  song duration from `buildSong()` plus the renderer's release tail, read `media/durations.json`,
+  and assert each manifest duration is within 0.5 s of the computed duration; assert every
+  "about N seconds" claim in README.md, judges.html, and docs/devpost-draft.md matches the demo
+  duration rounded to the nearest second.
+  - _Requirements: R17.2, R17.3, R17.4_
+- [x] 16.3 Extend `scripts/render-song.mjs` with a `--mp3 media/` mode: render each sample to a
+  temporary WAV in /tmp, convert it with the installed ffmpeg (`-codec:a libmp3lame -q:a 4`,
+  `-map_metadata -1`, and an artist tag of "John Khan"), write `media/01-for-michael.mp3`,
+  `media/02-birthday-card.mp3`, `media/03-thank-you-note.mp3` and `media/durations.json`, and
+  delete the temporary WAVs. Run it.
+  - _Requirements: R17.1, R17.2, R17.5_
+- [x] 16.4 Fix the duration wording to the real rounded value everywhere it is a current claim
+  (README.md, judges.html including the link text, docs/devpost-draft.md). Make CI honesty,
+  hook wording, and the attribution lines match the live build across KIRO.md, judges.html,
+  README.md, and docs/devpost-draft.md; rewrite the steering attribution section as a neutral
+  authorship rule. Add docs/devpost-draft.md and media/durations.json to the public-copy
+  checker's scan set.
+  - _Requirements: R17.4_
+- [x] 16.5 Run `npm test`, `npm run test:fast`, and `node scripts/check-public-copy.mjs`; update
+  the test-count, hook-count, requirement-range, and property-range claims to the real numbers in
+  README.md, KIRO.md, judges.html, docs/devpost-draft.md, and evidence/traceability.md; add
+  sessions 14, 15, and 16 to the Kiro session table; cover R16 and R17 in traceability;
+  regenerate evidence/test-results.txt from a real run; append a dated Session 16 entry to
+  evidence/development-log.md.
+  - _Requirements: R9.6, R17.1, R17.2, R17.3, R17.4, R17.5_

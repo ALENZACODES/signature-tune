@@ -1494,3 +1494,84 @@ behaviour were not changed; `.github/workflows` was not touched.
 - Property suites run with PROP_SEED 91, 121, and 4242: all 19 property tests passed for each
   seed.
 - `evidence/traceability.md` updated for the new tests under R5, R8, R12, R13, R14, and R15.
+
+## Session 16: match the sample audio and every public claim to the live build (2026-12-04)
+
+The pages said the demo arrangement "runs about 37 seconds", but `buildSong()` for the
+demo card now renders about 34.75 seconds (the song length of 32.346 s plus the renderer's
+fixed 2.4 s release tail), and `media/*.mp3` were an older, longer render (01 at 36.7 s, 02
+at 35.8 s, 03 at 42.0 s). The CI description, the hook wording, the attribution lines, and
+the test-count and requirement/property range claims had also drifted. This session made the
+audio files and every public claim match the current build, and recorded the CI history
+honestly. The cipher, codec, arranger, and routing behaviour were not changed.
+
+### Spec first
+
+- `requirements.md`: added R17 (keep the sample arrangements and every stated duration true
+  to the current build) with acceptance criteria R17.1 through R17.5, and corrected the
+  introduction's requirement range from "R1 through R15" to "R1 through R17" (R16 had been
+  added in Session 14 without updating the range line).
+- `tasks.md`: added Phase 16.
+
+### Test first
+
+- `tests/media-durations.test.js` (written first, confirmed failing on the old state):
+  computes each sample's rendered song duration from `buildSong()` plus the renderer's
+  `RENDER_TAIL_SEC`, reads `media/durations.json`, and asserts each manifest duration is
+  within 0.5 s of the computed duration; asserts every "about N seconds" claim in README.md,
+  judges.html, and docs/devpost-draft.md equals the demo duration rounded to the nearest
+  second. On the old state both assertions failed (no manifest; the copy said 37 s while the
+  demo rounds to 35 s).
+
+### Renderer and audio
+
+- `src/instruments.js`: exported `RENDER_TAIL_SEC` (2.4 s) so the renderer and the duration
+  test share one definition of rendered length.
+- `scripts/render-song.mjs`: added a `--mp3 media/` mode. It renders each sample to a
+  temporary WAV in `/tmp`, converts it with `/usr/bin/ffmpeg`
+  (`-codec:a libmp3lame -q:a 4`, `-map_metadata -1`, an artist tag of "John Khan", and
+  `-bitexact` so no ffmpeg encoder stamp is written), writes `media/01-for-michael.mp3`,
+  `media/02-birthday-card.mp3`, `media/03-thank-you-note.mp3` and `media/durations.json`,
+  and deletes the temporary WAVs.
+- Ran it. The three MP3s are 504, 479, and 609 KiB and carry only an artist tag (confirmed
+  with ffprobe). `media/durations.json` records 34.746 s, 33.826 s, and 40.05 s.
+
+### Public copy
+
+- Duration wording fixed to "about 35 seconds" in README.md, docs/devpost-draft.md, and
+  judges.html (including the "Hear the full arrangement" link text).
+- CI honesty: KIRO.md, judges.html, and docs/devpost-draft.md now say plainly that until
+  Session 14 the workflow found no test files on Node 20 and the pipe into `tee` hid the
+  failure, so earlier green runs executed no tests, and that since Session 14 CI runs on Node
+  22 with pipefail, an explicit test list, a zero-test guard, and a fresh property seed each
+  run. No claim that CI was always green.
+- Hook wording: the Devpost draft now matches KIRO.md in substance (the Correctness Check
+  runs the fast subset, `npm run test:fast`; the Public Copy Check runs the copy checker).
+- Attribution: `.kiro/steering/copy.md` attribution section rewritten as a neutral authorship
+  rule (John Khan is the sole author; no authorship trailers or signatures on commits or
+  files; keep public text about the product and how it was built with Kiro). Removed the
+  "Kiro is the only ... named" sentences from KIRO.md, judges.html, and docs/devpost-draft.md
+  (README.md had none), adding no other tool name.
+- Ranges: updated "R1 through R15" to "R1 through R17" in KIRO.md, judges.html, and
+  evidence/traceability.md; the property range is unchanged (P1 through P12).
+
+### Counts and sessions
+
+- `check-public-copy.mjs` now also scans `docs/devpost-draft.md` and `media/durations.json`
+  (27 public files, up from 25).
+- Test counts updated to the real current numbers: `npm test` 177, `npm run test:fast` 97.
+- Added sessions 14, 15, and 16 to the Kiro session table in KIRO.md (the CLI session ids
+  for 14 and 15 were not captured; recorded by date instead) and to the session summary on
+  the judges page.
+- `evidence/traceability.md`: added rows for R16 and R17.
+
+### Checks
+
+- `npm test`: 177 tests, 177 passed, 0 failed (one test file added this session,
+  `media-durations.test.js`).
+- `npm run test:fast`: 97 tests, 97 passed, 0 failed.
+- `node scripts/check-public-copy.mjs`: scanned 27 public files, no violations.
+- `tests/media-durations.test.js` passes against the freshly rendered `media/durations.json`.
+- `evidence/test-results.txt` regenerated from a real `npm test` run.
+
+CI run: (link added after push)

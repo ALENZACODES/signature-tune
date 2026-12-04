@@ -30,7 +30,7 @@ card to family, a partner, a friend, or a teacher.
 ## Try the demo
 
 Open the primary demo card for Michael, from Sarah, and tap Play. The message
-appears in time with the melody. The full arrangement runs about 37 seconds.
+appears in time with the melody. The full arrangement runs about 35 seconds.
 
 - Demo card: https://alenza.dev/signature-tune/#v1.WyJNaWNoYWVsIFNtaXRoIiwiSSBsb3ZlIHlvdSBNaWNoYWVsIFNtaXRoLCB5b3UgYXJlIG15IGFsbCIsIlNhcmFoIl0
 - Arrangement: `media/01-for-michael.mp3`
@@ -103,9 +103,11 @@ the How it works panel on the card maker.
 - The same arranger and voices are used by an offline Node renderer, so the
   pre-rendered sample arrangements sound exactly like playing the card in the
   browser. There are no recorded samples and no sample packs.
-- The whole thing was built with Kiro, steering first and spec driven, with save
-  hooks running the tests and the copy checker, and a turn-end hook reviewing
-  each change against the spec and the steering.
+- The whole thing was built with Kiro, steering first and spec driven, with two
+  save hooks (one running the fast correctness test subset, `npm run test:fast`,
+  on a source or test save, and one running the public-copy checker on a
+  public-file save), and a turn-end hook reviewing each change against the spec
+  and the steering.
 
 ## Open-source parts and their licences
 
@@ -159,7 +161,7 @@ capacity) concrete and testable, and kept later changes honest.
 
 ## Measurable correctness
 
-A fresh run of `npm test` reports 150 tests passing, 0 failing. The suite covers
+A fresh run of `npm test` reports 177 tests passing, 0 failing. The suite covers
 the correctness properties P1 through P12; the serialization, capacity,
 decoding, playback, full-song, and note-decoding properties each run 200 seeded
 cases plus fixed regression cases, and each prints its seed so a run reproduces
@@ -168,14 +170,21 @@ generated input that fails card validation, so their generated-case counts are
 not all assertions on valid cards. The public-copy checker reports no violations.
 These are the real numbers, not estimates.
 
+The continuous-integration history is not a clean green line. Until Session 14
+the workflow ran on Node 20 and passed a quoted `tests/**/*.test.js` glob that the
+Node 20 test runner did not expand, so it found no test files, and the output was
+piped into `tee` without `set -o pipefail`, which hid the failure. Those earlier
+green runs executed no tests. Since Session 14 the workflow runs on Node 22 with
+`set -o pipefail`, an explicit list of test files, and a guard that fails the job
+when the reporter counts zero tests, with a fresh property seed each run.
+
 ## Built with
 
 Kiro, a static browser app, the Web Audio API, SVG, and the Node built-in test
 runner. The application code, the spec, the steering, the hooks, and the tests
 were written in recorded Kiro CLI sessions. Screenshots, the git commits and
 pushes, and a few small wording edits noted in `KIRO.md` were done outside Kiro,
-and the later phases respond to written outside-review notes. Kiro is the only
-development assistant named in this project.
+and the later phases respond to written outside-review notes.
 
 ## Credit
 

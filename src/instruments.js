@@ -383,6 +383,15 @@ function limit(buf, ceiling) {
 }
 
 /**
+ * Fixed release and reverb tail added after a song's last event when rendering
+ * to a buffer. The rendered duration of a song is `song.totalMs / 1000` plus
+ * this tail. Exported so the offline renderer and the duration tests agree with
+ * the default used here.
+ * @type {number}
+ */
+export const RENDER_TAIL_SEC = 2.4;
+
+/**
  * Render a song (from arrange.buildSong) to a stereo pair of Float32Array
  * buffers. All voices are synthesized; the master chain adds a tilt EQ, reverb,
  * stereo spread, compression, and limiting, with the peak kept below -1 dBFS.
@@ -393,7 +402,7 @@ function limit(buf, ceiling) {
  */
 export function renderSong(song, opts = {}) {
   const sampleRate = opts.sampleRate || 44100;
-  const tailSec = opts.tailSec != null ? opts.tailSec : 2.4; // reverb + release tail
+  const tailSec = opts.tailSec != null ? opts.tailSec : RENDER_TAIL_SEC; // reverb + release tail
   const totalSec = song.totalMs / 1000 + tailSec;
   const length = Math.ceil(totalSec * sampleRate);
 

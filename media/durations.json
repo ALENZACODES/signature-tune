@@ -1,0 +1,21 @@
+{
+  "note": "Rendered song duration in seconds (song length plus the release tail). Written by scripts/render-song.mjs.",
+  "tailSec": 2.4,
+  "samples": [
+    {
+      "file": "01-for-michael.mp3",
+      "title": "For Michael",
+      "durationSec": 34.746
+    },
+    {
+      "file": "02-birthday-card.mp3",
+      "title": "Birthday card",
+      "durationSec": 33.826
+    },
+    {
+      "file": "03-thank-you-note.mp3",
+      "title": "Thank you note",
+      "durationSec": 40.05
+    }
+  ]
+}

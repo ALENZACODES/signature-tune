@@ -32,7 +32,7 @@ Repository: https://github.com/ALENZACODES/signature-tune
 
 Open the primary demo card for Michael, from Sarah, and tap Play. The message
 appears one character at a time in time with the melody. The full arrangement
-runs about 37 seconds.
+runs about 35 seconds.
 
 - Demo card: https://alenza.dev/signature-tune/#v1.WyJNaWNoYWVsIFNtaXRoIiwiSSBsb3ZlIHlvdSBNaWNoYWVsIFNtaXRoLCB5b3UgYXJlIG15IGFsbCIsIlNhcmFoIl0
 - Arrangement: [`media/01-for-michael.mp3`](media/01-for-michael.mp3)
@@ -97,7 +97,7 @@ npm test                          # run the full Node test suite
 node scripts/check-public-copy.mjs  # run the public-copy checks
 ```
 
-As of this writing `npm test` reports 150 tests passing. The suite includes the
+As of this writing `npm test` reports 177 tests passing. The suite includes the
 correctness properties P1 through P12; the serialization, capacity, decoding,
 playback, full-song, and note-decoding properties each run 200 seeded cases plus
 fixed regression cases, and each run prints its seed and case count so a run can
