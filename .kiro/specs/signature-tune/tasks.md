@@ -1,0 +1,199 @@
+# Signature Tune tasks
+
+Checkbox tasks grouped by phase. Each task lists the requirements it implements. Property
+test tasks list the property and the requirements it validates. No application code is
+written in the foundation phase; later sessions do the implementation.
+
+## Phase 0: Foundation (this session)
+
+- [x] 0.1 Write the three foundation steering files: product.md, tech.md, structure.md.
+  - _Requirements: R10_
+- [x] 0.2 Write brand.md, privacy.md, copy.md with always inclusion.
+  - _Requirements: R9, R10_
+- [x] 0.3 Write requirements.md with EARS acceptance criteria for R1 to R10.
+  - _Requirements: R1, R2, R3, R4, R5, R6, R7, R8, R9, R10_
+- [x] 0.4 Review requirements for ambiguity, conflicts, and untestable criteria; record
+  findings in requirements-analysis.md (Kiro CLI equivalent of Analyze Requirements).
+  - _Requirements: R1, R2, R3, R4, R5, R6, R7, R8, R9, R10_
+- [x] 0.5 Write design.md with the cipher tables, data model, link encoding, capacity
+  rules, defensive decoding, audio, card, screens, and properties P1 to P9.
+  - _Requirements: R1, R2, R3, R4, R5, R6, R7, R10_
+- [x] 0.6 Write tasks.md (this file) with property test tasks for P1 to P9.
+  - _Requirements: R1 to R10_
+- [x] 0.7 Add the two Kiro hooks and the turn-end spec-alignment hook.
+  - _Requirements: R9_
+- [x] 0.8 Add LICENSE, .gitignore, .nojekyll.
+  - _Requirements: R10_
+
+## Phase 1: Core engine
+
+- [ ] 1.1 Implement the musical cipher in src/cipher.js: 30 slots from ten pitches and
+  three durations, A to Z direct map, space and punctuation slots, deterministic UTF-8
+  hash fallback, one note event per code point, original character preserved per event.
+  - _Requirements: R1.1, R1.2, R1.4, R2.1, R2.2, R2.4, R2.5_
+- [ ] 1.2 Implement the A to Z inverse decoder in src/cipher.js and confirm it never
+  reconstructs messages from fallback notes.
+  - _Requirements: R2.3, R2.6_
+- [ ] 1.3 Implement card validation and Unicode handling in src/codec.js: code-point
+  counts, length limits, nonblank name via trim-only check, reject malformed Unicode, line
+  breaks, and control characters, preserve text exactly.
+  - _Requirements: R3.1, R3.2, R3.3, R3.4, R3.5, R3.6_
+- [ ] 1.4 Implement versioned link packing in src/codec.js: compact JSON array, UTF-8,
+  unpadded Base64 URL, #v1.PAYLOAD fragment, canonical URL assembly.
+  - _Requirements: R4.1, R4.4, R4.6_
+- [ ] 1.5 Implement defensive unpacking in src/codec.js following the ordered decode steps,
+  returning a validated card or a controlled error.
+  - _Requirements: R4.2, R7.1, R7.2, R7.3, R7.5_
+- [ ] 1.6 Vendor the MIT scan-code encoder under vendor/ and keep its licence and copyright
+  notice intact.
+  - _Requirements: R5.1, R10.3_
+- [ ] 1.7 Implement capacity validation: 400-byte URL budget, byte mode, medium error
+  correction, version-15 ceiling, 77 by 77 matrix limit; reject over-capacity cards and
+  show the capacity warning.
+  - _Requirements: R3.7, R3.8, R4.3, R5.1_
+- [ ] 1.8 Implement the SVG melody strip in src/tune-strip.js using DOM methods.
+  - _Requirements: R1.6_
+- [ ] 1.9 Create the seeded property generators and fixtures under tests/ (seeded PRNG,
+  A to Z builder, Unicode sample builder, card builder); record seed and case count.
+  - _Requirements: R1, R2, R3, R4_
+- [ ] 1.10 Property test P1 (reversible letter cipher): decode of encoded A to Z slots
+  equals the uppercase original, 100+ generated cases plus A, Z, and all 30 slots.
+  - _Requirements: R2.2, R2.3_
+  - _Property: P1_
+- [ ] 1.11 Property test P2 (case invariance): any case mix of an A to Z string yields an
+  identical pitch and duration sequence, 100+ cases plus Kiro and KIRO.
+  - _Requirements: R1.3, R2.3_
+  - _Property: P2_
+- [ ] 1.12 Property test P3 (scale membership and deterministic fallback): every pitch in
+  scale, every duration in set, repeated encoding identical, one event per code point, over
+  accented text, other scripts, and emoji, 100+ cases.
+  - _Requirements: R1.1, R1.2, R1.4, R2.1, R2.4_
+  - _Property: P3_
+- [ ] 1.13 Property test P4 (card serialization round trip): unpack of pack returns the
+  exact name, message, and sender, over spaces, punctuation, accents, combining marks,
+  emoji, and right-to-left text, 100+ cases.
+  - _Requirements: R3.5, R4.1, R4.2_
+  - _Property: P4_
+- [ ] 1.14 Property test P5 (scan-code capacity): accepted printable cards have a URL at
+  most 400 ASCII bytes, encode in byte mode at medium error correction, and a matrix at
+  most 77 by 77; over-capacity cards are rejected, 100+ cases plus boundary and overflow.
+  - _Requirements: R4.3, R5.1_
+  - _Property: P5_
+- [ ] 1.15 Property test P6 (total and safe decoding): malformed fragments, unsupported
+  versions, oversized inputs, invalid UTF-8, invalid JSON, wrong types, and markup-like
+  payloads never throw, always return a validated card or controlled error, never execute
+  or render recovered text as markup, 100+ cases.
+  - _Requirements: R7.1, R7.2, R7.3, R7.5, R10.3_
+  - _Property: P6_
+- [ ] 1.16 Property test P9 (name independence): two cards with the same name but different
+  message or sender produce identical signature melodies, 100+ cases.
+  - _Requirements: R1.1, R1.2, R6.3_
+  - _Property: P9_
+- [ ] 1.17 Add the Correctness Check hook and run the full core test suite; record actual
+  pass and fail counts.
+  - _Requirements: R9.6_
+
+## Phase 2: Make and Play
+
+- [ ] 2.1 Build the responsive page shell in index.html and styles/main.css: white
+  stationery look, Ink Blue and Seam Red on white, dashed red seams, serif wordmark,
+  sans-serif interface, 16px minimum body, usable at 320px, no arcade or pixel styling.
+  - _Requirements: R8.1, R8.2, R8.3, R10.1, R10.2, R10.4_
+- [ ] 2.2 Implement name entry and melody preview in src/app.js with Play, Stop, Replay and
+  the SVG melody strip; block play and print while blank or invalid.
+  - _Requirements: R1.1, R1.5, R1.6, R1.7_
+- [ ] 2.3 Implement message and sender entry with live code-point counts and the capacity
+  warning.
+  - _Requirements: R3.2, R3.3, R3.6, R3.7, R3.8_
+- [ ] 2.4 Implement the audio engine in src/audio.js: single AudioContext created or
+  resumed on the Play gesture, gentle gain envelope, iPhone audioSession attempt with safe
+  fallback, scheduling on the audio clock.
+  - _Requirements: R6.2, R6.3, R8.6, R8.7_
+- [ ] 2.5 Implement synchronized reveal and silent reveal in src/player.js, driven from one
+  timeline with a monotonic clock for the silent path.
+  - _Requirements: R6.4, R6.5, R8.5, R8.7_
+- [ ] 2.6 Implement playback cancellation via a generation identifier across Play, Stop,
+  and Replay.
+  - _Requirements: R6.7_
+- [ ] 2.7 Implement full-message reading and the sender display.
+  - _Requirements: R6.6, R6.9_
+- [ ] 2.8 Implement received-card routing by fragment and the damaged-card screen with a
+  route back to the card maker.
+  - _Requirements: R6.1, R7.1, R7.4_
+- [ ] 2.9 Add the in-app plain "How it works" panel on the Make screen that explains, for
+  ages 10 to 70 with no jargon, how a name becomes a tune and how the card carries the
+  message, including the honest note that anyone with the link can open it.
+  - _Requirements: R2.5, R9.5, R10.3_
+- [ ] 2.10 Respect reduced-motion preferences and provide visible focus indicators and
+  descriptive labels on every control.
+  - _Requirements: R8.2, R8.4_
+- [ ] 2.11 Property test P7 (playback ordering): the completed reveal equals the original
+  message in original order and each code point maps to its scheduled note event, 100+
+  cases.
+  - _Requirements: R6.4, R6.5_
+  - _Property: P7_
+- [ ] 2.12 Property test P8 (playback cancellation): across generated Play, Stop, Replay
+  sequences, only the active session generates reveal events, 100+ cases plus Stop and
+  immediate Replay.
+  - _Requirements: R6.7_
+  - _Property: P8_
+- [ ] 2.13 Deploy to GitHub Pages and verify the live Make and Play screens on a phone.
+  - _Requirements: R10.1, R10.2, R10.4_
+
+## Phase 3: Paper card
+
+- [ ] 3.1 Implement local scan-code matrix generation through the vendored encoder.
+  - _Requirements: R5.1_
+- [ ] 3.2 Draw the finished card in src/card.js as SVG with explicit fills and strokes:
+  wordmark, recipient name, melody strip, dashed red seam, scan code, scan instruction,
+  optional sender; message stays off the card.
+  - _Requirements: R5.2, R5.3, R5.4, R5.5_
+- [ ] 3.3 Implement print-only styling that shows the finished card at its intended size
+  and hides navigation, buttons, and form controls, without needing background graphics.
+  - _Requirements: R5.6, R5.7_
+- [ ] 3.4 Implement src/samples.js and add three sample cards built through the real codec
+  packer: Nana, Alex, and Kiro.
+  - _Requirements: R9.3_
+- [ ] 3.5 Verify a maximum-capacity card renders and is rejected correctly past the limit.
+  - _Requirements: R3.7, R4.3, R5.1_
+- [ ] 3.6 Print and scan a card on two phones where available.
+  - _Requirements: R5.1, R5.5_
+
+## Phase 4: Final verification
+
+- [ ] 4.1 Test keyboard navigation and visible focus across all screens.
+  - _Requirements: R8.1, R8.2_
+- [ ] 4.2 Test supported iPhone playback in silent mode and the safe audioSession fallback.
+  - _Requirements: R8.6, R8.7_
+- [ ] 4.3 Test silent reveal with audio unavailable.
+  - _Requirements: R8.5, R8.7_
+- [ ] 4.4 Test malicious and damaged links end to end against the damaged-card screen.
+  - _Requirements: R7.1, R7.2, R7.3, R7.5_
+- [ ] 4.5 Review mobile and print layouts at 320px and on paper.
+  - _Requirements: R8.3, R5.6, R5.7_
+- [ ] 4.6 Write scripts/check-public-copy.mjs: mechanical checks for approved palette,
+  project identity, Kiro-only attribution, approved vocabulary and "scan code" usage, no
+  em dashes, no visible escaped line-break sequences, honest privacy language, and the
+  trademark notice appearing only in README.md.
+  - _Requirements: R9.5, R9.6_
+- [ ] 4.7 Add the Public Copy Check hook and run the complete test suite; record actual
+  results.
+  - _Requirements: R9.6_
+
+## Phase 5: Documentation and submission preparation
+
+- [ ] 5.1 Write README.md: overview, project identity, privacy note, actual test results,
+  and the scan-code trademark notice (only here among authored public copy).
+  - _Requirements: R9.4, R9.6, R10.3_
+- [ ] 5.2 Build judges.html: product explanation, the five-part stitched diagram with
+  dashed red seams, three working sample cards, the repository link, and the project
+  credit.
+  - _Requirements: R9.1, R9.2, R9.3, R9.4_
+- [ ] 5.3 Write KIRO.md: how requirements, design, correctness properties, steering, and
+  hooks guided the build, reporting only actual results.
+  - _Requirements: R9.5, R9.6_
+- [ ] 5.4 Verify the repository, deployment, licence, and visible .kiro directory.
+  - _Requirements: R10.1, R10.4_
+- [ ] 5.5 Run the complete test suite and record the actual seed, case counts, and pass or
+  fail results for P1 through P9.
+  - _Requirements: R9.6_

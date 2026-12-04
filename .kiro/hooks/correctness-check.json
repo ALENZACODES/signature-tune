@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Correctness Check",
+      "trigger": "PostFileSave",
+      "description": "Runs the Signature Tune test suite when a file under src/ or tests/ is saved. Read-only: it does not modify files. Reports actual passing and failing counts. If a property fails, identify the property, its failing input, and the associated requirement. Do not change a correctness property merely to make a failing test pass. The command may fail before the tests exist; that is acceptable for now.",
+      "matcher": "^(src|tests)/",
+      "action": {
+        "type": "command",
+        "command": "npm test --silent"
+      }
+    }
+  ]
+}

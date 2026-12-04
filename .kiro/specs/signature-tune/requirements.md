@@ -1,0 +1,275 @@
+# Signature Tune requirements
+
+## Introduction
+
+Signature Tune turns an ordinary piece of paper into a musical greeting. A sender enters
+a name, hears the melody that belongs to it, adds an optional message and sender line, and
+prints a card. The card carries a scan code. The recipient scans the card, opens the
+player in a browser, and taps Play. They hear the signature melody, and then the message
+appears one character at a time, each character landing with its own note.
+
+The greeting travels inside the card link. There is no account, no installation, and no
+message database.
+
+This document states acceptance criteria in EARS form (Easy Approach to Requirements
+Syntax). Criteria use WHEN for event-driven behaviour, WHILE for state-driven behaviour,
+IF for conditional behaviour, and THE SYSTEM SHALL for the required response. Each
+requirement is numbered R1 through R10, and each acceptance criterion is numbered within
+its requirement (for example 1.1).
+
+The deployment base used for card links is `https://alenza.dev/signature-tune/`, and the
+canonical card link form is `https://alenza.dev/signature-tune/#v1.PAYLOAD`.
+
+## Requirements
+
+### R1. Create a signature melody
+
+**User story:** As a sender, I want to enter a name and hear its melody, so that I can
+create a personal musical greeting.
+
+Acceptance criteria:
+
+1.1. WHEN a nonblank valid name is entered, THE SYSTEM SHALL generate a deterministic
+sequence of note events, one event per Unicode code point of the name.
+
+1.2. WHEN the same name is entered again, THE SYSTEM SHALL generate a byte-for-byte
+identical sequence of note events.
+
+1.3. WHEN the case of an A to Z letter in the name changes, THE SYSTEM SHALL produce the
+same pitch and duration for that letter.
+
+1.4. WHEN the name contains accented letters, characters from other writing systems, or
+emoji, THE SYSTEM SHALL generate valid note events for every code point without altering
+or losing the original displayed text.
+
+1.5. THE SYSTEM SHALL provide a Play control, a Stop control, and a Replay control for the
+melody.
+
+1.6. THE SYSTEM SHALL show an SVG representation of the melody.
+
+1.7. WHILE a name is blank or invalid, THE SYSTEM SHALL NOT present it as a playable or
+printable melody.
+
+### R2. Encode letters into musical notes
+
+**User story:** As a curious recipient, I want to understand how letters become notes, so
+that the melody feels meaningful rather than random.
+
+Acceptance criteria:
+
+2.1. THE SYSTEM SHALL define exactly 30 musical slots built from ten pitches and three
+note lengths.
+
+2.2. THE SYSTEM SHALL assign a unique slot to each letter from A to Z.
+
+2.3. WHEN a sequence made only of A to Z letters is encoded into slots and then decoded,
+THE SYSTEM SHALL recover the uppercase canonical form of that sequence exactly.
+
+2.4. THE SYSTEM SHALL map every other supported Unicode code point deterministically into
+the same set of 30 slots.
+
+2.5. THE SYSTEM SHALL preserve the original text separately from its musical encoding.
+
+2.6. THE SYSTEM SHALL NOT claim that non-Latin text can be uniquely recovered from notes
+alone, and SHALL reconstruct a received message only from the card link, never from
+fallback notes.
+
+### R3. Compose a greeting
+
+**User story:** As a sender, I want to add a personal message and identify who sent it, so
+that the card feels like it came from me.
+
+Acceptance criteria:
+
+3.1. THE SYSTEM SHALL accept a name of 1 to 24 Unicode code points.
+
+3.2. THE SYSTEM SHALL accept an optional message of 0 to 80 Unicode code points.
+
+3.3. THE SYSTEM SHALL accept an optional sender of 0 to 24 Unicode code points.
+
+3.4. IF the name is blank after trimming, OR any field contains malformed Unicode, a line
+break, or an unsupported control character, THEN THE SYSTEM SHALL reject the card and
+report the reason in friendly language.
+
+3.5. THE SYSTEM SHALL preserve accepted text exactly as entered, including leading and
+trailing spaces and punctuation, without trimming it during serialization. Trimming is
+used only to decide whether the name is blank.
+
+3.6. THE SYSTEM SHALL show a live character count for the name, message, and sender, each
+counted in Unicode code points.
+
+3.7. WHEN the complete encoded card would exceed its scan-code capacity, THE SYSTEM SHALL
+show the capacity warning rather than truncating the greeting.
+
+3.8. WHILE a card is invalid or over capacity, THE SYSTEM SHALL prevent printing or
+sharing it.
+
+### R4. Create a self-contained card link
+
+**User story:** As a sender, I want my card to carry everything needed to reconstruct it
+without storing the message on a server.
+
+Acceptance criteria:
+
+4.1. WHEN a valid card is created, THE SYSTEM SHALL serialize the name, message, and
+sender, in that fixed order, into a versioned URL fragment of the form `#v1.PAYLOAD`.
+
+4.2. WHEN a well-formed `#v1.PAYLOAD` fragment is decoded, THE SYSTEM SHALL reconstruct the
+original name, message, and sender exactly.
+
+4.3. THE SYSTEM SHALL enforce the maximum encoded link size of 400 ASCII bytes for the
+complete canonical URL before rendering a scan code.
+
+4.4. THE SYSTEM SHALL perform all card encoding and decoding locally in the browser.
+
+4.5. THE SYSTEM SHALL NOT transmit card contents through a query string, a request body,
+an analytics event, or any network API.
+
+4.6. THE SYSTEM SHALL keep the version-one decoding contract stable so that a previously
+printed card continues to open after the hosting domain changes.
+
+### R5. Print a musical card
+
+**User story:** As a sender, I want to print a physical greeting that the recipient can
+scan.
+
+Acceptance criteria:
+
+5.1. THE SYSTEM SHALL generate the scan code locally using a vendored MIT-licensed
+encoder, in byte mode at medium error correction, choosing the smallest version that fits
+up to version 15.
+
+5.2. THE SYSTEM SHALL render the card as SVG using explicit fills and strokes rather than
+CSS backgrounds.
+
+5.3. THE SYSTEM SHALL include on the printed card the recipient name, a melody strip, the
+scan code, and the instruction "Scan to play your song.", plus the sender line when a
+sender was supplied.
+
+5.4. THE SYSTEM SHALL keep the personal message off the visible printed card so that it is
+revealed only during playback.
+
+5.5. THE SYSTEM SHALL preserve a quiet zone of at least four white modules on every side of
+the scan code, with no stitching, text, or decoration inside it.
+
+5.6. WHEN printing, THE SYSTEM SHALL hide navigation, buttons, form controls, and all
+non-card content, showing only the finished card at its intended size.
+
+5.7. THE SYSTEM SHALL print a complete, legible card without relying on the browser's
+background-graphics printing setting.
+
+### R6. Play a received card
+
+**User story:** As a recipient, I want to scan a card and hear the greeting it contains.
+
+Acceptance criteria:
+
+6.1. WHEN a valid card link opens, THE SYSTEM SHALL display the received-card player
+showing the recipient name.
+
+6.2. THE SYSTEM SHALL wait for an explicit user gesture before starting any audio.
+
+6.3. WHEN Play is selected, THE SYSTEM SHALL play the signature melody first.
+
+6.4. WHEN a message exists, THE SYSTEM SHALL then reveal the original message characters in
+their original order, each in synchronization with its own note event.
+
+6.5. WHEN the message is empty, THE SYSTEM SHALL reveal the name during the signature
+melody instead.
+
+6.6. THE SYSTEM SHALL display the sender when a sender was supplied.
+
+6.7. WHEN playback is stopped or restarted, THE SYSTEM SHALL cancel all pending audio and
+reveal events from the previous session so that only the active session can reveal text.
+
+6.8. THE SYSTEM SHALL offer a silent reveal that reveals the message in time without audio.
+
+6.9. THE SYSTEM SHALL provide a control to read the complete message immediately.
+
+### R7. Handle invalid or damaged links
+
+**User story:** As a recipient, I want a useful response if a card link is incomplete or
+damaged.
+
+Acceptance criteria:
+
+7.1. IF the URL contains an unsupported version, malformed encoding, an invalid data
+structure, or an oversized payload, THEN THE SYSTEM SHALL show the friendly damaged-card
+screen.
+
+7.2. THE SYSTEM SHALL NOT execute any content recovered from a card link.
+
+7.3. THE SYSTEM SHALL render all user-controlled content as text only, using safe text
+insertion.
+
+7.4. THE SYSTEM SHALL provide a route from the damaged-card screen back to the card maker.
+
+7.5. THE SYSTEM SHALL NOT expose raw exceptions, stack traces, or decoded payloads in the
+interface.
+
+### R8. Support mobile and accessible interaction
+
+**User story:** As a recipient using a phone or a keyboard, I want to open and enjoy a
+card without unnecessary obstacles.
+
+Acceptance criteria:
+
+8.1. THE SYSTEM SHALL support both touch and keyboard operation for all controls.
+
+8.2. THE SYSTEM SHALL provide visible focus indicators and descriptive labels for every
+control.
+
+8.3. THE SYSTEM SHALL remain usable on a screen 320 pixels wide.
+
+8.4. WHILE the operating system or browser requests reduced motion, THE SYSTEM SHALL
+respect that preference.
+
+8.5. THE SYSTEM SHALL allow the complete message to be read without sound or animation.
+
+8.6. WHEN running on a supported iPhone browser, THE SYSTEM SHALL attempt playback-mode
+audio by feature-detecting and assigning `navigator.audioSession.type`, handling any
+failure safely.
+
+8.7. IF audio is unavailable, THEN THE SYSTEM SHALL allow the message reveal to continue
+silently.
+
+### R9. Demonstrate the stitched architecture
+
+**User story:** As a judge, I want to understand why the application belongs in the
+Frankenstein category.
+
+Acceptance criteria:
+
+9.1. THE SYSTEM SHALL provide a judges page that describes the five combined mechanisms.
+
+9.2. THE SYSTEM SHALL visually connect the five mechanisms using dashed red seams.
+
+9.3. THE SYSTEM SHALL provide three working sample cards generated through the real card
+encoder, not hardcoded links that bypass validation.
+
+9.4. THE SYSTEM SHALL link to the public repository.
+
+9.5. THE SYSTEM SHALL explain how Kiro requirements, design, correctness properties,
+steering, and hooks guided the implementation.
+
+9.6. THE SYSTEM SHALL report only actual test results, never invented counts.
+
+### R10. Maintain privacy and deployment independence
+
+**User story:** As the author, I want the application to stay private by design and
+portable across hosts.
+
+Acceptance criteria:
+
+10.1. THE SYSTEM SHALL operate as a static application with no backend.
+
+10.2. THE SYSTEM SHALL load all application assets from the same origin.
+
+10.3. THE SYSTEM SHALL NOT use analytics, remote fonts, remote audio, external runtime
+libraries, cookies, or persistent storage for card contents.
+
+10.4. THE SYSTEM SHALL support deployment under a repository subpath by using relative
+asset references.
+
+10.5. THE SYSTEM SHALL keep its version-one decoding contract stable when the hosting
+domain changes.
