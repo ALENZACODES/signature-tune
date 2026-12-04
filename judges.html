@@ -27,7 +27,7 @@
           <h1 class="screen-heading">For the judges</h1>
           <p class="intro">Signature Tune is paper that carries its own song. A sender types a name, hears its melody, adds a message, and prints a card. The card carries a scan code. The recipient scans it, the player opens in the browser, and the message appears one character at a time, each with its own note. The greeting travels inside the card link, so there is no account and no message database.</p>
           <p class="purpose">Ordinary greetings are easy to send and easy to forget. Signature Tune turns your own words into a musical keepsake. A birthday wish, a thank you, or a simple "I love you" becomes a personal melody that someone can hold, scan, hear, and keep. No musical experience, no account, and no installation. Just your words, a piece of paper, and a song made from the greeting itself.</p>
-          <p class="purpose">It is for anyone sending a card to family, a partner, a friend, or a teacher. Use it for a birthday, a thank you, a note to someone far away, or any small message you would rather hand over than text.</p>
+          <p class="purpose">Signature Tune is designed for people who want to give a meaningful personal gift without knowing how to compose music or design stationery. A parent can create a birthday song for a child, a couple can exchange musical anniversary cards, and someone living far from family can share a personal greeting through a single link. Recipients need no account, and the silent reveal offers an alternative to listening.</p>
         </div>
         <div class="hero-art" id="judges-music-box" aria-hidden="true"></div>
       </div>
@@ -39,10 +39,10 @@
         <li><a href="https://alenza.dev/signature-tune/?v=1a87b24#v1.WyJNaWNoYWVsIFNtaXRoIiwiSSBsb3ZlIHlvdSBNaWNoYWVsIFNtaXRoLCB5b3UgYXJlIG15IGFsbCIsIlNhcmFoIl0">Play the 35-second sample card</a>, or <a href="https://alenza.dev/signature-tune/?v=1a87b24">open the card maker</a> and follow steps 2 to 5.</li>
         <li>Type a name under Who is this for? and press Hear your tune.</li>
         <li>Add a message and a sender. The card draws itself as you type.</li>
-        <li>Press Hear your full greeting to preview the song the recipient will hear.</li>
+        <li>Press Hear your full greeting to preview the song. For an optional technical demonstration, open How it works to see how LOVE is encoded into notes and decoded back into letters.</li>
         <li>Press Print your card to preview the stationery, or press Copy link, open the link in a new tab and press Tap to play. Use Reveal without sound for a silent demonstration.</li>
       </ol>
-      <p>The greeting travels inside its link. No account or message database is required. The musical encoding, Kiro specifications and reproducible correctness tests are documented below.</p>
+      <p>The greeting travels inside its link. No account or message database is required. Kiro guided this build through 20 numbered requirements, 12 correctness properties, six steering documents and three configured hooks. The saved test run reports 243 passing tests, and the two save hooks recorded 551 runs. Fresh-seed testing exposed a faulty test generator, while hook failures caught violations of the visual design rules. The evidence below shows what failed, what changed and why.</p>
     </section>
 
     <section class="judges-section" aria-labelledby="demo-heading">
@@ -79,12 +79,12 @@
 
     <section class="judges-section" aria-labelledby="frank-heading">
       <h2 id="frank-heading" class="section-heading">Why it belongs in Frankenstein</h2>
-      <p>Turning a name into a melody is not claimed as a new invention on its own. The invention is the combination: giving that melody a physical form that someone else can open and play. A letter cipher, a browser music box, a printed card, a scan code, and a link as storage are five familiar parts; sewn together they make something new, a piece of paper that plays its own song.</p>
+      <p>Unlike a printed card that links to a prerecorded song, Signature Tune generates music from the greeting itself. Its five mechanisms combine musical encoding, browser synthesis, printable SVG stationery, scan codes and self-contained data links. The recipient's browser reconstructs the greeting without retrieving a stored recording or message from a database. The novelty is not any individual technology, but how they work together to turn paper into a playable musical keepsake.</p>
     </section>
 
     <section class="judges-section" aria-labelledby="correctness-heading">
       <h2 id="correctness-heading" class="section-heading">Measurable correctness</h2>
-      <p>The pure logic carries numbered correctness properties, implemented as property tests with seeded, deterministic generators. Each seeded property runs 200 generated cases plus fixed regression cases, and prints its seed and case count so a run reproduces exactly. The most recent full run reported 243 tests passing, 0 failing.</p>
+      <p>The saved automated test run records 243 passing tests, zero failures and zero skipped tests. Seeded property tests check musical encoding, card serialization, scan-code capacity, malformed links and playback behavior; each runs 200 generated cases plus fixed regression cases and prints its seed so a run reproduces exactly. Some song-property inputs are excluded when they fail card validation. These results establish automated correctness, not physical print-and-scan reliability or real-device audio compatibility, which remain unverified.</p>
       <div class="table-scroll">
       <table class="props-table">
         <caption>Correctness properties and their most recent recorded seeds</caption>
