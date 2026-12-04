@@ -770,3 +770,43 @@ confirming the live GitHub Pages deployment needs a push and is left for John.
 - 4.2 supported iPhone playback in silent mode and the audioSession fallback.
 - On-paper print review (part of 4.5).
 - 5.4 confirm the live deployment at https://alenza.dev/signature-tune/.
+
+## Session 7b: documentation correction and live Pages check
+
+A short documentation session. No application behaviour changed.
+
+### KIRO.md session table
+
+The session table in KIRO.md listed only the first six Kiro CLI sessions and
+referred to the later ones in prose. The five later sessions were added to the
+table using the real identifiers and UTC update times from
+`kiro-cli chat --list-sessions` run in this repository:
+
+- sess_3c9aec0d-861c-47b4-9f00-a024b334defa | Visual Polish For Signature Tune Build | 2026-12-04T07:28:38Z
+- sess_2d72587a-f00c-443b-ba54-8e9679ce2d97 | Signature Tune Greeting Song Integration | 2026-12-04T07:47:28Z
+- sess_93bee43c-65e9-483c-b79c-8c78550183de | Audio Refinement Second Pass | 2026-12-04T07:59:05Z
+- sess_8b25d248-4531-46f0-bd26-aba715471a35 | Implement Versailles Look For Signature Tune | 2026-12-04T08:17:59Z
+- sess_09559312-8756-494c-9b40-f3ff49ebe874 | Document Signature Tune Build Deliverables | 2026-12-04T08:28:04Z
+
+The existing six rows were kept. The "later sessions" placeholder sentence was
+shortened so the table and the stage narrative stay consistent. No sessions were
+invented.
+
+### Live Pages check (task 5.4)
+
+With this session's documentation already on GitHub Pages, the live deployment
+was confirmed here, so task 5.4 moved from in-progress to done:
+
+- curl returned HTTP 200 for https://alenza.dev/signature-tune/ and for
+  /index.html, /judges.html, /KIRO.md, /README.md,
+  /fonts/cormorant-garamond-600.woff2, /media/01-for-michael.mp3, and
+  /.kiro/steering/brand.md (all eight).
+- The GitHub Pages API (`gh api repos/ALENZACODES/signature-tune/pages`) reports
+  status "built" with source branch main, path /.
+- The repository metadata shows license MIT (spdx_id MIT), which is what GitHub
+  About displays.
+
+### Checks
+
+- npm test: 69 tests, 69 passed, 0 failed.
+- node scripts/check-public-copy.mjs: no violations.

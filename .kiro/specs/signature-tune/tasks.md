@@ -365,11 +365,16 @@ task is ticked only after it passes.
     sessions and what each produced; the Analyze Requirements note (not used in the CLI;
     requirements-analysis.md is the equivalent); the three hooks and hook-runs.log; and the
     real test results (69 passing). No invented counts._
-- [~] 5.4 Verify the repository, deployment, licence, and visible .kiro directory.
+- [x] 5.4 Verify the repository, deployment, licence, and visible .kiro directory.
   - _Requirements: R10.1, R10.4_
   - _Session 7: repository present with git remote ALENZACODES/signature-tune, LICENSE (MIT,
     John Khan) present, .kiro directory visible and not git-ignored, .nojekyll present.
     Left for John: confirm the live GitHub Pages deployment at the canonical URL after push._
+  - _Session 7b: live deployment confirmed. curl returned HTTP 200 for
+    https://alenza.dev/signature-tune/ and for /index.html, /judges.html, /KIRO.md,
+    /README.md, /fonts/cormorant-garamond-600.woff2, /media/01-for-michael.mp3, and
+    /.kiro/steering/brand.md. The GitHub Pages API reports status "built" and the repository
+    metadata shows the MIT licence in GitHub About._
 - [x] 5.5 Run the complete test suite and record the actual seed, case counts, and pass or
   fail results for P1 through P9.
   - _Requirements: R9.6_

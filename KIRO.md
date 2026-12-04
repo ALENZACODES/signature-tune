@@ -51,9 +51,14 @@ UTC-5, so these fall on 4 December 2026 in local time.
 | sess_fbfeb10a-a227-4380-b113-ad9ef4b6f102 | Hash Banned Names In Copy Checker | 2026-12-04T06:50:48Z |
 | sess_f6efabab-b64c-42ca-9175-d3c9b274687e | Build Signature Tune: Make, Play, Card | 2026-12-04T07:00:13Z |
 | sess_3f210916-93b6-4868-98c1-7a0760663774 | Verify Make, Play, Paper Card phases | 2026-12-04T07:15:49Z |
+| sess_3c9aec0d-861c-47b4-9f00-a024b334defa | Visual Polish For Signature Tune Build | 2026-12-04T07:28:38Z |
+| sess_2d72587a-f00c-443b-ba54-8e9679ce2d97 | Signature Tune Greeting Song Integration | 2026-12-04T07:47:28Z |
+| sess_93bee43c-65e9-483c-b79c-8c78550183de | Audio Refinement Second Pass | 2026-12-04T07:59:05Z |
+| sess_8b25d248-4531-46f0-bd26-aba715471a35 | Implement Versailles Look For Signature Tune | 2026-12-04T08:17:59Z |
+| sess_09559312-8756-494c-9b40-f3ff49ebe874 | Document Signature Tune Build Deliverables | 2026-12-04T08:28:04Z |
 
-Later sessions (visual polish, two sound passes, the palace look, and this
-documentation session) continued the same loop; their work is logged in
+These later sessions (visual polish, two sound passes, the palace look, and the
+documentation session) continued the same loop; their work is also logged in
 `evidence/development-log.md`. What each stage produced:
 
 ### Foundation and steering
