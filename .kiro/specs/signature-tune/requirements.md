@@ -479,3 +479,77 @@ level of the remainder.
 14.9. IF a Web Worker is unavailable or the worker render fails, THEN THE SYSTEM SHALL fall
 back to an inline render on the main thread so playback still works.
 
+
+### R15. Correct visual and form defects from outside review
+
+**User story:** As a sender, a recipient, or a judge, I want the buttons, the printed card,
+the form errors, the link routing, and the responsive layout to behave correctly, so that
+nothing is unreadable, overlapping, duplicated, or stuck.
+
+Acceptance criteria:
+
+15.1. THE SYSTEM SHALL render the judges-page primary-action links (the "open and play
+this card" button links inside the judges content) with ivory text on a navy background,
+and ivory text on burgundy on hover, at a contrast ratio of at least 4.5 to 1, with the
+button text colour set by a rule whose selector specificity is at least that of the
+`.judges a` link rule. THE SYSTEM SHALL present the primary Michael Smith demo link as a
+large, clearly readable button rather than the smallest text in its block.
+
+15.2. THE SYSTEM SHALL keep every resolvable text-on-background colour pair in the
+stylesheet, including the judges button pair, at a WCAG AA contrast ratio of at least 4.5
+to 1.
+
+15.3. THE SYSTEM SHALL lay out the printed and previewed card so that the sender line, the
+wax seal, the scan code with its quiet zone, and the melody strip each stay clear of every
+corner flourish by at least one millimetre, computing the flourish extent from the real
+path geometry with its transform and scale applied, and SHALL draw the melody strip on the
+ivory paper rather than a white patch. This SHALL hold for the demo card and for a card
+with a maximum-length name and sender.
+
+15.4. WHEN a field value is too long or invalid, THE SYSTEM SHALL show the problem once:
+directly under the field that has the problem, through a single role=alert region, with the
+offending field marked aria-invalid="true" and associated by aria-describedby, and the card
+preview SHALL show a neutral line that does not repeat the error. The exact field wording
+SHALL remain unchanged.
+
+15.5. IF a card hash begins with a version marker other than the supported version, or is
+otherwise a malformed card hash, THEN THE SYSTEM SHALL show the damaged-card screen rather
+than the card maker.
+
+15.6. WHILE a song is playing, THE SYSTEM SHALL hide the "Tap to play" control and show
+only Stop; WHEN the song ends, THE SYSTEM SHALL show "Play again" and SHALL NOT show "Tap
+to play".
+
+15.7. THE SYSTEM SHALL show the "Link copied." confirmation in the ordinary text colour,
+not the error colour.
+
+15.8. WHEN the visitor follows "Make your own card" from the player, THE SYSTEM SHALL land
+at the top of the maker with keyboard focus on the name field.
+
+15.9. WHEN the visitor presses Enter in the message box, THE SYSTEM SHALL prevent a line
+break from being inserted.
+
+15.10. THE SYSTEM SHALL keep the field counter and the limit check in agreement, so a value
+the counter shows as within the limit is never then rejected for length, or SHALL state the
+real budget reason in plain words.
+
+15.11. THE SYSTEM SHALL give the hero text at least 16 pixels of padding inside the gold
+frame on narrow screens, and SHALL place the "Your card" preview before the Print action on
+narrow screens.
+
+15.12. THE SYSTEM SHALL wrap the judges properties table in a container that scrolls
+horizontally on its own, so a narrow viewport does not force sideways scrolling of the whole
+page.
+
+15.13. THE SYSTEM SHALL set each judges-page image width and height attribute to the real
+pixel dimensions of the image file.
+
+15.14. THE SYSTEM SHALL provide, in index.html, a noscript message in plain words that
+explains the card needs JavaScript and links the same-origin demo arrangement and the
+judges page.
+
+15.15. THE SYSTEM SHALL hide the "Five parts, one song" diagram block on the player screen
+while keeping it in How it works and on the judges page.
+
+15.16. THE SYSTEM SHALL use "no backend" rather than "no server" in public copy, because a
+printed card still needs the host to serve the page.

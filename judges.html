@@ -37,7 +37,7 @@
       <h2 id="demo-heading" class="section-heading">Start the demo in seconds</h2>
       <p>Start with the primary demo, a card for Michael, from Sarah. Open it, tap Play, and watch the message "I love you Michael Smith, you are my all" appear in time with the melody. The full arrangement runs about 37 seconds. Then try the birthday card and the thank you note below. Each sample is a real card: its link was built by the same encoder a sender uses, and the player rebuilds the greeting from the link alone.</p>
       <p class="primary-demo">
-        <a class="demo-link" href="https://alenza.dev/signature-tune/#v1.WyJNaWNoYWVsIFNtaXRoIiwiSSBsb3ZlIHlvdSBNaWNoYWVsIFNtaXRoLCB5b3UgYXJlIG15IGFsbCIsIlNhcmFoIl0">For Michael, from Sarah: open and play this card</a>
+        <a class="demo-link btn btn-primary btn-big" href="https://alenza.dev/signature-tune/#v1.WyJNaWNoYWVsIFNtaXRoIiwiSSBsb3ZlIHlvdSBNaWNoYWVsIFNtaXRoLCB5b3UgYXJlIG15IGFsbCIsIlNhcmFoIl0">For Michael, from Sarah: open and play this card</a>
         <br>
         <a href="media/01-for-michael.mp3">Hear the full arrangement (about 37 seconds)</a>
       </p>
@@ -59,7 +59,7 @@
         <li><strong>Music box.</strong> The whole card plays as a short song, synthesized in the browser from code: a music-box lead over a soft accompaniment. Only the melody carries the words. The chords and the gentle beat add richness without changing the encoded greeting (property P11).</li>
         <li><strong>Paper card.</strong> The finished card is drawn as SVG with explicit fills, as a royal invitation with a gold frame and a wax seal, so it prints cleanly without background graphics. The message is never printed on the paper. The card and the player show the word "From" before the sender, while it is the sender's name that is encoded in the card.</li>
         <li><strong>Scan code.</strong> The card link is turned into a scan code on the paper, on a clean white surface with its quiet zone kept clear.</li>
-        <li><strong>Link as storage.</strong> The whole greeting is packed into the card link. There is no server and no database; the card carries its own song.</li>
+        <li><strong>Link as storage.</strong> The whole greeting is packed into the card link. There is no backend and no database; the card carries its own song.</li>
       </ol>
     </section>
 
@@ -70,7 +70,8 @@
 
     <section class="judges-section" aria-labelledby="correctness-heading">
       <h2 id="correctness-heading" class="section-heading">Measurable correctness</h2>
-      <p>The pure logic carries numbered correctness properties, implemented as property tests with seeded, deterministic generators. Each seeded property runs 200 generated cases plus fixed regression cases, and prints its seed and case count so a run reproduces exactly. The most recent full run reported 103 tests passing, 0 failing.</p>
+      <p>The pure logic carries numbered correctness properties, implemented as property tests with seeded, deterministic generators. Each seeded property runs 200 generated cases plus fixed regression cases, and prints its seed and case count so a run reproduces exactly. The most recent full run reported 149 tests passing, 0 failing.</p>
+      <div class="table-scroll">
       <table class="props-table">
         <caption>Correctness properties and their most recent recorded seeds</caption>
         <thead>
@@ -91,7 +92,8 @@
           <tr><td>P12</td><td>Canonical note pitch and duration decode back to A to Z text, with no stored characters.</td><td>seeds 1343356929, 1343356930, 1343356931, 200 cases each</td></tr>
         </tbody>
       </table>
-      <p class="props-honest">These seeds come from a fresh run of the test suite and from the development log. The count of 103 tests is the current run, not an estimate. Anyone can reproduce it with <code>npm test</code>. The song properties P10, P11, and the full-song part of P12 skip any generated input that fails card validation, so their generated-case counts are not all assertions on valid cards; the cases that pass validation are the ones that assert the property.</p>
+      </div>
+      <p class="props-honest">These seeds come from a fresh run of the test suite and from the development log. The count of 149 tests is the current run, not an estimate. Anyone can reproduce it with <code>npm test</code>. The song properties P10, P11, and the full-song part of P12 skip any generated input that fails card validation, so their generated-case counts are not all assertions on valid cards; the cases that pass validation are the ones that assert the property.</p>
     </section>
 
     <section class="judges-section" aria-labelledby="kiro-heading">
@@ -135,7 +137,7 @@
         <figcaption>A message partway through its reveal.</figcaption>
       </figure>
       <figure class="shot">
-        <img src="evidence/screenshots/04-print-preview-card.png" width="1123" height="794" alt="The browser print preview showing one landscape card with the gold frame, name, scan code, and wax seal.">
+        <img src="evidence/screenshots/04-print-preview-card.png" width="729" height="513" alt="The browser print preview showing one landscape card with the gold frame, name, scan code, and wax seal.">
         <figcaption>The print preview: one landscape card, no message on the paper.</figcaption>
       </figure>
       <figure class="shot">

@@ -97,7 +97,7 @@ npm test                          # run the full Node test suite
 node scripts/check-public-copy.mjs  # run the public-copy checks
 ```
 
-As of this writing `npm test` reports 103 tests passing. The suite includes the
+As of this writing `npm test` reports 149 tests passing. The suite includes the
 correctness properties P1 through P12; the serialization, capacity, decoding,
 playback, full-song, and note-decoding properties each run 200 seeded cases plus
 fixed regression cases, and each run prints its seed and case count so a run can
@@ -130,7 +130,7 @@ Build evidence:
 A card holds only a name, an optional message, and an optional sender. Those
 fields are packed into the card link and nowhere else. All work happens in your
 browser: making the melody, building the card, drawing the scan code, decoding a
-link, and playing the sound. There is no server, no account, and no message
+link, and playing the sound. There is no backend, no account, and no message
 database. The app makes no network requests of its own at runtime; it only loads
 its own files from the same origin.
 

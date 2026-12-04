@@ -120,6 +120,17 @@ body::before {
   outline-offset: 2px;
 }
 
+/* Message shown when JavaScript is off. */
+.noscript-note {
+  max-width: 60ch;
+  margin: 1.5rem auto;
+  padding: 1rem 1.25rem;
+  background: var(--white);
+  border: 1px solid rgba(138, 109, 29, 0.45);
+  border-radius: var(--radius);
+  color: var(--navy);
+}
+
 /* Header: a crowned invitation masthead framed in gold. */
 .site-header {
   text-align: center;
@@ -260,6 +271,11 @@ main:focus {
   gap: 2rem;
   align-items: start;
 }
+/* On narrow (single-column) screens, show "Your card" before the form so the
+   preview comes before the Print button. */
+@media (max-width: 899px) {
+  .make-right { order: -1; }
+}
 @media (min-width: 900px) {
   .make-grid {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -375,12 +391,13 @@ textarea:focus {
   margin: 0.75rem 0;
 }
 
-.copy-status,
-.audio-note {
-  color: var(--burgundy);
+.copy-status {
+  color: var(--navy);
   font-weight: 700;
 }
 .audio-note {
+  color: var(--burgundy);
+  font-weight: 700;
   margin: 0.5rem 0;
 }
 
@@ -682,7 +699,9 @@ textarea:focus {
   .reveal-text { font-size: 1.7rem; }
   .name-input { font-size: 1.6rem; }
   main { padding: 1rem 1rem 2.5rem; }
-  .make-hero { padding: 1.25rem 1rem 1.1rem; }
+  /* Keep the hero text at least 16px inside the gold frame (the frame sits at
+     inset 8px, so content needs at least 24px of padding from the edge). */
+  .make-hero { padding: 1.9rem 1.6rem 1.6rem; }
   .btn { width: 100%; }
   .playback-controls .btn,
   .actions .btn,
@@ -859,6 +878,10 @@ textarea:focus {
 }
 
 /* Properties table */
+.table-scroll {
+  overflow-x: auto;
+  margin: 1.25rem 0;
+}
 .props-table {
   width: 100%;
   border-collapse: collapse;
@@ -905,6 +928,18 @@ textarea:focus {
 }
 .judges a {
   color: var(--burgundy);
+}
+/* Button links inside the judges content must keep the button colours. These
+   selectors are more specific than `.judges a`, so the ivory-on-navy text wins
+   the cascade and the button never falls back to the burgundy link colour. */
+.judges a.btn-primary {
+  color: var(--ivory);
+}
+.judges a.btn-primary:hover {
+  color: var(--ivory);
+}
+.judges a.btn-secondary {
+  color: var(--navy);
 }
 .judges a:focus-visible {
   outline: 3px solid var(--burgundy);

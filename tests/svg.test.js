@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FakeDocument } from './fake-dom.js';
 import { buildTuneStrip } from '../src/tune-strip.js';
-import { buildCard, FLOURISH_REGIONS, CARD_W } from '../src/card.js';
+import { buildCard, cardLayout, FLOURISH_REGIONS, CARD_W } from '../src/card.js';
 import {
   makeMatrix,
   matrixToSvg,
@@ -17,7 +17,7 @@ import {
   QUIET_ZONE_MODULES,
   MAX_MODULE_COUNT
 } from '../src/scan-code.js';
-import { buildLink } from '../src/codec.js';
+import { buildLink, NAME_MAX, SENDER_MAX } from '../src/codec.js';
 
 const NAVY = '#1A2238';
 const GOLD = '#8A6D1D';
@@ -99,39 +99,62 @@ test('matrixToSvg requires a document', () => {
   assert.throws(() => matrixToSvg([[true]], {}), /requires a DOM document/);
 });
 
-// Point (and its horizontal extent, for centred captions) is inside a box.
-function anchorOverlapsRegion(anchor, region) {
-  const half = anchor.halfWidth || 0;
-  const left = anchor.anchor === 'middle' ? anchor.x - half : anchor.x;
-  const right = anchor.anchor === 'middle' ? anchor.x + half : anchor.x;
-  const xOverlap = right >= region.x1 && left <= region.x2;
-  const yOverlap = anchor.y >= region.y1 && anchor.y <= region.y2;
-  return xOverlap && yOverlap;
+// Two axis-aligned boxes overlap when they intersect after shrinking one by the
+// clearance margin. Returns true when box A comes within `clearance` of box B.
+function withinClearance(a, b, clearance) {
+  return (
+    a.x1 < b.x2 + clearance &&
+    a.x2 > b.x1 - clearance &&
+    a.y1 < b.y2 + clearance &&
+    a.y2 > b.y1 - clearance
+  );
 }
 
-test('card text anchors sit clear of the corner flourish regions', () => {
-  // Several cards, including a long sender and a long name, to exercise the
-  // bottom-left sender line and the title near the top-left flourish.
+test('card elements keep 1 mm clearance from every corner flourish', () => {
+  const MM = 1; // required clearance in card units (1 unit = 1 mm)
+  // Exercise the demo card and a longest-case card built at the true field
+  // maximums (NAME_MAX and SENDER_MAX) so the bottom-left sender line and the
+  // long name are tested at their widest. The message stays short so the whole
+  // card still fits the URL budget.
+  const maxName = 'Alexander' + 'x'.repeat(NAME_MAX - 'Alexander'.length);
+  const maxSender = 'Priyanka ' + 'y'.repeat(SENDER_MAX - 'Priyanka '.length);
   const cards = [
     { name: 'Michael Smith', message: 'I love you Michael Smith, you are my all', sender: 'Sarah' },
-    { name: 'Nana', message: 'Happy birthday.', sender: 'Priyadarshini' },
-    { name: 'A', message: '', sender: '' },
-    { name: 'Mr Okafor', message: 'Thank you for a wonderful year.', sender: 'Alex' }
+    { name: maxName, message: 'Happy birthday today', sender: maxSender },
+    { name: 'Nana', message: 'Happy birthday.', sender: 'Alex' }
   ];
   for (const card of cards) {
     const doc = new FakeDocument();
-    const result = buildCard(card, { document: doc });
-    assert.ok(result.ok, `card builds for ${card.name}`);
-    const { anchors } = result.layout;
-    assert.ok(anchors.length >= 5, 'card records its text anchors');
-    for (const anchor of anchors) {
-      for (const region of FLOURISH_REGIONS) {
+    const layout = cardLayout(card, { document: doc });
+    assert.ok(layout, `card builds for ${card.name}`);
+    const { boxes, flourishRegions } = layout;
+    assert.ok(boxes.length >= 5, 'card records its real bounding boxes');
+    for (const box of boxes) {
+      for (let i = 0; i < flourishRegions.length; i++) {
+        const region = flourishRegions[i];
         assert.ok(
-          !anchorOverlapsRegion(anchor, region),
-          `${anchor.label} anchor overlaps a corner flourish region for ${card.name}`
+          !withinClearance(box, region, MM),
+          `${box.label} (${box.kind}) comes within ${MM} mm of flourish ${i} for "${card.name}"`
         );
       }
     }
+  }
+});
+
+test('card text boxes do not overlap the scan box', () => {
+  // The name and other left-column text must not run under the scan block.
+  const doc = new FakeDocument();
+  const layout = cardLayout(
+    { name: 'Wolfeschlegelstein', message: 'Hello there friend', sender: 'Alexandra Smithson' },
+    { document: doc }
+  );
+  assert.ok(layout);
+  const scan = layout.boxes.find((b) => b.kind === 'scan');
+  for (const box of layout.boxes.filter((b) => b.kind === 'text' && b.label !== 'caption')) {
+    assert.ok(
+      !withinClearance(box, scan, 0),
+      `${box.label} overlaps the scan box`
+    );
   }
 });
 

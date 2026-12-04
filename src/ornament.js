@@ -41,25 +41,75 @@ function giltGradient(doc, defs, id) {
 // corner pointing down-right. The caller rotates and translates it to each
 // corner and may scale it. It is a compact C-scroll with a short leaf sprig and
 // a jewel, sized to hug the corner without crossing into the card's text.
+//
+// The geometry is declared once in CORNER_SCROLL_PARTS so both the drawing and
+// cornerScrollBounds() read the same source. Each path's `d` and each jewel is
+// the authored shape; the bounds come from the real point and control-point
+// coordinates (a cubic bezier stays inside the convex hull of its control
+// points, so using every coordinate gives a conservative, never-too-small box).
+const CORNER_SCROLL_PARTS = {
+  paths: [
+    // Compact C-scroll curl at the corner.
+    { d: 'M3 3 C 3 14, 14 3, 20 6 C 14 7, 11 11, 10 16 C 9 11, 6 9, 2 10 C 7 8, 8 6, 3 3 Z', strokeWidth: 0.5 },
+    // Short leaf sprig along the top edge.
+    { d: 'M20 6 C 27 4.5, 34 6, 40 4.5 C 33 8, 27 7.5, 21 9 Z', strokeWidth: 0.4 },
+    // Short leaf sprig down the side edge.
+    { d: 'M6 10 C 4.5 17, 6 24, 4.5 31 C 8 24, 7.5 17, 9 11 Z', strokeWidth: 0.4 }
+  ],
+  jewel: { cx: 4, cy: 4, r: 1.8, strokeWidth: 0.5 }
+};
+
+// Pull every numeric coordinate pair out of a path `d` string (commands and
+// commas are ignored; coordinates come in x y pairs).
+function pathPoints(d) {
+  const nums = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  const pts = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
+  return pts;
+}
+
+/**
+ * Bounding box of one corner flourish in its own unit space at a given scale,
+ * before the corner translate and rotate. Computed from the real path points,
+ * control points, and the jewel circle (with stroke half-widths added), so a
+ * layout test can place the actual keep-out region.
+ *
+ * @param {number} [scale]
+ * @returns {{minX:number, minY:number, maxX:number, maxY:number}}
+ */
+export function cornerScrollBounds(scale = 1) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const include = (x, y) => {
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  };
+  for (const p of CORNER_SCROLL_PARTS.paths) {
+    const hw = p.strokeWidth / 2;
+    for (const [x, y] of pathPoints(p.d)) {
+      include(x - hw, y - hw);
+      include(x + hw, y + hw);
+    }
+  }
+  const j = CORNER_SCROLL_PARTS.jewel;
+  const jr = j.r + j.strokeWidth / 2;
+  include(j.cx - jr, j.cy - jr);
+  include(j.cx + jr, j.cy + jr);
+  return { minX: minX * scale, minY: minY * scale, maxX: maxX * scale, maxY: maxY * scale };
+}
+
 function cornerScroll(doc, giltFill, scale = 1) {
   const g = el(doc, 'g', scale === 1 ? {} : { transform: `scale(${scale})` });
-  // Compact C-scroll curl at the corner.
-  g.appendChild(el(doc, 'path', {
-    d: 'M3 3 C 3 14, 14 3, 20 6 C 14 7, 11 11, 10 16 C 9 11, 6 9, 2 10 C 7 8, 8 6, 3 3 Z',
-    fill: giltFill, stroke: GOLD, 'stroke-width': 0.5
+  for (const p of CORNER_SCROLL_PARTS.paths) {
+    g.appendChild(el(doc, 'path', {
+      d: p.d, fill: giltFill, stroke: GOLD, 'stroke-width': p.strokeWidth
+    }));
+  }
+  const j = CORNER_SCROLL_PARTS.jewel;
+  g.appendChild(el(doc, 'circle', {
+    cx: j.cx, cy: j.cy, r: j.r, fill: BURGUNDY, stroke: GOLD, 'stroke-width': j.strokeWidth
   }));
-  // Short leaf sprig along the top edge.
-  g.appendChild(el(doc, 'path', {
-    d: 'M20 6 C 27 4.5, 34 6, 40 4.5 C 33 8, 27 7.5, 21 9 Z',
-    fill: giltFill, stroke: GOLD, 'stroke-width': 0.4
-  }));
-  // Short leaf sprig down the side edge.
-  g.appendChild(el(doc, 'path', {
-    d: 'M6 10 C 4.5 17, 6 24, 4.5 31 C 8 24, 7.5 17, 9 11 Z',
-    fill: giltFill, stroke: GOLD, 'stroke-width': 0.4
-  }));
-  // A jewel dot at the corner.
-  g.appendChild(el(doc, 'circle', { cx: 4, cy: 4, r: 1.8, fill: BURGUNDY, stroke: GOLD, 'stroke-width': 0.5 }));
   return g;
 }
 

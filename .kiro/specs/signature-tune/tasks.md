@@ -545,3 +545,42 @@ after its check passes.
   evidence/test-results.txt from a fresh run, record the before-and-after render time in
   the development log, and append a Session 10 entry.
   - _Requirements: R9.6, R14.2_
+
+## Phase 11: Visual and form defect corrections (outside review)
+
+- [x] 11.1 Fix the judges button contrast. Add `.judges a.btn-primary` (ivory text) and
+  `.judges a.btn-primary:hover` (ivory on burgundy) so button links outrank `.judges a`.
+  Make the Michael Smith primary demo link a large button (`btn btn-primary btn-big`). Add
+  tests/contrast.test.js parsing styles/main.css, resolving custom properties, computing
+  WCAG contrast for every steering text/background pair plus the judges button pair
+  (>= 4.5:1), and asserting a rule at least as specific as `.judges a` sets the button text
+  to var(--ivory). Fix any other resolvable failing pair.
+  - _Requirements: R15.1, R15.2, R8.1_
+- [x] 11.2 Fix the printed-card collisions in src/card.js and src/ornament.js: move the
+  sender line clear of the bottom-left flourish, give the seal clear space, keep the
+  top-right flourish clear of the scan box and its quiet zone, and draw the strip on ivory.
+  Export real flourish bounds and a cardLayout helper. Replace the anchor-point layout test
+  with a bounding-box test (demo card and maximum-length name and sender) asserting 1 mm
+  clearance.
+  - _Requirements: R15.3, R13.1_
+- [x] 11.3 Show the oversized-message and other field errors once: add per-field error
+  elements with ids and aria-describedby, mark the field aria-invalid, keep a single
+  role=alert, and show a neutral preview line. Add errorPlacement() to make-helpers.js with
+  tests asserting the problem text appears in exactly one place.
+  - _Requirements: R15.4, R2.6, R3.5_
+- [x] 11.4 Route any hash beginning with an unsupported version marker, and any malformed
+  card hash, to the damaged-card screen. Add isVersionedHash() to codec.js and a test.
+  - _Requirements: R15.5, R7.1_
+- [x] 11.5 Polish: hide "Tap to play" while playing and after it ends; use the ordinary
+  text colour for "Link copied."; focus the name field after "Make your own card"; prevent
+  Enter inserting a line break in the message box; keep the counter and limit in agreement;
+  pad the hero inside the frame and order the card preview before Print on narrow screens;
+  wrap the judges table in an overflow-x container; set image dimensions to the real files;
+  add a noscript message; hide the five-parts block on the player screen; replace "no
+  server" with "no backend".
+  - _Requirements: R15.6, R15.7, R15.8, R15.9, R15.10, R15.11, R15.12, R15.13, R15.14,
+    R15.15, R15.16_
+- [x] 11.6 Run npm test and the public-copy check until both pass, regenerate
+  evidence/test-results.txt from a fresh run, and append a Session 11 entry to the
+  development log with real counts.
+  - _Requirements: R9.6_

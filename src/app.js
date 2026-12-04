@@ -24,11 +24,12 @@ import {
   fitsUrlBudget,
   codePointLength,
   isCardFragment,
+  routeFor,
   NAME_MAX,
   MESSAGE_MAX,
   SENDER_MAX
 } from './codec.js';
-import { previewState, copyResult } from './make-helpers.js';
+import { previewState, errorPlacement, copyResult } from './make-helpers.js';
 import { buildTuneStrip } from './tune-strip.js';
 import { buildCard } from './card.js';
 import { buildFivePartsDiagram, buildTornCard } from './diagrams.js';
@@ -79,6 +80,10 @@ function showScreen(name) {
   for (const key of Object.keys(screens)) {
     screens[key].hidden = key !== name;
   }
+  // The "Five parts, one song" block belongs on the make screen (and How it
+  // works / the judges page), not under a recipient's card on the play screen.
+  const fiveParts = doc.querySelector('.five-parts');
+  if (fiveParts) fiveParts.hidden = name === 'play';
 }
 
 function route() {
@@ -86,22 +91,13 @@ function route() {
   // Any navigation stops and disposes the current player first.
   disposeActivePlayer();
 
-  if (hash === '' || hash === '#') {
-    showMake();
-    return;
-  }
-  // Only try to open a hash that is actually a card fragment. A page anchor
-  // such as "#main" from the skip link is not a card and must not show the
-  // damaged-card screen.
-  if (!isCardFragment(hash)) {
-    showMake();
-    return;
-  }
-  const result = unpackFragment(hash);
-  if (result.ok) {
-    showPlay(result.card);
-  } else {
+  const target = routeFor(hash);
+  if (target === 'play') {
+    showPlay(unpackFragment(hash).card);
+  } else if (target === 'damaged') {
     showDamaged();
+  } else {
+    showMake();
   }
 }
 
@@ -144,10 +140,13 @@ function updateMakePreview() {
     stripHost.appendChild(buildTuneStrip(name, { document: doc }));
   }
 
-  const warning = $('message-warning');
-  const error = $('make-error');
-  warning.hidden = true;
-  error.hidden = true;
+  // Clear every per-field error and aria-invalid mark before deciding.
+  for (const f of ['name', 'message', 'sender']) {
+    const errEl = $(`${f}-error`);
+    if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
+    const input = $(`${f}-input`);
+    if (input) input.removeAttribute('aria-invalid');
+  }
 
   const playBtn = $('make-play');
   const fullBtn = $('make-full-play');
@@ -158,21 +157,26 @@ function updateMakePreview() {
   const state = previewState(fields);
   const printable = state.kind === 'card';
 
-  // Per-field error and preview message.
+  // Place the one error (if any) under its field, as the only alert, and show a
+  // neutral line in the preview.
+  const placement = errorPlacement(fields);
   const previewHost = $('card-preview-host');
   previewHost.replaceChildren();
 
-  if (state.kind === 'problem') {
-    // Show the real problem next to the field and in the preview area.
-    error.textContent = state.message;
-    error.hidden = false;
-    if (state.field === 'message') {
-      warning.textContent = state.message;
-      warning.hidden = false;
+  if (!placement.ok) {
+    // A general problem (field null) falls to the message field as the single
+    // place to show it.
+    const key = placement.field || 'message';
+    const errEl = $(`${key}-error`);
+    if (errEl) {
+      errEl.textContent = placement.message;
+      errEl.hidden = false;
     }
+    const input = $(`${key}-input`);
+    if (input) input.setAttribute('aria-invalid', 'true');
     const note = doc.createElement('p');
     note.className = 'count';
-    note.textContent = state.message;
+    note.textContent = placement.preview;
     previewHost.appendChild(note);
   } else if (state.kind === 'empty') {
     const note = doc.createElement('p');
@@ -274,6 +278,15 @@ function wireMake() {
   for (const id of ['name-input', 'message-input', 'sender-input']) {
     $(id).addEventListener('input', updateMakePreview);
   }
+
+  // Pressing Enter in the message box must not insert a line break: a line
+  // break is an unsupported control character and would otherwise trigger the
+  // validation error. Shift+Enter is blocked the same way.
+  $('message-input').addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+    }
+  });
 
   $('make-play').addEventListener('click', makeHearTune);
   $('make-replay').addEventListener('click', makeHearTune);
@@ -388,6 +401,11 @@ function showPlay(card) {
   const reveal = $('reveal-text');
   reveal.textContent = '';
 
+  // Reset the play controls to the initial state for this card.
+  $('play-start').hidden = false;
+  $('play-stop').hidden = true;
+  $('play-replay').hidden = true;
+
   const sender = $('play-sender');
   if (card.sender && card.sender.length > 0) {
     sender.textContent = 'From ' + card.sender;
@@ -436,6 +454,10 @@ function buildPlayPlayer(withAudio) {
       }
     },
     onStateChange: (active) => {
+      // While playing, hide "Tap to play" and show only Stop. When the session
+      // ends (completion or stop), "Play again" replaces "Tap to play"; the
+      // initial "Tap to play" returns only when a new card opens (showPlay).
+      $('play-start').hidden = true;
       $('play-stop').hidden = !active;
       $('play-replay').hidden = active;
       if (!active) {
@@ -548,6 +570,10 @@ function wireMakeOwnLinks() {
         history.pushState('', document.title, window.location.pathname + window.location.search);
       }
       route();
+      // Land at the top of the maker with focus on the name field.
+      if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+      const nameInput = $('name-input');
+      if (nameInput && typeof nameInput.focus === 'function') nameInput.focus();
     });
   }
 }

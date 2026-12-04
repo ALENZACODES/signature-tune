@@ -10,7 +10,7 @@
 import { buildTuneStrip } from './tune-strip.js';
 import { scanCodeSvg } from './scan-code.js';
 import { buildLink } from './codec.js';
-import { buildFrame, buildWaxSeal } from './ornament.js';
+import { buildFrame, buildWaxSeal, cornerScrollBounds } from './ornament.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -29,28 +29,77 @@ export const CARD_H = 100;
 // Gilt frame inset and corner flourish scale. The flourishes are kept small so
 // they hug the four corners and never cross into any text or the scan code.
 const FRAME_INSET = 5;
-const FLOURISH_SCALE = 0.14;
-
-// The corner flourish, at FLOURISH_SCALE and FRAME_INSET, reaches at most this
-// far in from each corner (measured from the flourish bounding boxes, with a
-// small safety margin added). Text and the caption must stay clear of these
-// square corner regions.
-const FLOURISH_REACH = 12;
+const FLOURISH_SCALE = 0.13;
 
 /**
- * Corner flourish keep-out regions on the card, as axis-aligned boxes. No text
- * anchor or caption box may fall inside any of these. Exported so a test can
- * assert the layout keeps text clear of the corner ornament.
+ * The real card-space extents of the four corner flourishes, computed from the
+ * actual flourish path geometry (via cornerScrollBounds) with each corner's
+ * scale, rotation, and translation applied. These are the true keep-out boxes;
+ * every text box, the wax seal, and the scan code (with its quiet zone) must
+ * stay clear of them. Order: top-left, top-right, bottom-right, bottom-left.
  */
-export const FLOURISH_REGIONS = [
-  { x1: 0, y1: 0, x2: FLOURISH_REACH, y2: FLOURISH_REACH }, // top-left
-  { x1: CARD_W - FLOURISH_REACH, y1: 0, x2: CARD_W, y2: FLOURISH_REACH }, // top-right
-  { x1: CARD_W - FLOURISH_REACH, y1: CARD_H - FLOURISH_REACH, x2: CARD_W, y2: CARD_H }, // bottom-right
-  { x1: 0, y1: CARD_H - FLOURISH_REACH, x2: FLOURISH_REACH, y2: CARD_H } // bottom-left
-];
+function computeFlourishRegions(scale = FLOURISH_SCALE, inset = FRAME_INSET, w = CARD_W, h = CARD_H) {
+  const b = cornerScrollBounds(scale);
+  const corners = [
+    { x: inset, y: inset, rot: 0 },
+    { x: w - inset, y: inset, rot: 90 },
+    { x: w - inset, y: h - inset, rot: 180 },
+    { x: inset, y: h - inset, rot: 270 }
+  ];
+  const localCorners = [
+    [b.minX, b.minY], [b.maxX, b.minY], [b.minX, b.maxY], [b.maxX, b.maxY]
+  ];
+  return corners.map((c) => {
+    const rad = (c.rot * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (const [px, py] of localCorners) {
+      const X = c.x + (px * cos - py * sin);
+      const Y = c.y + (px * sin + py * cos);
+      if (X < x1) x1 = X;
+      if (Y < y1) y1 = Y;
+      if (X > x2) x2 = X;
+      if (Y > y2) y2 = Y;
+    }
+    return { x1, y1, x2, y2 };
+  });
+}
+
+/**
+ * Corner flourish keep-out regions on the card, as axis-aligned boxes computed
+ * from the real flourish geometry. No text box, the wax seal, or the scan code
+ * (with its quiet zone) may come within the clearance margin of any of these.
+ */
+export const FLOURISH_REGIONS = computeFlourishRegions();
 
 // Left text column start, kept clear of the left-corner flourishes.
 const LEFT_X = 18;
+
+// Conservative per-character horizontal advance as a fraction of the font size,
+// used to estimate a text element's width from its character count. Serif
+// display text is wider than sans; both estimates stay on the generous side so
+// the computed box is never narrower than the drawn glyphs.
+const SERIF_ADVANCE = 0.62;
+const SANS_ADVANCE = 0.58;
+
+/**
+ * Estimate a text element's bounding box from its content, font size, starting
+ * x, baseline y, and text-anchor. Width is character count times a conservative
+ * per-character advance; height is the font size (ascent above the baseline,
+ * descent below). The box is intentionally generous so a layout test never
+ * under-counts the drawn extent.
+ */
+function textBox(content, { x, y, fontSize, anchor = 'start', advance = SANS_ADVANCE }) {
+  const width = [...content].length * fontSize * advance;
+  let left;
+  if (anchor === 'middle') left = x - width / 2;
+  else if (anchor === 'end') left = x - width;
+  else left = x;
+  const ascent = fontSize * 0.8;
+  const descent = fontSize * 0.25;
+  return { x1: left, y1: y - ascent, x2: left + width, y2: y + descent };
+}
 
 function el(doc, name, attrs) {
   const node = doc.createElementNS(SVG_NS, name);
@@ -89,6 +138,12 @@ export function buildCard(card, options = {}) {
   // Collected text anchor points, so a test can confirm they sit in a safe box
   // clear of the corner flourish regions.
   const anchors = [];
+  // Collected real bounding boxes (text, seal, scan) so a layout test can check
+  // true geometry, not just anchor points, against the flourish extents.
+  const boxes = [];
+  const addText = (label, content, spec) => {
+    boxes.push({ label, kind: 'text', ...textBox(content, spec) });
+  };
 
   const svg = el(doc, 'svg', {
     xmlns: SVG_NS,
@@ -115,12 +170,14 @@ export function buildCard(card, options = {}) {
 
   // Wordmark (serif) top-left, below the top-left flourish.
   anchors.push({ label: 'wordmark', x: LEFT_X, y: 22 });
+  addText('wordmark', 'Signature Tune', { x: LEFT_X, y: 22, fontSize: 8, advance: SERIF_ADVANCE });
   svg.appendChild(text(doc, 'Signature Tune', {
     x: LEFT_X, y: 22,
     'font-family': '"Cormorant Garamond", Georgia, "Times New Roman", serif',
     'font-size': 8, 'font-weight': 600, fill: NAVY
   }));
   anchors.push({ label: 'tagline', x: LEFT_X, y: 28 });
+  addText('tagline', 'Every name has a tune.', { x: LEFT_X, y: 28, fontSize: 3.6, advance: SERIF_ADVANCE });
   svg.appendChild(text(doc, 'Every name has a tune.', {
     x: LEFT_X, y: 28,
     'font-family': '"Cormorant Garamond", Georgia, serif', 'font-style': 'italic',
@@ -135,16 +192,24 @@ export function buildCard(card, options = {}) {
 
   // "An invitation for" label.
   anchors.push({ label: 'invitation-label', x: LEFT_X, y: 42 });
+  addText('invitation-label', 'An invitation for', { x: LEFT_X, y: 42, fontSize: 3.2 });
   svg.appendChild(text(doc, 'An invitation for', {
     x: LEFT_X, y: 42,
     'font-family': 'Helvetica, Arial, sans-serif',
     'font-size': 3.2, fill: MUTED_NAVY, 'letter-spacing': 0.3
   }));
 
-  // Recipient name (serif display). Scale font down for longer names so it fits.
+  // Recipient name (serif display). Scale the font down for longer names so the
+  // whole name stays within the left column, clear of the central seam and the
+  // scan block on the right.
   const nameLen = [...card.name].length;
-  const nameFontSize = nameLen <= 10 ? 15 : nameLen <= 16 ? 11 : 8;
+  const nameColWidth = (CARD_W - 54) - LEFT_X; // left column up to the seam
+  let nameFontSize = nameLen <= 10 ? 15 : nameLen <= 16 ? 11 : 8;
+  while (nameFontSize > 4 && nameLen * nameFontSize * SERIF_ADVANCE > nameColWidth) {
+    nameFontSize -= 0.5;
+  }
   anchors.push({ label: 'name', x: LEFT_X, y: 56 });
+  addText('name', card.name, { x: LEFT_X, y: 56, fontSize: nameFontSize, advance: SERIF_ADVANCE });
   svg.appendChild(text(doc, card.name, {
     x: LEFT_X, y: 56,
     'font-family': '"Cormorant Garamond", Georgia, "Times New Roman", serif',
@@ -152,8 +217,11 @@ export function buildCard(card, options = {}) {
   }));
 
   // Melody strip under the name, scaled to fit the left area before the seam.
+  // It is drawn on the ivory paper (not a white patch) so it reads as part of
+  // the invitation.
   const strip = buildTuneStrip(card.name, {
-    document: doc, height: 14, noteSpacing: 6, noteRadius: 1.1, padX: 2, padY: 2, laneHeight: 10
+    document: doc, height: 14, noteSpacing: 6, noteRadius: 1.1, padX: 2, padY: 2,
+    laneHeight: 10, background: IVORY
   });
   const stripMaxWidth = (CARD_W - 54) - LEFT_X - 4;
   const stripNativeWidth = Number(strip.getAttribute('width')) || stripMaxWidth;
@@ -163,11 +231,16 @@ export function buildCard(card, options = {}) {
   svg.appendChild(stripGroup);
 
   // Optional sender line (bottom-left), in italic serif like a signature. The
-  // baseline sits above the bottom-left flourish so the text never overlaps it.
+  // baseline sits clear above the bottom-left flourish so the text never
+  // overlaps it, even with a maximum-length sender.
+  const senderBaselineY = 84;
   if (card.sender && card.sender.length > 0) {
-    anchors.push({ label: 'sender', x: LEFT_X, y: 86 });
+    anchors.push({ label: 'sender', x: LEFT_X, y: senderBaselineY });
+    addText('sender', 'From ' + card.sender, {
+      x: LEFT_X, y: senderBaselineY, fontSize: 5, advance: SERIF_ADVANCE
+    });
     svg.appendChild(text(doc, 'From ' + card.sender, {
-      x: LEFT_X, y: 86,
+      x: LEFT_X, y: senderBaselineY,
       'font-family': '"Cormorant Garamond", Georgia, serif', 'font-style': 'italic',
       'font-size': 5, fill: NAVY
     }));
@@ -180,15 +253,19 @@ export function buildCard(card, options = {}) {
   }));
 
   // Scan code block on the right, on a solid white surface with its quiet zone
-  // intact. Nothing decorative is drawn inside the quiet zone.
-  const scanSize = 38; // mm square (within budget)
-  const scanX = CARD_W - 45;
-  const scanY = 20;
+  // intact. Nothing decorative is drawn inside the quiet zone. The block is
+  // placed so its white surface (quiet zone included) stays clear of the
+  // top-right and bottom-right corner flourishes.
+  const scanSize = 36; // mm square (within budget)
+  const scanX = CARD_W - 44;
+  const scanY = 24;
   const scanGroup = el(doc, 'g', { transform: `translate(${scanX}, ${scanY})` });
   scan.svg.setAttribute('width', String(scanSize));
   scan.svg.setAttribute('height', String(scanSize));
   scanGroup.appendChild(scan.svg);
   svg.appendChild(scanGroup);
+  // The scan box, including its quiet zone, is the whole white square.
+  boxes.push({ label: 'scan', kind: 'scan', x1: scanX, y1: scanY, x2: scanX + scanSize, y2: scanY + scanSize });
 
   // Scan instruction under the scan code, centred on the scan block. The
   // caption font is sized so the whole line fits within the card width and
@@ -207,14 +284,45 @@ export function buildCard(card, options = {}) {
     anchor: 'middle',
     halfWidth: captionHalfWidth
   });
+  addText('caption', caption, { x: captionCx, y: captionY, fontSize: captionFontSize, anchor: 'middle' });
   svg.appendChild(text(doc, caption, {
     x: captionCx, y: captionY,
     'font-family': 'Helvetica, Arial, sans-serif',
     'font-size': captionFontSize, fill: NAVY, 'text-anchor': 'middle'
   }));
 
-  // Wax seal in the lower-right corner, clear of the scan code's quiet zone.
-  svg.appendChild(buildWaxSeal(doc, defs, { cx: CARD_W - 26, cy: CARD_H - 15, r: 8 }));
+  // Wax seal in the lower area, below the scan block and left of the
+  // bottom-right flourish, so it has its own clear space and touches no
+  // flourish. Its scalloped edge reaches r * 1.06.
+  const sealR = 7.5;
+  const sealCx = CARD_W - 26;
+  const sealCy = CARD_H - 13;
+  svg.appendChild(buildWaxSeal(doc, defs, { cx: sealCx, cy: sealCy, r: sealR }));
+  const sealReach = sealR * 1.06;
+  boxes.push({
+    label: 'seal', kind: 'seal',
+    x1: sealCx - sealReach, y1: sealCy - sealReach,
+    x2: sealCx + sealReach, y2: sealCy + sealReach
+  });
 
-  return { ok: true, svg, layout: { width: CARD_W, height: CARD_H, anchors, flourishRegions: FLOURISH_REGIONS } };
+  return {
+    ok: true,
+    svg,
+    layout: { width: CARD_W, height: CARD_H, anchors, boxes, flourishRegions: FLOURISH_REGIONS }
+  };
+}
+
+/**
+ * Build just the card layout boxes (text, seal, scan) and flourish regions for
+ * a card, without needing to inspect the SVG. Used by the layout test to check
+ * real geometry with clearance. Returns null when the card does not fit.
+ *
+ * @param {{name:string, message:string, sender:string}} card
+ * @param {{document: Document}} options
+ * @returns {{boxes: Array, flourishRegions: Array} | null}
+ */
+export function cardLayout(card, options) {
+  const built = buildCard(card, options);
+  if (!built.ok) return null;
+  return { boxes: built.layout.boxes, flourishRegions: built.layout.flourishRegions };
 }

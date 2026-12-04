@@ -250,6 +250,23 @@ export function isCardFragment(hash) {
   return fragment.startsWith(PAYLOAD_PREFIX);
 }
 
+/**
+ * Does this hash look like a versioned card link of any version? True when the
+ * hash, after an optional leading '#', matches "v<digits>." for any version
+ * number (for example "v1.", "v2.", "v10."). A versioned hash is meant to be a
+ * card: if its version is not the supported one, or it is otherwise malformed,
+ * the router should show the damaged-card screen rather than silently fall back
+ * to the card maker. A plain page anchor such as "#main" is not versioned.
+ * @param {unknown} hash
+ * @returns {boolean}
+ */
+export function isVersionedHash(hash) {
+  if (typeof hash !== 'string') return false;
+  let fragment = hash;
+  if (fragment.startsWith('#')) fragment = fragment.slice(1);
+  return /^v\d+\./.test(fragment);
+}
+
 const strictDecoder = new TextDecoder('utf-8', { fatal: true });
 
 /**
@@ -331,4 +348,28 @@ export function unpackFragment(input) {
     // stack trace, or decoded payload ever reaches the caller.
     return fail('This card could not be opened.');
   }
+}
+
+/**
+ * Decide which screen a URL hash should route to, purely, so the decision can
+ * be tested without a browser:
+ *   - 'make'    : an empty hash or a plain page anchor (for example "#main")
+ *   - 'play'    : a supported card fragment that decodes to a valid card
+ *   - 'damaged' : a supported card fragment that fails to decode, OR a
+ *                 versioned hash of an unsupported version, OR any otherwise
+ *                 malformed card hash
+ *
+ * A "#v2." link, or a "#v1." link with a broken payload, routes to 'damaged'.
+ * A "#main" anchor routes to 'make'.
+ * @param {unknown} hash
+ * @returns {'make' | 'play' | 'damaged'}
+ */
+export function routeFor(hash) {
+  if (typeof hash !== 'string' || hash === '' || hash === '#') return 'make';
+  // A versioned hash is meant to be a card. Decide by whether it decodes.
+  if (isCardFragment(hash) || isVersionedHash(hash)) {
+    return unpackFragment(hash).ok ? 'play' : 'damaged';
+  }
+  // Any other non-empty hash is a page anchor, not a card.
+  return 'make';
 }

@@ -63,13 +63,14 @@ export function buildTuneStrip(name, options = {}) {
   title.appendChild(doc.createTextNode('Melody strip'));
   svg.appendChild(title);
 
-  // White surface so the strip prints without background graphics.
+  // Surface so the strip prints without background graphics. On the card this
+  // is the ivory paper colour; on screen (the default) it is white.
   const background = doc.createElementNS(SVG_NS, 'rect');
   background.setAttribute('x', '0');
   background.setAttribute('y', '0');
   background.setAttribute('width', String(width));
   background.setAttribute('height', String(height));
-  background.setAttribute('fill', WHITE);
+  background.setAttribute('fill', options.background || WHITE);
   svg.appendChild(background);
 
   // Five fine blue lines, like the teeth of a music box comb.

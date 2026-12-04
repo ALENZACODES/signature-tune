@@ -88,6 +88,35 @@ export function previewState(fields) {
 }
 
 /**
+ * Decide where the one form error goes and what each place should say, so the
+ * problem is shown exactly once. Given the fields, returns:
+ *   - ok: true with no error when every field is within limits
+ *   - ok: false with the field key ('name' | 'message' | 'sender' | null for a
+ *     general problem), the exact field wording, and a neutral preview line
+ *
+ * The field wording is identical to previewState's problem message, so the real
+ * numbers ("Your message is 120 characters. The limit is 80.") are preserved.
+ * The preview line never repeats the error; it is a neutral prompt.
+ *
+ * @param {{name:string, message:string, sender:string}} fields
+ * @returns {{ok:true} |
+ *           {ok:false, field:'name'|'message'|'sender'|null, message:string, preview:string}}
+ */
+export function errorPlacement(fields) {
+  const state = previewState(fields);
+  if (state.kind === 'card' || state.kind === 'empty') {
+    return { ok: true };
+  }
+  // state.kind === 'problem'
+  return {
+    ok: false,
+    field: state.field,
+    message: state.message,
+    preview: 'Fix the highlighted field to see your card.'
+  };
+}
+
+/**
  * Decide the copy-status wording and whether the on-screen fallback link should
  * be shown. When the clipboard write succeeded, show a brief confirmation and
  * no fallback. When it failed or is unavailable, show the actual link on screen

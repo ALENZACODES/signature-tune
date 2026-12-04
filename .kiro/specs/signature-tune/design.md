@@ -583,3 +583,65 @@ satisfying R12.4. The full Michael Smith arrangement is unchanged everywhere els
 - Manual testing for real audio, print layout, keyboard operation, mobile scanning,
   silent-mode playback, reduced motion, and the live deployment. A matrix passing its
   capacity test does not replace physically scanning a printed card.
+
+## Visual and form defect corrections (R15)
+
+These notes record the design decisions behind the R15 corrections from the outside review.
+
+### Judges button contrast (R15.1, R15.2)
+
+The `.judges a` rule set link colour to burgundy, and because it shares specificity with
+`.btn-primary` but appears later, it won the cascade and painted burgundy text on the navy
+button (about 1.34 to 1). The fix adds a `.judges a.btn-primary` rule (specificity 0,2,1,
+higher than `.judges a` at 0,1,1) that restores ivory text, and a `.judges a.btn-primary:hover`
+rule keeping ivory on burgundy. The Michael Smith primary demo link uses the large button
+style (`btn btn-primary btn-big`). `tests/contrast.test.js` parses the stylesheet, resolves
+the custom properties, computes the WCAG contrast ratio for every steering text/background
+pair and for the judges button pair, asserts at least 4.5 to 1, and asserts a rule at least
+as specific as `.judges a` sets the button text to the ivory variable.
+
+### Printed card layout (R15.3)
+
+`ornament.js` exports `cornerScrollBounds(scale)`, the bounding box of one corner flourish
+in its local unit space at a given scale, computed from the actual path point lists and the
+jewel circle. `card.js` uses these bounds, with each corner's translate and rotate applied,
+to place the real keep-out regions, and exports `cardLayout(card, {document})` returning the
+text bounding boxes (estimated from character count times a conservative per-character
+advance and the font size, honouring text-anchor), the seal box, the scan box including its
+quiet zone, and the flourish extents. The sender line sits higher and the bottom corner
+flourishes are smaller so text and seal keep at least 1 mm clearance. The melody strip host
+in the card is drawn on ivory. `tests/svg.test.js` compares these real bounding boxes for
+the demo card and a maximum-length name and sender.
+
+### Single error placement (R15.4)
+
+`make-helpers.js` gains `errorPlacement(fields)`, a pure helper returning where the one
+error goes: the field key ('name' | 'message' | 'sender' | null for a general problem), the
+exact field wording, and the neutral preview line ("Fix the highlighted field to see your
+card."). `app.js` renders the field wording in exactly one per-field alert element, sets
+aria-invalid on that field, and shows the neutral preview line. Only the per-field alert
+carries role=alert.
+
+### Link version routing (R15.5)
+
+`codec.js` gains `isVersionedHash(hash)`: true when the hash, after an optional leading '#',
+matches `v<digits>.` for any version. `app.js` routes a hash to the damaged-card screen when
+`unpackFragment` fails and the hash either is a supported card fragment or is a versioned
+hash of any version. A `#v2.` link therefore reaches the damaged-card screen.
+
+### Counter and budget agreement (R15.10)
+
+The code-point counter and the `MESSAGE_MAX` limit agree, but a message within the
+code-point limit can still exceed the URL byte budget (multi-byte characters). The budget
+message now states the real reason in plain words rather than contradicting the counter.
+
+### Player controls, polish, and copy (R15.6 to R15.16)
+
+The play screen hides the "Tap to play" control while a song is active and after it ends
+(Stop then Play again take its place). The copy confirmation uses the ordinary text colour.
+"Make your own card" routes to the maker and focuses the name field. Enter in the message
+box is prevented from inserting a line break. Narrow screens pad the hero inside the frame
+and order the card preview before the print action. The judges table is wrapped in a
+horizontally scrolling container. Image dimensions match the real files. index.html carries
+a noscript message linking the demo arrangement and the judges page. The "Five parts, one
+song" block is hidden on the player screen. Public copy says "no backend".

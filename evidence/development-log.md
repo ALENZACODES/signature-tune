@@ -1067,3 +1067,92 @@ and the reverb texture changed, so the committed MP3s remain representative.
 - evidence/test-results.txt was regenerated from a real `node --test` run.
 - Before/after demo render (best of three, 44.1 kHz, Node): 9342 ms -> 592 ms.
 - Intro/body RMS gap: 17.43 dB -> 0.48 dB.
+
+## Session 11: visual and form defect corrections from outside review (2026-12-04)
+
+An outside review listed visual and form defects. This session fixed each one.
+For every changed behaviour the spec was updated first (requirements.md R15,
+design.md notes, tasks.md Phase 11), then a failing test was written and
+confirmed to fail, then the fix was made.
+
+### What changed
+
+1. Judges button contrast. `.judges a` set link colour to burgundy and, sharing
+   specificity with `.btn-primary` while appearing later, painted burgundy text
+   on the navy button (about 1.34:1). Added `.judges a.btn-primary` and its
+   `:hover` (ivory text, specificity 0,2,1 beating `.judges a` at 0,1,1), plus
+   `.judges a.btn-secondary` (navy). Made the Michael Smith demo link a large
+   button (`btn btn-primary btn-big`). New tests/contrast.test.js resolves the
+   :root variables, computes WCAG contrast for every steering text/background
+   pair plus the judges button pair (all >= 4.5:1), and asserts the override
+   rule exists with `color: var(--ivory)`.
+
+2. Printed card collisions. ornament.js now declares the corner-flourish
+   geometry once (CORNER_SCROLL_PARTS) and exports cornerScrollBounds(scale),
+   computing the real bounding box from the actual path points, control points,
+   and jewel. card.js computes the four flourish keep-out regions from that
+   geometry with each corner's scale/rotate/translate applied, records real
+   bounding boxes for every text element, the wax seal, and the scan box (quiet
+   zone included), draws the melody strip on ivory (new background option on
+   buildTuneStrip), moves the sender baseline up to y=84, shrinks the seal
+   slightly and places it with its own clear space, moves the scan block to
+   keep the top-right flourish clear, and shrinks the name font until it fits
+   the left column. The old anchor-point layout test was replaced with a
+   bounding-box test asserting at least 1 mm clearance for the demo card and a
+   maximum-length name and sender, plus a text-vs-scan overlap test. New export
+   cardLayout() returns the boxes for the test.
+
+3. Single error placement. index.html gains per-field error elements
+   (name-error, message-error, sender-error) with role=alert and
+   aria-describedby; the old #make-error form line and the static
+   #message-warning were removed. New make-helpers.errorPlacement() returns the
+   one field, the exact field wording, and a neutral preview line ("Fix the
+   highlighted field to see your card."). app.js renders the error under its
+   field, sets aria-invalid on that field, and shows the neutral preview line.
+   New tests/error-placement.test.js asserts the exact wording appears in
+   exactly one place and that the counter/budget case states the reason in
+   plain words.
+
+4. Link version routing. codec.js gains isVersionedHash() and routeFor(); a
+   "#v2." link (or any unsupported version, or a malformed card hash) now routes
+   to the damaged-card screen while a page anchor like "#main" still routes to
+   the maker. app.js route() uses routeFor(). New tests/routing.test.js.
+
+5. Polish: the play screen hides "Tap to play" while a song plays and after it
+   ends (Stop then Play again take its place; "Tap to play" returns only when a
+   new card opens); "Link copied." uses the ordinary navy text colour; "Make
+   your own card" scrolls to the top and focuses the name field; Enter in the
+   message box is prevented from inserting a line break; the hero gets more
+   padding inside the gold frame on narrow screens and the card preview is
+   ordered before the Print button below 900 px; the judges properties table is
+   wrapped in an overflow-x container; screenshot 04 now declares its real
+   729x513 size; index.html carries a noscript message linking the demo
+   arrangement and the judges page; the "Five parts, one song" block is hidden
+   on the player screen; and public copy says "no backend" instead of "no
+   server". New tests/play-controls.test.js and tests/screenshot-dimensions.test.js.
+
+The stale "103 tests" claim in judges.html, README.md, and the KIRO.md test
+results section was updated to the real current count.
+
+### What failed first
+
+- contrast.test.js failed on the specificity assertion (no `.judges a.btn-primary`
+  rule existed); the colour-pair assertions passed from the start because the
+  palette is already AA-clean.
+- error-placement.test.js failed before errorPlacement() existed.
+- routing.test.js failed before routeFor()/isVersionedHash() existed.
+- play-controls.test.js failed first on the "after the song ends" case, which
+  revealed that the initial rule brought "Tap to play" back on stop/completion;
+  the rule was corrected to keep it hidden until a new card opens.
+- screenshot-dimensions.test.js failed on screenshot 04 (declared 1123x794, real
+  729x513) until the attribute was corrected.
+- The card bounding-box layout test passed once the real geometry and the new
+  positions were in place.
+
+### Checks
+
+- npm test: 149 tests, 149 passed, 0 failed (was 116; added contrast,
+  error-placement, routing, play-controls, and screenshot-dimension suites, and
+  replaced the card anchor-point test with the bounding-box test).
+- node scripts/check-public-copy.mjs: scanned 23 public files, no violations.
+- evidence/test-results.txt was regenerated from a real `node --test` run.
