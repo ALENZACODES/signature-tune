@@ -477,6 +477,15 @@ textarea:focus {
 .cipher-dur {
   color: var(--muted-navy);
 }
+.cipher-row.is-current {
+  background: rgba(110, 20, 35, 0.08);
+  border-bottom-color: var(--burgundy);
+}
+.cipher-row.is-current .cipher-note,
+.cipher-row.is-current .cipher-dur {
+  color: var(--burgundy);
+  font-weight: 600;
+}
 .cipher-recovered {
   font-weight: 600;
   color: var(--navy);

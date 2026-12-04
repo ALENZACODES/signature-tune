@@ -348,6 +348,61 @@ it stays off by default, which is recorded in the development log.
 network and no large sample packs. It is development tooling only and never becomes a
 browser runtime dependency.
 
+## Responsive playback (R14)
+
+The first sound pass synthesized the song with a convolution reverb (about 2,100 taps per
+sample), so a single `renderSong` of the demo card took roughly 9 to 10 seconds in Node
+and blocked the main thread for about 8 seconds on the first tap in the browser. The
+`AudioEngine` cache was keyed on the song object, which is rebuilt on every play, so a
+replay never hit the cache and froze again. The quiet accompaniment-only intro averaged
+about 17 dB below the body of the song. R14 addresses all three.
+
+### Algorithmic reverb
+
+`makeReverbIR` and `convolve` are replaced with a cheap deterministic algorithmic reverb
+(`algoReverb`) in the Schroeder/Freeverb style: four parallel feedback comb filters, each
+with a one-pole damping low-pass inside the feedback loop, summed and passed through two
+series all-pass filters, with a short pre-delay. It keeps a similar short-hall character
+and the same per-role send levels, costs a small constant number of operations per sample
+instead of thousands of taps, and is deterministic (the same input gives an identical
+output). The master chain is unchanged, so the peak stays below minus one decibel full
+scale.
+
+### Off-thread rendering
+
+`src/render-worker.js` is a module Web Worker that imports `renderSong`, renders a song to
+left and right `Float32Array` buffers, and posts them back as transferables. `AudioEngine`
+gains an async `prepare(song)` that renders in the worker when `Worker` is available
+(`new Worker(new URL('./render-worker.js', import.meta.url), { type: 'module' })`) and
+falls back to an inline render only when workers are unavailable or the worker fails. The
+page CSP adds `worker-src 'self'` so the module worker loads. On the main thread song
+rendering never runs inline when a worker is available, so the thread is never blocked by
+rendering for more than about 200 ms.
+
+### Buffer cache
+
+The cache is keyed on a string built from the card fields (name, message, sender) and the
+sample rate, not on the song object, so a replay of the same card reuses the buffer. The
+cache keeps a single entry: preparing a different card replaces it.
+
+### Prepare on open and prepare-on-tap status
+
+When a card opens on the play screen the app calls `prepare(song)` immediately, before the
+tap, so the buffer is usually ready when the visitor taps play. If the buffer is not yet
+ready after a tap, the play control is disabled and marked busy and a "Preparing your song"
+status is announced through an aria-live polite region; when the buffer resolves, the audio
+and the reveal timers start together so the letters stay in time with the sound. If
+playback is stopped while preparing, the generation check makes the late buffer inert so it
+never sounds. `Player.play` supports an async audio sink: when the injected audio exposes
+`prepare`, the player awaits it, then schedules the reveal timers from a common start, while
+the synchronous test sinks that only implement `playNote` keep working unchanged.
+
+### Intro level
+
+The accompaniment-only intro is lifted (a higher section level, and the intro itself is one
+bar rather than two) so the first 3.8 seconds sit within about 10 dB of the body average.
+The arrangement is otherwise unchanged.
+
 
 
 Make screen (`index.html`, no fragment):
@@ -505,6 +560,14 @@ any Unicode); `decodeNotes` is the from-the-notes path (P12, A to Z). The How it
 and the source no longer claim the whole song decodes losslessly from sound: the A to Z
 cipher reads back from the notes, while other writing systems keep their exact text in the
 card link only.
+
+Note (session 10): the "Play these notes" control in the cipher demo plays a notes-only
+song, not the full arrangement. `arrange.js` exports `buildNotesOnlySong(word)`, which
+produces one melody event per letter of the word, each with the exact cipher pitch and
+duration, starting at time 0 with no intro, bass, chord, pad, percussion, counter-melody,
+sender, or cadence. The demo plays that short song immediately and lights each table row as
+its note sounds (a highlight class and `aria-current`, cleared when the note is done),
+satisfying R12.4. The full Michael Smith arrangement is unchanged everywhere else.
 
 ## Testing strategy
 

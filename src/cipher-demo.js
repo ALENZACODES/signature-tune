@@ -6,11 +6,17 @@
 // pitch and duration alone (no character field). The visitor can type a short
 // A to Z word and play just those notes with the shared audio engine.
 //
+// "Play these notes" plays a notes-only song (buildNotesOnlySong): only the
+// melody events for the word's letters, from time 0, with no intro, bass,
+// chords, pad, percussion, counter-melody, sender, or cadence (R12.4). As each
+// note sounds, its row lights up (a class and aria-current), cleared when done.
+// The Play button toggles to Stop while the notes are sounding.
+//
 // All visitor text is rendered with textContent and DOM node creation only.
 // Nothing here uses innerHTML or interprets a string as markup.
 
 import { canonicalPairs, decodeNotes, noteName } from './cipher.js';
-import { buildSong } from './arrange.js';
+import { buildNotesOnlySong } from './arrange.js';
 
 const DEMO_MAX = 12;
 
@@ -26,8 +32,11 @@ function sanitizeWord(raw) {
  * @param {object} deps
  * @param {Document} deps.document
  * @param {() => void} deps.stopOthers stop any other playback before playing
- * @param {(song: object) => Promise<boolean>|boolean} deps.playNotes play a song, resolving/returning whether audio actually started
- * @returns {{render: (word: string) => void}}
+ * @param {(song: object, hooks: {onNote: (ev: object) => void, onDone: () => void}) => Promise<boolean>|boolean} deps.playNotes
+ *   play a notes-only song, calling onNote as each note sounds and onDone at the
+ *   end; resolves/returns whether audio actually started
+ * @param {() => void} [deps.stopNotes] stop the demo's own playback
+ * @returns {{render: (word: string) => void, highlightRow: (i: number) => void, clearHighlight: () => void}}
  */
 export function wireCipherDemo(deps) {
   const doc = deps.document;
@@ -35,10 +44,13 @@ export function wireCipherDemo(deps) {
   const rowsHost = doc.getElementById('cipher-demo-rows');
   const recovered = doc.getElementById('cipher-demo-recovered');
   const playBtn = doc.getElementById('cipher-demo-play');
+  const stopBtn = doc.getElementById('cipher-demo-stop');
   const note = doc.getElementById('cipher-demo-note');
   if (!input || !rowsHost || !recovered) {
-    return { render: () => {} };
+    return { render: () => {}, highlightRow: () => {}, clearHighlight: () => {} };
   }
+
+  let currentHighlight = -1;
 
   /** Build one labelled row for a letter and its canonical note. */
   function buildRow(letter, pair) {
@@ -63,11 +75,46 @@ export function wireCipherDemo(deps) {
     return row;
   }
 
+  /** Light the row at index i as its note sounds; clear the previous one. */
+  function highlightRow(i) {
+    clearHighlight();
+    const row = rowsHost.children[i];
+    if (!row) return;
+    currentHighlight = i;
+    row.className = 'cipher-row is-current';
+    row.setAttribute('aria-current', 'true');
+  }
+
+  /** Remove any row highlight. */
+  function clearHighlight() {
+    if (currentHighlight >= 0) {
+      const prev = rowsHost.children[currentHighlight];
+      if (prev) {
+        prev.className = 'cipher-row';
+        prev.removeAttribute('aria-current');
+      }
+    }
+    currentHighlight = -1;
+  }
+
+  /** Show the Play button (not sounding). */
+  function showPlay() {
+    if (playBtn) playBtn.hidden = false;
+    if (stopBtn) stopBtn.hidden = true;
+  }
+
+  /** Show the Stop button (sounding). */
+  function showStop() {
+    if (playBtn) playBtn.hidden = true;
+    if (stopBtn) stopBtn.hidden = false;
+  }
+
   /** Render the rows and the recovered line for a word. */
   function render(rawWord) {
     const word = sanitizeWord(rawWord);
     const pairs = canonicalPairs(word);
 
+    clearHighlight();
     rowsHost.replaceChildren();
     for (let i = 0; i < word.length; i++) {
       rowsHost.appendChild(buildRow(word[i], pairs[i]));
@@ -84,8 +131,20 @@ export function wireCipherDemo(deps) {
     // Keep the field itself to A to Z so what the visitor sees is what plays.
     const cleaned = sanitizeWord(input.value);
     if (input.value !== cleaned) input.value = cleaned;
+    if (deps.stopNotes) deps.stopNotes();
+    showPlay();
     render(input.value);
   });
+
+  function stopDemo() {
+    if (deps.stopNotes) deps.stopNotes();
+    clearHighlight();
+    showPlay();
+  }
+
+  if (stopBtn) {
+    stopBtn.addEventListener('click', stopDemo);
+  }
 
   if (playBtn) {
     playBtn.addEventListener('click', async () => {
@@ -93,14 +152,32 @@ export function wireCipherDemo(deps) {
       if (word.length === 0) return;
       // Stop any other playback first, then play just these notes.
       deps.stopOthers();
-      const song = buildSong({ name: word, message: '', sender: '' });
-      const started = await deps.playNotes(song);
+      clearHighlight();
+      const song = buildNotesOnlySong(word);
+      showStop();
+      const hooks = {
+        onNote: (ev) => {
+          // Light the row for this note. The notes-only song is in letter order
+          // from time 0, so the row index is the note's position.
+          const idx = song.events.indexOf(ev);
+          if (idx >= 0) highlightRow(idx);
+        },
+        onDone: () => {
+          clearHighlight();
+          showPlay();
+        }
+      };
+      const started = await deps.playNotes(song, hooks);
       if (note) {
         if (started) {
-          note.hidden = true;
+          note.textContent = 'Playing ' + word.split('').join(' ') +
+            ': ' + word.length + (word.length === 1 ? ' note.' : ' notes.');
+          note.hidden = false;
         } else {
           note.textContent = 'Sound is off, so the notes are shown but not played.';
           note.hidden = false;
+          clearHighlight();
+          showPlay();
         }
       }
     });
@@ -109,6 +186,7 @@ export function wireCipherDemo(deps) {
   // Seed with the example word LOVE.
   input.value = 'LOVE';
   render('LOVE');
+  showPlay();
 
-  return { render };
+  return { render, highlightRow, clearHighlight };
 }

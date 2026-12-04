@@ -979,3 +979,91 @@ documents.
   text anchors were confirmed clear of the four corner flourish regions and the
   caption within the card width by the new tests. Both my Chrome and the server
   were stopped afterward.
+
+## Session 10: Responsive playback and notes-only cipher demo (2026-12-04)
+
+An outside review measured two playback defects. Fixed spec-first, then failing
+tests, then code.
+
+### Defect 1: tapping Play froze the page
+
+The review measured about 8.2 seconds of blocked main thread on the first "Tap
+to play" and about 8.4 seconds on "Play again", with the render test log near
+9.8 seconds. Measured here before any code change: `renderSong` on the demo
+Michael Smith card at 44.1 kHz took 9342, 9814, and 9423 ms across three runs
+(best 9342 ms). The cause was `convolve()` in src/instruments.js (about 2,100
+taps per sample) and the per-partial `Math.sin`/`Math.exp` in the music-box
+voice. The `AudioEngine.cache` was keyed on the song object, which is rebuilt on
+every play, so replays never hit it.
+
+What changed:
+
+- Replaced `convolve()` and `makeReverbIR()` with a deterministic algorithmic
+  reverb (`algoReverb`): four parallel feedback comb filters, each with a
+  one-pole damping low-pass in the loop, summed and run through two series
+  all-pass filters, with a 20 ms pre-delay. Same short-hall character and the
+  same per-role send levels, at a constant small cost per sample.
+- Rewrote the music-box partials to use sinusoid and exponential-decay
+  recurrences instead of a `Math.sin` and `Math.exp` per partial per sample.
+  Numerically equivalent, far cheaper.
+- Added src/render-worker.js, a module Web Worker that imports `renderSong` and
+  posts back the left and right buffers as transferables. `AudioEngine` gained
+  `prepare(song)` (renders in the worker when `Worker` is available, falls back
+  to an inline render only when workers are unavailable or fail), `prefetch`
+  (starts the render before the tap, when a card opens), and a one-entry cache
+  keyed on a string of the melody content and the sample rate. Added
+  `worker-src 'self'` to the index.html CSP.
+- `Player.play` now supports an async audio sink: it awaits `prepare`, then
+  starts the audio and schedules the reveal timers together, so letters stay in
+  time with the sound. A stop during prepare cancels cleanly through the
+  generation check, so a late buffer never sounds. The synchronous `playNote`
+  test sinks still work unchanged. Added `Player.playRaw` for the cipher demo.
+- The play screen calls `prefetch` as a card opens and shows a "Preparing your
+  song" aria-live status with the Tap to play button disabled and aria-busy
+  while the buffer is not ready.
+- Lifted the quiet intro: the accompaniment-only intro is now one bar at a
+  higher section level instead of two soft bars.
+
+Measured after the change: `renderSong` best of three was 592 ms (down from
+9342 ms). The prepare-after-prefetch step turns the pre-rendered buffer into an
+AudioBuffer in about 0.4 ms, so a tap that followed a card opening finds the
+buffer ready. The demo intro RMS is now -14.11 dB against -13.63 dB for the
+body, a 0.48 dB gap (was 17.43 dB). The final mix peak stays below -1 dBFS and
+rendering is still deterministic.
+
+### Defect 2: the cipher demo played the whole arrangement
+
+"Play these notes" built the full card song, so the four LOVE notes started
+about 3.8 seconds in. Added `buildNotesOnlySong(word)` to src/arrange.js: one
+melody event per letter with the exact cipher pitch and duration, from time 0,
+no intro, bass, chord, pad, percussion, counter-melody, sender, or cadence. The
+demo plays that short song immediately (the LOVE song is 1040 ms), lights each
+table row as its note sounds (`is-current` class and `aria-current`, cleared
+when done), toggles the Play button to a Stop control, and labels the result in
+plain words, for example "Playing L O V E: four notes." The full Michael Smith
+arrangement is unchanged everywhere else.
+
+### What failed first
+
+The new tests were written and run before the fixes and failed as expected:
+render-budget failed on the 9946 ms render and the 17.43 dB intro gap;
+notes-only failed because `buildNotesOnlySong` did not exist; the prepare and
+worker player tests needed the new `prepare`/`prefetch`/`playRaw` code. After
+the fixes all pass.
+
+### Media files
+
+The pre-rendered media/*.mp3 arrangements were not regenerated this session.
+There is no in-repo script that produces the MP3 files (scripts/render-song.mjs
+writes WAV to /tmp only), so regenerating "all of them with that script" was not
+possible. The full Michael Smith melody is unchanged; only the intro dynamics
+and the reverb texture changed, so the committed MP3s remain representative.
+
+### Checks
+
+- npm test: 116 tests, 116 passed, 0 failed (was 103; added render-budget,
+  prepare-playback, and notes-only suites).
+- node scripts/check-public-copy.mjs: scanned 23 public files, no violations.
+- evidence/test-results.txt was regenerated from a real `node --test` run.
+- Before/after demo render (best of three, 44.1 kHz, Node): 9342 ms -> 592 ms.
+- Intro/body RMS gap: 17.43 dB -> 0.48 dB.

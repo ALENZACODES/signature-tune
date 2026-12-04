@@ -35,6 +35,7 @@ import { buildFivePartsDiagram, buildTornCard } from './diagrams.js';
 import { buildMusicBox } from './ornament.js';
 import { AudioEngine } from './audio.js';
 import { Player } from './player.js';
+import { buildSong } from './arrange.js';
 import { SingAlong } from './singalong.js';
 import { wireCipherDemo } from './cipher-demo.js';
 
@@ -329,17 +330,41 @@ function wireMake() {
   }
 
   // Interactive cipher demo inside the How it works panel.
-  wireCipherDemo({
+  let demoPlayer = null;
+  const demo = wireCipherDemo({
     document: doc,
-    stopOthers: disposeActivePlayer,
-    playNotes: async (song) => {
+    stopOthers: () => {
+      disposeActivePlayer();
+      if (demoPlayer) { demoPlayer.stop(); demoPlayer = null; }
+    },
+    stopNotes: () => {
+      if (demoPlayer) { demoPlayer.stop(); demoPlayer = null; }
+    },
+    playNotes: async (song, hooks = {}) => {
+      // Prepare the short notes-only buffer, then play it, lighting each row as
+      // its note sounds through the player's onNote. The reveal path is unused
+      // here (notes-only song has no revealing events).
       const ready = await audio.resume();
       if (!ready) return false;
       audio.beginSession();
-      audio.playSong(song);
+      demoPlayer = new Player({
+        ...makeTimerDeps(),
+        audio,
+        onNote: (ev) => { if (hooks.onNote) hooks.onNote(ev); },
+        onDone: () => {
+          if (hooks.onDone) hooks.onDone();
+          demoPlayer = null;
+        }
+      });
+      activePlayer = demoPlayer;
+      demoPlayer.playRaw(song, {
+        onNote: hooks.onNote,
+        onDone: hooks.onDone
+      });
       return true;
     }
   });
+  void demo;
 }
 
 // ---------- Play screen ----------
@@ -376,6 +401,11 @@ function showPlay(card) {
   $('play-full').hidden = card.message.length === 0;
   $('play-silent').hidden = card.message.length === 0 && card.name.length === 0;
 
+  // Start preparing the song before the tap, so the tap usually finds the
+  // buffer ready. This renders off the main thread when a worker is available;
+  // with no worker it does nothing and the tap renders then.
+  audio.prefetch(buildSong(card));
+
   if (!playState.wired) wirePlay();
 }
 
@@ -408,7 +438,24 @@ function buildPlayPlayer(withAudio) {
     onStateChange: (active) => {
       $('play-stop').hidden = !active;
       $('play-replay').hidden = active;
-      if (!active && playStrip && playStrip.clearHighlight) playStrip.clearHighlight();
+      if (!active) {
+        // Clear any lingering "Preparing" state on stop or completion.
+        const status = $('play-preparing');
+        const tap = $('play-start');
+        if (status) status.hidden = true;
+        if (tap) { tap.disabled = false; tap.removeAttribute('aria-busy'); }
+        if (playStrip && playStrip.clearHighlight) playStrip.clearHighlight();
+      }
+    },
+    onPreparing: (preparing) => {
+      const status = $('play-preparing');
+      const tap = $('play-start');
+      if (status) status.hidden = !preparing;
+      if (tap) {
+        tap.disabled = preparing;
+        if (preparing) tap.setAttribute('aria-busy', 'true');
+        else tap.removeAttribute('aria-busy');
+      }
     },
     onDone: () => {
       $('play-replay').hidden = false;

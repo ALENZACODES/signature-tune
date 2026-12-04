@@ -439,3 +439,43 @@ table with their real identifiers where known, and SHALL mention the CI workflow
 tested on a phone or printed on paper, or that the product produced any measured reaction
 from real users.
 
+### R14. Responsive playback
+
+**User story:** As a recipient or a sender, I want the song to start quickly and smoothly
+when I tap play, so that opening a card feels instant and never freezes the page.
+
+Acceptance criteria:
+
+14.1. WHILE the browser supports a module Web Worker, THE SYSTEM SHALL render the song off
+the main thread so that song rendering never blocks the main thread for more than 200
+milliseconds.
+
+14.2. WHEN the demo Michael Smith card is rendered at 44100 hertz in Node on the continuous
+integration hardware, THE SYSTEM SHALL complete `renderSong` in under 1500 milliseconds.
+
+14.3. THE SYSTEM SHALL produce an identical rendered buffer for the same card and sample
+rate every time (deterministic rendering), keeping the final mix peak below minus one
+decibel full scale through the existing master chain.
+
+14.4. WHEN the same card is played again, THE SYSTEM SHALL reuse the cached rendered buffer
+rather than rendering it a second time, keeping at most one cache entry keyed on the card
+fields and the sample rate.
+
+14.5. WHEN a card opens on the play screen, THE SYSTEM SHALL begin preparing the song
+before the visitor taps play, so the tap usually finds the buffer already rendered.
+
+14.6. WHILE the buffer is not ready after a tap, THE SYSTEM SHALL show a visible
+"Preparing your song" status through an aria-live polite region and keep the play control
+disabled or marked busy, then start the audio and the reveal timers together so the letters
+stay in time with the sound.
+
+14.7. WHEN playback is stopped while the song is still preparing, THE SYSTEM SHALL cancel
+cleanly through the generation check so a buffer that arrives late never starts sounding.
+
+14.8. THE SYSTEM SHALL keep the quiet intro within about 10 decibels of the body of the
+demo song, measured as the root-mean-square level of the first 3.8 seconds against the
+level of the remainder.
+
+14.9. IF a Web Worker is unavailable or the worker render fails, THEN THE SYSTEM SHALL fall
+back to an inline render on the main thread so playback still works.
+

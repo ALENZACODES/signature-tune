@@ -1,16 +1,52 @@
 // audio.js
 //
 // The single AudioContext and song playback for Signature Tune. The whole song
-// is synthesized in code (see instruments.js) and rendered once into a stereo
-// AudioBuffer, then played from a single buffer source. No external sound
-// files, no network. Audio only starts from an explicit user gesture, which the
-// caller supplies by calling resume() inside the gesture handler.
+// is synthesized in code (see instruments.js). Rendering is the expensive part,
+// so it runs off the main thread in a module Web Worker (see render-worker.js)
+// whenever one is available, and falls back to an inline render only when
+// workers are unavailable or the worker fails. A rendered song is kept in a
+// one-entry cache keyed on the melody content and the sample rate, so replaying
+// the same card reuses the buffer instead of re-rendering.
 //
-// On supported browsers, navigator.audioSession.type is set to "playback" so a
-// silenced iPhone still plays. The assignment is feature-detected and any
-// failure is caught, so playback keeps working either way.
+// Audio only starts from an explicit user gesture, which the caller supplies by
+// calling resume() inside the gesture handler. On supported browsers,
+// navigator.audioSession.type is set to "playback" so a silenced iPhone still
+// plays. The assignment is feature-detected and any failure is caught.
 
 import { renderSong } from './instruments.js';
+
+/**
+ * Build a stable cache key for a song: the melody content (each melody event's
+ * character and canonical slot, in order) plus the totals and the sample rate.
+ * The song object is rebuilt on every play, so keying on the object itself
+ * never hits; keying on content does. The melody content stands in for the
+ * name, message, and sender for a card, and for the typed word in the cipher
+ * demo.
+ * @param {object} song from arrange.buildSong
+ * @param {number} sampleRate
+ * @returns {string}
+ */
+export function songCacheKey(song, sampleRate) {
+  return `${sampleRate}#${songContentKey(song)}`;
+}
+
+/**
+ * The sample-rate-independent content key for a song: the melody content plus
+ * the total length. Used for the pre-tap render cache, which is filled before
+ * an AudioContext (and therefore the final sample rate) exists.
+ * @param {object} song
+ * @returns {string}
+ */
+export function songContentKey(song) {
+  const roles = new Set(['name', 'verse', 'sender']);
+  let melody = '';
+  for (const e of song.events) {
+    if (roles.has(e.role) && e.char !== null && e.char !== undefined) {
+      melody += e.role + ':' + e.slot + ':' + e.char + '|';
+    }
+  }
+  return `${Math.round(song.totalMs)}#${melody}`;
+}
 
 /**
  * Owns one AudioContext and plays a rendered song buffer. Designed so that if
@@ -24,8 +60,18 @@ export class AudioEngine {
     this.source = null;
     this.gain = null;
     this.generation = 0;
-    // A small cache so replaying the same song does not re-render it.
-    this.cache = new Map(); // song object -> AudioBuffer
+    // A one-entry cache: cache key string -> AudioBuffer.
+    this.cache = new Map();
+    // A one-entry cache of raw render data (before an AudioContext exists), so
+    // the heavy render can start as soon as a card opens, before the tap.
+    this.rawCache = new Map(); // key (no sample rate) -> {left, right, sampleRate}
+    // The module Worker that renders songs off the main thread, created lazily.
+    this.worker = null;
+    this.workerBroken = false;
+    this.pending = new Map(); // request id -> { resolve, reject }
+    this.nextRequestId = 1;
+    // Overridable for tests: the Worker constructor to use.
+    this._WorkerCtor = null;
   }
 
   /**
@@ -81,26 +127,173 @@ export class AudioEngine {
     /* no-op */
   }
 
+  /** The Worker constructor to use, if any (injectable for tests). */
+  _getWorkerCtor() {
+    if (this._WorkerCtor) return this._WorkerCtor;
+    if (typeof Worker !== 'undefined') return Worker;
+    return null;
+  }
+
+  /** Lazily create the render worker. Returns it, or null if unavailable. */
+  _ensureWorker() {
+    if (this.workerBroken) return null;
+    if (this.worker) return this.worker;
+    const Ctor = this._getWorkerCtor();
+    if (!Ctor) return null;
+    try {
+      const worker = new Ctor(new URL('./render-worker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = (ev) => this._onWorkerMessage(ev);
+      worker.onerror = () => this._onWorkerError();
+      this.worker = worker;
+      return worker;
+    } catch {
+      this.workerBroken = true;
+      return null;
+    }
+  }
+
+  _onWorkerMessage(ev) {
+    const data = ev && ev.data;
+    if (!data || data.id == null) return;
+    const entry = this.pending.get(data.id);
+    if (!entry) return;
+    this.pending.delete(data.id);
+    if (data.error) {
+      entry.reject(new Error(data.error));
+      return;
+    }
+    entry.resolve(data);
+  }
+
+  _onWorkerError() {
+    // The worker failed; reject everything pending and fall back to inline.
+    this.workerBroken = true;
+    for (const entry of this.pending.values()) {
+      entry.reject(new Error('render worker error'));
+    }
+    this.pending.clear();
+    this.worker = null;
+  }
+
   /**
-   * Render a song to a stereo AudioBuffer for this context's sample rate.
+   * Build an AudioBuffer for the current context from left/right data.
+   * @param {Float32Array} left
+   * @param {Float32Array} right
+   * @param {number} sampleRate
+   * @returns {AudioBuffer}
+   */
+  _bufferFrom(left, right, sampleRate) {
+    const buffer = this.ctx.createBuffer(2, left.length, sampleRate);
+    buffer.copyToChannel(left, 0);
+    buffer.copyToChannel(right, 1);
+    return buffer;
+  }
+
+  /**
+   * Render a song to a stereo AudioBuffer inline (on the current thread). Keyed
+   * cache: a hit returns without re-rendering.
    * @param {object} song from arrange.buildSong
    * @returns {AudioBuffer|null}
    */
   renderToBuffer(song) {
     if (!this.ctx) return null;
-    if (this.cache.has(song)) return this.cache.get(song);
     const sampleRate = this.ctx.sampleRate || 44100;
+    const key = songCacheKey(song, sampleRate);
+    if (this.cache.has(key)) return this.cache.get(key);
     const { left, right } = renderSong(song, { sampleRate });
-    const buffer = this.ctx.createBuffer(2, left.length, sampleRate);
-    buffer.copyToChannel(left, 0);
-    buffer.copyToChannel(right, 1);
-    this.cache.set(song, buffer);
+    const buffer = this._bufferFrom(left, right, sampleRate);
+    this._store(key, buffer);
     return buffer;
+  }
+
+  /** Store a buffer, keeping a single cache entry. */
+  _store(key, buffer) {
+    this.cache.clear();
+    this.cache.set(key, buffer);
+  }
+
+  /**
+   * Prepare (render) a song into an AudioBuffer, off the main thread when a
+   * Worker is available. Resolves with the buffer (or null if no context).
+   * Uses the one-entry cache, so preparing the same card twice renders once.
+   * On a worker failure it falls back to an inline render.
+   * @param {object} song
+   * @returns {Promise<AudioBuffer|null>}
+   */
+  async prepare(song) {
+    if (!this.ctx) return null;
+    const sampleRate = this.ctx.sampleRate || 44100;
+    const key = songCacheKey(song, sampleRate);
+    if (this.cache.has(key)) return this.cache.get(key);
+
+    // Use a pre-tap render if one exists at this sample rate.
+    const contentKey = songContentKey(song);
+    const raw = this.rawCache.get(contentKey);
+    if (raw && raw.sampleRate === sampleRate) {
+      const buffer = this._bufferFrom(raw.left, raw.right, sampleRate);
+      this._store(key, buffer);
+      return buffer;
+    }
+
+    const worker = this._ensureWorker();
+    if (worker) {
+      try {
+        const data = await this._renderInWorker(worker, song, sampleRate);
+        const left = new Float32Array(data.left);
+        const right = new Float32Array(data.right);
+        const buffer = this._bufferFrom(left, right, data.sampleRate || sampleRate);
+        this._store(key, buffer);
+        return buffer;
+      } catch {
+        // Worker failed: fall through to an inline render.
+        this.workerBroken = true;
+        this.worker = null;
+      }
+    }
+    // Fallback: inline render (only when workers are unavailable or failed).
+    return this.renderToBuffer(song);
+  }
+
+  /**
+   * Start rendering a song before an AudioContext exists (before the tap), off
+   * the main thread when a Worker is available. The result is kept in a
+   * one-entry raw cache so prepare() can turn it into an AudioBuffer quickly
+   * once the context is created from the Play gesture. Safe to call with no
+   * context. Does nothing (and does not render inline) when no worker exists,
+   * since an inline pre-tap render would block the main thread.
+   * @param {object} song
+   * @param {number} [sampleRate] the expected sample rate (default 44100)
+   * @returns {Promise<void>}
+   */
+  async prefetch(song, sampleRate = 44100) {
+    const contentKey = songContentKey(song);
+    const existing = this.rawCache.get(contentKey);
+    if (existing && existing.sampleRate === sampleRate) return;
+    const worker = this._ensureWorker();
+    if (!worker) return; // never block the main thread for a pre-tap render
+    try {
+      const data = await this._renderInWorker(worker, song, sampleRate);
+      const left = new Float32Array(data.left);
+      const right = new Float32Array(data.right);
+      this.rawCache.clear();
+      this.rawCache.set(contentKey, { left, right, sampleRate: data.sampleRate || sampleRate });
+    } catch {
+      // Ignore: prepare() will render when the tap arrives.
+    }
+  }
+
+  _renderInWorker(worker, song, sampleRate) {
+    const id = this.nextRequestId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      worker.postMessage({ id, song, sampleRate });
+    });
   }
 
   /**
    * Play a whole song from a single buffer source. Any previous source is
-   * stopped first and the generation bumped so stale sources are inert.
+   * stopped first and the generation bumped so stale sources are inert. If the
+   * song was not prepared, it is rendered inline as a last resort.
    * @param {object} song
    */
   playSong(song) {

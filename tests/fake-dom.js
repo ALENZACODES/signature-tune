@@ -29,6 +29,10 @@ class FakeNode {
       : null;
   }
 
+  removeAttribute(name) {
+    delete this.attributes[name];
+  }
+
   appendChild(child) {
     this.children.push(child);
     return child;

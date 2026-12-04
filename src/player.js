@@ -115,7 +115,7 @@ export class Player {
    * @param {() => void} [deps.onDone] called when playback completes
    * @param {(active: boolean) => void} [deps.onStateChange] called when playing state changes
    */
-  constructor({ setTimer, clearTimer, audio = null, onReveal = null, onDone = null, onStateChange = null, onNote = null }) {
+  constructor({ setTimer, clearTimer, audio = null, onReveal = null, onDone = null, onStateChange = null, onNote = null, onPreparing = null }) {
     this.setTimer = setTimer;
     this.clearTimer = clearTimer;
     this.audio = audio;
@@ -123,6 +123,7 @@ export class Player {
     this.onDone = onDone;
     this.onStateChange = onStateChange;
     this.onNote = onNote;
+    this.onPreparing = onPreparing;
     this.generation = 0;
     this.timers = [];
     this.playing = false;
@@ -139,6 +140,16 @@ export class Player {
   /**
    * Start playing a card. Any previous session is cancelled first. A disposed
    * player does nothing.
+   *
+   * When the injected audio sink exposes an async prepare(song) (the browser
+   * engine, which renders the song off the main thread), the player awaits the
+   * buffer before starting the audio and scheduling the reveal timers, so the
+   * letters stay in time with the sound and nothing reveals before the song is
+   * ready. If the session is stopped while preparing, the generation check makes
+   * the late buffer inert: audio never starts and no reveal fires. Test sinks
+   * that only implement playNote keep working synchronously, and the reveal
+   * timers are scheduled immediately for them.
+   *
    * @param {{name: string, message: string, sender: string}} card
    * @returns {ReturnType<typeof buildSchedule>} the schedule that will play
    */
@@ -153,8 +164,33 @@ export class Player {
 
     const schedule = buildSchedule(card);
 
-    // Audio: prefer rendering the whole song once; fall back to per-note for
-    // test sinks that only implement playNote.
+    const usesAsyncPrepare =
+      this.audio && typeof this.audio.prepare === 'function' &&
+      typeof this.audio.playSong === 'function';
+
+    if (usesAsyncPrepare) {
+      // Prepare the buffer (rendered off the main thread) before starting both
+      // the audio and the reveal timers, so they begin together. A stop during
+      // prepare bumps the generation, so the resolved buffer is ignored.
+      if (this.onPreparing) this.onPreparing(true);
+      Promise.resolve(this.audio.prepare(schedule.song)).then(
+        () => {
+          if (generation !== this.generation) return; // stopped while preparing
+          if (this.onPreparing) this.onPreparing(false);
+          this.audio.playSong(schedule.song);
+          this._scheduleReveal(schedule, generation);
+        },
+        () => {
+          if (generation !== this.generation) return;
+          if (this.onPreparing) this.onPreparing(false);
+          // Prepare failed: still run the reveal so letters appear in time.
+          this._scheduleReveal(schedule, generation);
+        }
+      );
+      return schedule;
+    }
+
+    // Synchronous path: per-note test sinks, or no audio at all.
     if (this.audio && typeof this.audio.playSong === 'function') {
       this.audio.playSong(schedule.song);
     } else if (this.audio && typeof this.audio.playNote === 'function') {
@@ -162,7 +198,17 @@ export class Player {
         this.audio.playNote(ev.pitch, ev.durationMs, ev.startMs);
       }
     }
+    this._scheduleReveal(schedule, generation);
+    return schedule;
+  }
 
+  /**
+   * Schedule the reveal, per-note, and completion timers for a schedule under a
+   * given generation. Timers whose generation is stale do nothing.
+   * @param {ReturnType<typeof buildSchedule>} schedule
+   * @param {number} generation
+   */
+  _scheduleReveal(schedule, generation) {
     for (const ev of schedule.events) {
       if (ev.reveals) {
         const id = this.setTimer(() => {
@@ -188,8 +234,58 @@ export class Player {
       if (this.onDone) this.onDone();
     }, schedule.totalMs);
     this.timers.push(doneId);
+  }
 
-    return schedule;
+  /**
+   * Play a prebuilt song object directly (not a card schedule), awaiting the
+   * async audio prepare when present. Schedules an onNote callback for each of
+   * the song's events in time, and an onDone at the end. Used by the cipher
+   * demo to play a notes-only song and light each row as its note sounds. The
+   * generation guard makes a stop during prepare cancel cleanly.
+   * @param {{events: Array<object>, totalMs: number}} song
+   * @param {{onNote?: (ev: object) => void, onDone?: () => void}} [hooks]
+   */
+  playRaw(song, hooks = {}) {
+    if (this.disposed) return;
+    this.cancel();
+    const generation = ++this.generation;
+    this.playing = true;
+    if (this.onStateChange) this.onStateChange(true);
+
+    const schedule = () => {
+      if (generation !== this.generation) return;
+      for (const ev of song.events) {
+        const id = this.setTimer(() => {
+          if (generation !== this.generation) return;
+          if (hooks.onNote) hooks.onNote(ev);
+        }, ev.startMs);
+        this.timers.push(id);
+      }
+      const doneId = this.setTimer(() => {
+        if (generation !== this.generation) return;
+        this.playing = false;
+        if (this.onStateChange) this.onStateChange(false);
+        if (hooks.onDone) hooks.onDone();
+      }, song.totalMs);
+      this.timers.push(doneId);
+    };
+
+    if (this.audio && typeof this.audio.prepare === 'function' &&
+        typeof this.audio.playSong === 'function') {
+      Promise.resolve(this.audio.prepare(song)).then(
+        () => {
+          if (generation !== this.generation) return;
+          this.audio.playSong(song);
+          schedule();
+        },
+        () => { if (generation === this.generation) schedule(); }
+      );
+    } else {
+      if (this.audio && typeof this.audio.playSong === 'function') {
+        this.audio.playSong(song);
+      }
+      schedule();
+    }
   }
 
   /**

@@ -495,3 +495,53 @@ and in the documents. Each task is ticked only after its check passes.
   link matches the script output and that no card flourish crosses text, then append a
   Session 9 entry to the development log.
   - _Requirements: R13.1, R13.8, R9.6_
+
+## Phase 10: Responsive playback and notes-only cipher demo (session 10)
+
+A reviewer's measured playback defects: the first tap froze the page for about 8 seconds
+while the song rendered on the main thread, a replay froze again because the cache missed,
+the demo intro was far too quiet, and the cipher demo's "Play these notes" control played
+the whole 16-second arrangement instead of just the word's notes. Each task is ticked only
+after its check passes.
+
+- [x] 10.1 Update the spec: add R14 (responsive playback) with EARS criteria and the
+  render-budget, worker, cache, prepare-on-open, preparing-status, stop-while-preparing,
+  and intro-level numbers; add the matching design notes; add this Phase 10. Add the design
+  note for the notes-only cipher demo under P12.
+  - _Requirements: R14, R12.4_
+- [x] 10.2 Replace `convolve()` and `makeReverbIR()` in src/instruments.js with a cheap
+  deterministic algorithmic reverb (four parallel feedback comb filters with one-pole
+  damping, two series all-pass filters, a short pre-delay), keeping a similar short-hall
+  character, the same send levels, determinism, and the peak below minus one decibel full
+  scale. Lift the quiet intro so the first 3.8 seconds sit within about 10 dB of the body.
+  - _Requirements: R14.1, R14.3, R14.8, R11.6_
+- [x] 10.3 Add src/render-worker.js (module Web Worker) that imports renderSong and posts
+  back the left and right buffers as transferables. Give AudioEngine an async prepare(song)
+  that renders in the worker when Worker is available and falls back to an inline render
+  only when workers are unavailable or fail; key the cache on the card fields and sample
+  rate with one entry. Add worker-src 'self' to the index.html CSP.
+  - _Requirements: R14.1, R14.4, R14.9_
+- [x] 10.4 Make Player.play support an async audio sink (await prepare, then schedule
+  timers) while keeping the synchronous playNote test sinks working. Start preparing the
+  song as the play screen opens, show the "Preparing your song" aria-live status with the
+  tap control busy while the buffer is not ready, and start audio and reveal together.
+  Stop while preparing cancels cleanly through the generation check.
+  - _Requirements: R14.5, R14.6, R14.7_
+- [x] 10.5 Add buildNotesOnlySong(word) to src/arrange.js (melody-only, one event per
+  letter, exact cipher pitch and duration, start at 0, no decorative parts). Play it from
+  the cipher demo's "Play these notes" control, light each row as its note sounds with a
+  class and aria-current cleared when done, and provide a Stop control. Label the result in
+  plain words.
+  - _Requirements: R12.4, R12.5_
+- [x] 10.6 Tests first: tests/render-budget.test.js (render under 1500 ms, deterministic,
+  peak below minus one decibel full scale, intro within 10 dB of body); the async-prepare
+  player test (no reveals until prepare resolves, stop during prepare prevents audio and
+  reveals, second play of the same card hits the cache); the worker-path audio test (uses
+  the injected Worker, never renders inline); and the notes-only cipher-demo tests (exactly
+  4 events for LOVE, first start 0, pitches and durations equal the cipher encoding, total
+  under 3 s, only the melody role; row highlighting wired through the fake DOM).
+  - _Requirements: R14.1, R14.2, R14.3, R14.4, R14.6, R14.7, R14.8, R12.4_
+- [x] 10.7 Run npm test and the public-copy check until both pass, regenerate
+  evidence/test-results.txt from a fresh run, record the before-and-after render time in
+  the development log, and append a Session 10 entry.
+  - _Requirements: R9.6, R14.2_

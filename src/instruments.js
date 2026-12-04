@@ -78,14 +78,39 @@ function addMusicBox(buf, startSample, freq, durSec, sampleRate, gain, detuneCen
   if (total <= 0) return;
   const attackSamples = Math.max(8, Math.floor(0.006 * sampleRate)); // ~6 ms
   const releaseSamples = Math.min(total, Math.floor(0.03 * sampleRate));
+
+  // Per-partial recurrences. A sinusoid sin(w*(i+1)) is generated from a
+  // two-term recurrence, and the per-sample decay exp(-decay*t) by repeated
+  // multiplication. This is numerically equivalent to evaluating the closed
+  // form each sample but avoids a Math.sin and Math.exp per partial per sample,
+  // which is the dominant render cost. Deterministic.
+  const P = partials.length;
+  const sinPrev = new Float64Array(P);  // sin(w * (i-1))
+  const sinCur = new Float64Array(P);   // sin(w * i)
+  const twoCos = new Float64Array(P);
+  const amp = new Float64Array(P);
+  const decayCur = new Float64Array(P); // exp(-decay * t_i)
+  const decayStep = new Float64Array(P);
+  const invSr = 1 / sampleRate;
+  for (let p = 0; p < P; p++) {
+    const w = TWO_PI * f * partials[p][0] * invSr;
+    sinPrev[p] = Math.sin(-w); // sin(w * -1)
+    sinCur[p] = 0;             // sin(w * 0)
+    twoCos[p] = 2 * Math.cos(w);
+    amp[p] = partials[p][1];
+    decayCur[p] = 1;                               // exp(0)
+    decayStep[p] = Math.exp(-partials[p][2] * invSr);
+  }
+
   for (let i = 0; i < total; i++) {
-    const tSec = i / sampleRate;
     let s = 0;
-    for (let p = 0; p < partials.length; p++) {
-      const ratio = partials[p][0];
-      const amp = partials[p][1];
-      const decay = partials[p][2];
-      s += amp * Math.sin(TWO_PI * f * ratio * tSec) * Math.exp(-decay * tSec);
+    for (let p = 0; p < P; p++) {
+      s += amp[p] * sinCur[p] * decayCur[p];
+      // advance sinusoid: sin(w*(i+1)) = 2cos(w)*sin(w*i) - sin(w*(i-1))
+      const next = twoCos[p] * sinCur[p] - sinPrev[p];
+      sinPrev[p] = sinCur[p];
+      sinCur[p] = next;
+      decayCur[p] *= decayStep[p];
     }
     // Smooth attack in, smooth tail out; the body between is the partial decay.
     let env = 1;
@@ -234,51 +259,77 @@ function addPerc(buf, startSample, durSec, sampleRate, gain, seed) {
 }
 
 /**
- * Generate a short-hall convolution impulse response (mono) from decaying,
- * low-passed noise. Deterministic. A short pre-delay gives the lead room to
- * speak before the tail arrives.
+ * Deterministic algorithmic reverb (Schroeder/Freeverb style): four parallel
+ * feedback comb filters, each with a one-pole damping low-pass inside the
+ * feedback loop, summed and run through two series all-pass filters, with a
+ * short pre-delay. It keeps a short-hall character at a small constant cost per
+ * sample (no thousands of convolution taps) and is deterministic: the same
+ * input always yields the same output. Mono in, mono out.
+ *
+ * @param {Float32Array} input mono reverb send
+ * @param {number} sampleRate
+ * @returns {Float32Array} mono wet signal, same length as input
  */
-function makeReverbIR(sampleRate, seconds = 1.4, seed = 0x5eed) {
-  const len = Math.floor(seconds * sampleRate);
-  const ir = new Float32Array(len);
-  const rng = makeRng(seed);
-  const preDelay = Math.floor(0.02 * sampleRate);
-  let lp = 0;
-  for (let i = 0; i < len; i++) {
-    if (i < preDelay) continue;
-    const white = rng() * 2 - 1;
-    lp += 0.25 * (white - lp); // low-pass: a darker, smoother tail
-    const decay = Math.pow(1 - (i - preDelay) / (len - preDelay), 2.8);
-    ir[i] = lp * decay;
-  }
-  let sum = 0;
-  for (let i = 0; i < len; i++) sum += ir[i] * ir[i];
-  const norm = sum > 0 ? 1 / Math.sqrt(sum) : 1;
-  for (let i = 0; i < len; i++) ir[i] *= norm;
-  return ir;
-}
+function algoReverb(input, sampleRate) {
+  const n = input.length;
+  const out = new Float32Array(n);
 
-/**
- * Convolve a mono signal with an impulse response. The IR is strided to keep
- * the cost bounded for a ~35 s song at 44.1 kHz.
- */
-function convolve(input, ir) {
-  const out = new Float32Array(input.length);
-  const irLen = ir.length;
-  const stride = Math.max(1, Math.floor(irLen / 2048));
-  const taps = [];
-  for (let k = 0; k < irLen; k += stride) {
-    if (ir[k] !== 0) taps.push([k, ir[k] * stride]);
+  // Comb filter delay lines (seconds), tuned for a short, warm hall. Feedback
+  // and damping give a tail of roughly 1 to 1.4 s that settles smoothly.
+  const combDelays = [0.0297, 0.0371, 0.0411, 0.0437];
+  const feedback = 0.78;   // tail length
+  const damping = 0.28;    // one-pole low-pass in the loop (darker tail)
+  const preDelay = Math.floor(0.02 * sampleRate);
+
+  const combs = combDelays.map((d) => ({
+    buf: new Float32Array(Math.max(1, Math.floor(d * sampleRate))),
+    idx: 0,
+    lp: 0
+  }));
+
+  // Pre-delayed input, so the lead speaks before the tail arrives.
+  const pre = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const src = i - preDelay;
+    pre[i] = src >= 0 ? input[src] : 0;
   }
-  for (let i = 0; i < input.length; i++) {
-    const x = input[i];
-    if (x === 0) continue;
-    for (let t = 0; t < taps.length; t++) {
-      const j = i + taps[t][0];
-      if (j >= out.length) break;
-      out[j] += x * taps[t][1];
+
+  // Parallel combs summed.
+  for (let i = 0; i < n; i++) {
+    let acc = 0;
+    const x = pre[i];
+    for (let c = 0; c < combs.length; c++) {
+      const comb = combs[c];
+      const y = comb.buf[comb.idx];
+      acc += y;
+      // One-pole damping low-pass inside the feedback loop.
+      comb.lp = y * (1 - damping) + comb.lp * damping;
+      comb.buf[comb.idx] = x + comb.lp * feedback;
+      comb.idx = comb.idx + 1 >= comb.buf.length ? 0 : comb.idx + 1;
+    }
+    out[i] = acc * 0.25;
+  }
+
+  // Two series all-pass filters to diffuse the comb output into a smooth tail.
+  const allpassDelays = [0.005, 0.0017];
+  const apGain = 0.7;
+  for (let a = 0; a < allpassDelays.length; a++) {
+    const len = Math.max(1, Math.floor(allpassDelays[a] * sampleRate));
+    const buf = new Float32Array(len);
+    let idx = 0;
+    for (let i = 0; i < n; i++) {
+      const bufOut = buf[idx];
+      const x = out[i];
+      const y = -x * apGain + bufOut;
+      buf[idx] = x + bufOut * apGain;
+      out[i] = y;
+      idx = idx + 1 >= len ? 0 : idx + 1;
     }
   }
+
+  // Normalise to a send level comparable to the old convolution reverb, so the
+  // existing wet mix levels and the master chain keep the peak below -1 dBFS.
+  for (let i = 0; i < n; i++) out[i] *= 0.9;
   return out;
 }
 
@@ -401,12 +452,11 @@ export function renderSong(song, opts = {}) {
 
   // Reverb send: a short hall on the lead, counter, and pad (less on chords,
   // none on bass or perc so the low end and pulse stay tight).
-  const ir = makeReverbIR(sampleRate, 1.4);
   const reverbInput = new Float32Array(length);
   for (let i = 0; i < length; i++) {
     reverbInput[i] = lead[i] * 0.3 + counter[i] * 0.28 + pad[i] * 0.2 + chord[i] * 0.08;
   }
-  const wet = convolve(reverbInput, ir);
+  const wet = algoReverb(reverbInput, sampleRate);
 
   // Stereo spread. Lead slightly left of centre, counter and chords right, bass
   // centred and mono (low end stays solid), pad wide, perc gently left.

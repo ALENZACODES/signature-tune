@@ -111,7 +111,9 @@ test('the play button stops other playback and plays just those notes', () => {
   }).then(() => {
     assert.equal(stopped, 1);
     assert.equal(played.length, 1);
-    // The song played is for the typed word (its name field is HELLO).
-    assert.equal(played[0].fieldLengths.nameLen, 5);
+    // The song played is a notes-only song for the typed word: one melody
+    // event per letter, all with the melody role, nothing decorative.
+    assert.equal(played[0].events.length, 5); // HELLO
+    assert.ok(played[0].events.every((e) => e.role === 'name'));
   });
 });

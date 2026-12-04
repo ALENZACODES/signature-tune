@@ -314,10 +314,11 @@ export function buildSong(card) {
     }
   };
 
-  // ----- 1. Intro: two bars of accompaniment only, soft -----
+  // ----- 1. Intro: one bar of accompaniment only, lifted so the opening is
+  // not noticeably quieter than the body of the song (R14.8). -----
   const introStart = timeMs;
-  const introEnd = introStart + BAR_MS * 2;
-  layAccompaniment(introStart, introEnd, { padGain: 0.26, percGain: 0.4, level: 0.7 });
+  const introEnd = introStart + BAR_MS;
+  layAccompaniment(introStart, introEnd, { padGain: 0.5, percGain: 0.8, level: 1.25 });
   timeMs = introEnd;
 
   // ----- 2. Name motif (melody; reveals the name only when no message) -----
@@ -452,6 +453,40 @@ export function buildSong(card) {
       senderLen: [...card.sender].length
     }
   };
+}
+
+/**
+ * Build a notes-only song for the cipher demo: just the melody events for a
+ * word's letters, each with the exact cipher pitch and duration, starting at
+ * time 0 and sounding consecutively. No intro, bass, chord, pad, percussion,
+ * counter-melody, sender, or cadence. This is what the "Play these notes"
+ * control plays, so the visitor hears only the word's notes (R12.4), not the
+ * full arrangement. Pure.
+ *
+ * @param {string} word the demo word (expected A to Z, any text is accepted)
+ * @returns {{events: Array<object>, totalMs: number}}
+ */
+export function buildNotesOnlySong(word) {
+  const cipherEvents = encode(word);
+  const events = [];
+  let t = 0;
+  for (const ce of cipherEvents) {
+    events.push({
+      role: 'name',
+      reveals: false,
+      char: ce.char,
+      slot: ce.slot,
+      pitch: ce.pitch,                 // canonical cipher pitch
+      soundingMidi: ce.pitch,          // sound at the canonical pitch, no voicing
+      freq: midiToFrequency(ce.pitch),
+      durationMs: ce.duration,
+      velocity: 0.9,
+      detuneCents: 0,
+      startMs: t
+    });
+    t += ce.duration;
+  }
+  return { events, totalMs: t };
 }
 
 /**

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>Signature Tune</title>
   <meta name="description" content="Type a name and hear its melody. Add a message and turn it into a card.">
   <link rel="preload" href="fonts/cormorant-garamond-600.woff2" as="font" type="font/woff2" crossorigin>
@@ -116,6 +116,7 @@
             <p id="cipher-demo-recovered" class="cipher-recovered" aria-live="polite"></p>
             <div class="playback-controls" role="group" aria-label="Play the demo notes">
               <button type="button" id="cipher-demo-play" class="btn btn-secondary">Play these notes</button>
+              <button type="button" id="cipher-demo-stop" class="btn btn-secondary" hidden>Stop</button>
             </div>
             <p id="cipher-demo-note" class="audio-note" role="status" hidden></p>
           </div>
@@ -148,6 +149,7 @@
         </div>
 
         <p id="play-audio-note" class="audio-note" role="status" hidden></p>
+        <p id="play-preparing" class="audio-note" role="status" aria-live="polite" hidden>Preparing your song</p>
 
         <div class="reveal-area">
           <p id="reveal-text" class="reveal-text" aria-live="polite"></p>
