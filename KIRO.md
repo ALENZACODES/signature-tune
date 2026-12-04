@@ -16,7 +16,7 @@ The build followed a steering-first, spec-driven loop:
    These were always in context, so every session worked to the same rules.
 
 2. **Spec.** The folder `.kiro/specs/signature-tune` holds four files:
-   `requirements.md` (EARS acceptance criteria, R1 through R18),
+   `requirements.md` (EARS acceptance criteria, R1 through R19),
    `design.md` (the cipher, the data model, the song form, and the numbered
    correctness properties P1 through P12), `tasks.md` (the checkbox task list by
    phase, each task tied to requirements), and `requirements-analysis.md`.
@@ -74,16 +74,19 @@ UTC-5, so these fall on 4 December 2026 in local time.
 | sess_0a6c64ce-5ac4-4dd3-938c-71f3fc775be3 | Five interaction and layout fixes from outside review, second part | 2026-12-04T14:52:18Z (session 20b) |
 | sess_e2306e00-118b-40c1-bf8b-764e9cac7988 | Documentation and evidence pass: sessions, demo metrics, property write-up, counts | 2026-12-04T14:59:15Z (session 21) |
 | sess_d01f3e45-be1e-4bea-85fa-c5bb1da4942f | Documentation follow-up: session ids filled in, copy-checker and property-testing wording made precise | 2026-12-04T15:03:03Z (session 21b) |
-| this session (id recorded in the development log afterwards) | Small fixes from an outside review of build 6335f86: measuring SVG reuse, reveal announcement, music-box pins, copy status, short emoji names | 2026-12-04 (session 22) |
+| sess_a10127e3-f6c7-4f61-abc2-f0e73d328e7c | Small fixes from an outside review of build 6335f86: measuring SVG reuse, reveal announcement, music-box pins, copy status, short emoji names | 2026-12-04T16:11:50Z (session 22) |
+| sess_36ae2227-47f0-43b5-8f63-2e1e7108272f | Second review pass on build 8477ff5: seamless music-box pins, a copy-race guard, an honest name count, one tagline, and completed session records | 2026-12-04T16:46:47Z (session 23) |
 
 These later sessions (visual polish, two sound passes, the palace look, the
 documentation, the cipher decoder, and the documents-and-evidence session)
 continued the same loop; their work is also logged in
 `evidence/development-log.md`. Session 9's identifier was read from
 `kiro-cli chat --list-sessions` after it finished. The CLI session identifiers
-for sessions 14 through 21, including the two parts of session 20, were read from
+for sessions 14 through 22, including the two parts of session 20, were read from
 `kiro-cli chat --list-sessions` after each run and filled into the table above;
-their times are the update times the CLI reported. What each stage produced:
+their times are the update times the CLI reported. Session 23's identifier was
+added to the table after that session finished, the same way. What each stage
+produced:
 
 ### Foundation and steering
 
@@ -308,7 +311,7 @@ log line.
 
 From a fresh run of `npm test`:
 
-- 224 tests, 224 passing, 0 failing.
+- 236 tests, 236 passing, 0 failing.
 - The suite covers the correctness properties P1 through P12. The serialization,
   capacity, decoding, playback, full-song, and note-decoding properties (P4, P5,
   P6, P7, P8, P10, P11, P12) each run 200 seeded cases plus fixed regression

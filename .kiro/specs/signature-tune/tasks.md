@@ -1063,3 +1063,58 @@ after its check passes. The cipher mapping, codec, routing, and CI are not chang
   `evidence/traceability.md`, and append a dated Session 22 entry to
   `evidence/development-log.md`.
   - _Requirements: R9.6_
+
+## Phase 21: a second review pass (two outside reviews of build 8477ff5)
+
+Two outside reviews of the live build 8477ff5 found five more small defects, plus session
+records to complete. (1) The pin columns in `src/ornament.js` alternate a 3-unit vertical
+stagger, so the pattern repeats every two columns (30 px), but the pin-sweep keyframe moves only
+one column (15 px), so every pin hops about 3.2 px at each loop restart. (2) The copy handler in
+`src/app.js` awaits `navigator.clipboard.writeText`; a stale result can set a stale status or
+fallback and an older 4 s timer can clear a newer status. (3) A name of four family emoji shows
+"28 of 24" because the counter counts code points while the input's maxlength is in UTF-16
+units and the count is not capped at the limit. (4) The tagline "Every name has a tune." appears
+twice at the top of the maker. (5) The Session 22 id was never recorded, the judges session
+narrative stops before the review sessions, and the public range and seed labels are stale. Each
+task is ticked only after its check passes. The cipher mapping, codec, routing, and CI are not
+changed.
+
+- [x] 21.1 Spec first: add acceptance criteria R19.1 through R19.6 to `requirements.md` and this
+  Phase 21 to `tasks.md`.
+  - _Requirements: R19.1, R19.2, R19.3, R19.4, R19.5, R19.6_
+- [x] 21.2 Pin hop at loop restart (failing test first): from the built SVG and the keyframe
+  distance, assert the sweep distance equals the full two-column pattern period, that there are
+  13 columns, and that for every pin at the end offset there is a pin at the same position at
+  offset zero. Fix `src/ornament.js` to draw 13 columns and set the `pin-sweep` keyframe to the
+  two-column period (30 px) so the drum stays full and the loop boundary matches frame for frame.
+  - _Requirements: R19.1_
+- [x] 21.3 Clipboard race (failing test with fake-dom first): assert an edit during a pending
+  copy leaves no stale status or fallback, and a second copy within 4 s is not cleared by the
+  first copy's timer. Add a copy-request state helper to `src/make-helpers.js` and wire
+  `src/app.js` to a copy-request counter that every new copy and every edit bumps, clearing any
+  pending status timer, so only the current request updates the status and fallback.
+  - _Requirements: R19.2_
+- [x] 21.4 Emoji count (failing test first): assert the four-family-emoji name and an exactly-24
+  name show a count that counts code points, never exceeds the limit, and shows the field error
+  when over the limit. Fix the count helper and make the input maxlength consistent with the
+  code-point limit `validateCard` enforces.
+  - _Requirements: R19.3_
+- [x] 21.5 One tagline (failing test first): assert `index.html` has exactly one visible instance
+  of "Every name has a tune." outside the card SVG. Remove the duplicate at the top of the maker,
+  keeping a single visible instance and the card artwork's own tagline.
+  - _Requirements: R19.4_
+- [x] 21.6 Session records: put the real Session 22 id sess_a10127e3-f6c7-4f61-abc2-f0e73d328e7c
+  (updated 2026-12-04T16:11:50Z) in the `KIRO.md` table row and the Session 22 development-log
+  entry, extend the `judges.html` session narrative through sessions 14 to 22, and add a Session
+  23 row to `KIRO.md`.
+  - _Requirements: R19.5_
+- [x] 21.7 Judges-page seeds and ranges: label the quoted seeds as seeds from the saved local run
+  in `evidence/test-results.txt`, say CI uses a fresh seed per run and link the workflow runs
+  page, and update every quoted range to R1 through R19 across the docs.
+  - _Requirements: R19.6_
+- [x] 21.8 Run `npm test` (PROP_SEED 91 and 4242 for `npm run test:fast`) and
+  `node scripts/check-public-copy.mjs`; all must pass. Update every current "224" test-count
+  claim to the real new count, regenerate `evidence/test-results.txt` from a real run, update
+  `evidence/traceability.md`, and append a dated Session 23 entry to
+  `evidence/development-log.md`.
+  - _Requirements: R9.6_

@@ -176,3 +176,112 @@ export function announceReveal(announceEl, card) {
   if (!announceEl) return;
   announceEl.textContent = fullRevealText(card);
 }
+
+/**
+ * Count a field in Unicode code points, the same unit the limits and
+ * validateCard use, and build the "N of MAX" count label. The count never
+ * exceeds the limit: when the field is over the limit, the number shown is the
+ * limit itself, and the caller shows the field error for the real overflow, so
+ * the counter never displays an impossible value like "28 of 24" (R19.3).
+ *
+ * @param {string} value the field text
+ * @param {number} max the code-point limit for the field
+ * @returns {{count:number, over:boolean, text:string}}
+ */
+export function countLabel(value, max) {
+  const len = codePointLength(value || '');
+  const over = len > max;
+  const shown = over ? max : len;
+  return { count: len, over, text: `${shown} of ${max}` };
+}
+
+/**
+ * A copy-request controller that makes the clipboard copy safe against a race.
+ *
+ * Copying the card link awaits navigator.clipboard.writeText. If the sender
+ * edits the greeting or starts another copy before the first promise resolves,
+ * the stale result must not set a stale status or show a stale fallback link,
+ * and an older success timer (about 4 s) must not clear a newer status. This
+ * controller keeps a request counter; every begin() and every invalidate()
+ * bumps it and clears any pending status timer. A settle() only touches the
+ * status and fallback while its token is still the current request (R19.2).
+ *
+ * The controller is pure of any clipboard access: the caller performs the
+ * write and reports success to settle(). It only owns the counter, the timer,
+ * and the status and fallback elements, so it is testable with a fake DOM and a
+ * fake timer.
+ *
+ * @param {object} deps
+ * @param {{textContent:string}|null} deps.statusEl the #copy-status element
+ * @param {{hidden:boolean}|null} deps.fallbackEl the #copy-fallback element
+ * @param {{value:string, focus?:Function, select?:Function}|null} deps.fieldEl the link field
+ * @param {(cb:Function, ms:number)=>any} deps.setTimer schedule a timer
+ * @param {(id:any)=>void} deps.clearTimer cancel a timer
+ * @param {number} [deps.clearAfterMs] how long a success message stays (default 4000)
+ */
+export function createCopyController(deps) {
+  const { statusEl, fallbackEl, fieldEl, setTimer, clearTimer } = deps;
+  const clearAfterMs = deps.clearAfterMs != null ? deps.clearAfterMs : 4000;
+  let counter = 0;
+  let timerId = null;
+
+  function cancelTimer() {
+    if (timerId != null) {
+      clearTimer(timerId);
+      timerId = null;
+    }
+  }
+
+  /** Start a new copy request. Returns a token to pass to settle(). */
+  function begin() {
+    counter += 1;
+    cancelTimer();
+    return counter;
+  }
+
+  /**
+   * An edit (or any reason to drop a pending copy): bump the counter so any
+   * in-flight copy's settle() is ignored, cancel any pending clear timer, and
+   * hide the fallback and clear the status so nothing stale remains.
+   */
+  function invalidate() {
+    counter += 1;
+    cancelTimer();
+    if (fallbackEl) fallbackEl.hidden = true;
+    if (statusEl) statusEl.textContent = '';
+  }
+
+  /**
+   * Apply a resolved copy result, but only if its token is still current. On
+   * success, show the "Link copied." status, hide the fallback, and schedule a
+   * clear after clearAfterMs. On failure, show "Copy this link:" and the
+   * fallback field with the link. Keep "Copy this link:" visible exactly when
+   * the fallback field is visible.
+   *
+   * @param {number} token the token begin() returned for this request
+   * @param {{copied:boolean, link:string}} outcome
+   */
+  function settle(token, outcome) {
+    if (token !== counter) return; // a newer copy or an edit has superseded this
+    const result = copyResult(!!outcome.copied);
+    if (statusEl) statusEl.textContent = result.status;
+    if (result.showFallback) {
+      if (fallbackEl && fieldEl) {
+        fieldEl.value = outcome.link || '';
+        fallbackEl.hidden = false;
+        if (typeof fieldEl.focus === 'function') fieldEl.focus();
+        if (typeof fieldEl.select === 'function') fieldEl.select();
+      }
+    } else {
+      if (fallbackEl) fallbackEl.hidden = true;
+      cancelTimer();
+      timerId = setTimer(() => {
+        // Only clear if this request is still the current one.
+        if (token === counter && statusEl) statusEl.textContent = '';
+        timerId = null;
+      }, clearAfterMs);
+    }
+  }
+
+  return { begin, invalidate, settle };
+}

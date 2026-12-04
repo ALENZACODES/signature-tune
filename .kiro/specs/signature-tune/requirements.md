@@ -14,7 +14,7 @@ message database.
 This document states acceptance criteria in EARS form (Easy Approach to Requirements
 Syntax). Criteria use WHEN for event-driven behaviour, WHILE for state-driven behaviour,
 IF for conditional behaviour, and THE SYSTEM SHALL for the required response. Each
-requirement is numbered R1 through R17, and each acceptance criterion is numbered within
+requirement is numbered R1 through R19, and each acceptance criterion is numbered within
 its requirement (for example 1.1).
 
 The deployment base used for card links is `https://alenza.dev/signature-tune/`, and the
@@ -783,3 +783,45 @@ and SHALL then continue the measured shrink loop as before.
 18.6. THE SYSTEM SHALL record the real Kiro session identifiers in the session tables in
 `KIRO.md` and `judges.html`, replacing any placeholder that says an identifier was recorded
 afterwards when the real identifier is known.
+
+### R19. A second review pass: seamless pins, a safe copy race, an honest count, one tagline, and honest records
+
+**User story:** As a judge, a sender, and the author, I want the music-box drum to stay full
+through the whole loop, the copy control to ignore a result the sender has moved past, the name
+count to agree with the real limit, a single tagline at the top of the maker, and the Kiro
+session records to be honest and complete, so the live build is tidy, correct, and truthful.
+
+Acceptance criteria:
+
+19.1. THE SYSTEM SHALL draw the hero music-box drum so the pin pattern repeats over the full
+sweep period. The pin stagger repeats every two columns, so the pin-sweep keyframe SHALL move
+the full two-column period and the drum SHALL carry enough columns that it stays full for the
+whole sweep. At the end of one sweep step every pin SHALL sit exactly where a pin sat at the
+start, so the loop boundary matches frame for frame.
+
+19.2. WHEN a copy of the card link is requested and the sender edits the greeting or requests
+another copy before the first result resolves, THE SYSTEM SHALL ignore the stale result: a
+resolved or rejected copy SHALL update the copy status and the fallback field only while it is
+still the current copy request. Every new copy and every edit SHALL invalidate any earlier copy
+request and clear any pending copy-status timer, so an older success timer cannot clear a newer
+status and a stale result cannot show a stale status or fallback link. The "Copy this link:"
+status SHALL be visible exactly when the fallback field is visible.
+
+19.3. THE SYSTEM SHALL count the name, message, and sender in the same unit that the limit and
+`validateCard` count, namely Unicode code points. THE SYSTEM SHALL never display a count greater
+than the field limit; WHEN a field exceeds its limit, THE SYSTEM SHALL show the field error
+rather than an impossible count. The input's maximum length SHALL be consistent with the
+code-point limit that `validateCard` enforces.
+
+19.4. THE SYSTEM SHALL show the product tagline "Every name has a tune." exactly once as visible
+text at the top of the maker, outside any card artwork. The card artwork keeps its own tagline.
+
+19.5. THE SYSTEM SHALL record every Kiro session with its real identifier once the identifier is
+known, in the `KIRO.md` session table and the `evidence/development-log.md` entry, and SHALL
+keep the `judges.html` session narrative covering the review sessions consistent with `KIRO.md`.
+
+19.6. THE SYSTEM SHALL label the property seeds quoted on the judges page as the seeds from the
+saved local test run in `evidence/test-results.txt`, and SHALL state that continuous integration
+uses a fresh seed per run (from the run number) and link the workflow runs page rather than
+quote a stale CI seed. The quoted seeds SHALL match the regenerated `evidence/test-results.txt`
+exactly.

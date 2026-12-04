@@ -808,8 +808,11 @@ textarea[aria-invalid="true"]:focus {
   animation: pin-sweep 6s linear infinite;
 }
 @keyframes pin-sweep {
+  /* The pins alternate a vertical stagger every two columns, so the pattern
+     period is two column spacings (2 x 15px = 30px). Sweeping a whole period
+     keeps the drum full and makes the end frame identical to the first (R19.1). */
   from { transform: translateX(0); }
-  to   { transform: translateX(-15px); }
+  to   { transform: translateX(-30px); }
 }
 .comb-tooth {
   transform-box: fill-box;

@@ -22,14 +22,13 @@ import {
   buildLink,
   unpackFragment,
   fitsUrlBudget,
-  codePointLength,
   isCardFragment,
   routeFor,
   NAME_MAX,
   MESSAGE_MAX,
   SENDER_MAX
 } from './codec.js';
-import { previewState, errorPlacement, copyResult, hideCopyFallback, announceReveal } from './make-helpers.js';
+import { previewState, errorPlacement, announceReveal, countLabel, createCopyController } from './make-helpers.js';
 import { moveFocusOnSwap, moveFocusFromAny } from './control-focus.js';
 import { syncPrintCard } from './print-sync.js';
 import { buildTuneStrip } from './tune-strip.js';
@@ -87,6 +86,12 @@ function disposeActivePlayer() {
 // (Ctrl+P) renders the current card rather than a stale or blank one.
 let currentPrintCard = null;
 
+// The copy-request controller, created in wireMake(). It guards the clipboard
+// copy against a race: every copy and every edit bumps a request counter and
+// clears any pending status timer, so a stale result cannot set a stale status
+// or fallback and an older success timer cannot clear a newer status (R19.2).
+let copyController = null;
+
 function updatePrintCard(card) {
   currentPrintCard = card || null;
   syncPrintCard({ document: doc, body: doc.body, card: currentPrintCard, buildCard });
@@ -139,7 +144,10 @@ function readMakeFields() {
 }
 
 function setCount(el, value, max) {
-  el.textContent = `${codePointLength(value)} of ${max}`;
+  // Count in code points (the unit the limit and validateCard use) and never
+  // show a number above the limit; when a field is over, the maker shows the
+  // field error rather than an impossible count like "28 of 24" (R19.3).
+  el.textContent = countLabel(value, max).text;
 }
 
 function updateMakePreview() {
@@ -216,9 +224,10 @@ function updateMakePreview() {
   printBtn.disabled = !printable;
   copyBtn.disabled = !printable;
 
-  // Hide the copy fallback whenever the preview changes, clearing the stale
-  // copy-status so "Copy this link:" does not linger after an edit (R18.4).
-  hideCopyFallback($('copy-fallback'), $('copy-status'));
+  // An edit invalidates any in-flight copy and clears the stale copy status and
+  // fallback, so a result the sender has moved past cannot show a stale status
+  // or "Copy this link:" line after an edit (R18.4, R19.2).
+  if (copyController) copyController.invalidate();
 
   // Keep the hidden print card in sync so a browser-menu print (Ctrl+P) prints
   // the current card. When nothing is printable, clear it so the page prints.
@@ -314,6 +323,18 @@ async function makeHearFullGreeting() {
 function wireMake() {
   makeState.wired = true;
 
+  // The copy-request controller owns the copy status, the fallback field, and
+  // the 4 s clear timer, with a request counter that guards against a stale
+  // result (R19.2).
+  copyController = createCopyController({
+    statusEl: $('copy-status'),
+    fallbackEl: $('copy-fallback'),
+    fieldEl: $('copy-link-field'),
+    setTimer: (cb, ms) => window.setTimeout(cb, ms),
+    clearTimer: (id) => window.clearTimeout(id),
+    clearAfterMs: 4000
+  });
+
   for (const id of ['name-input', 'message-input', 'sender-input']) {
     $(id).addEventListener('input', updateMakePreview);
   }
@@ -343,11 +364,13 @@ function wireMake() {
 
   $('make-copy').addEventListener('click', async () => {
     const { printable, card } = updateMakePreview();
-    const status = $('copy-status');
-    const fallback = $('copy-fallback');
-    const field = $('copy-link-field');
     if (!printable || !card) return;
     const link = buildLink(card);
+    // Start a copy request; its token guards against a later edit or copy
+    // superseding this result (R19.2). updateMakePreview above already called
+    // invalidate() for this click's preview refresh; begin() takes the next
+    // token for this copy so its own settle() is the current one.
+    const token = copyController.begin();
     let copied = false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -357,18 +380,7 @@ function wireMake() {
     } catch {
       copied = false;
     }
-    const result = copyResult(copied);
-    status.textContent = result.status;
-    if (result.showFallback && fallback && field) {
-      // Show the real link on screen in a selectable, read-only input.
-      field.value = link;
-      fallback.hidden = false;
-      field.focus();
-      field.select();
-    } else if (fallback) {
-      fallback.hidden = true;
-      window.setTimeout(() => { status.textContent = ''; }, 4000);
-    }
+    copyController.settle(token, { copied, link });
   });
 
   // Select the fallback link when the visitor focuses it.

@@ -2029,8 +2029,10 @@ by a failing test, and then fixed. The cipher mapping, codec, routing, and CI we
 
 - `KIRO.md`: replaced the Session 21b "id recorded in the development log afterwards" note with the
   real identifier sess_d01f3e45-be1e-4bea-85fa-c5bb1da4942f (updated 2026-12-04T15:03:03Z), and
-  added a Session 22 row for this session (id recorded in this development log afterwards).
-  `judges.html` carries no session-id table, so it needed no change.
+  added a Session 22 row for this session. Session 22's own identifier is
+  sess_a10127e3-f6c7-4f61-abc2-f0e73d328e7c (updated 2026-12-04T16:11:50Z), recorded in the
+  KIRO.md table and here in Session 23. `judges.html` carries no session-id table, so it needed
+  no change.
 
 ### Counts
 
@@ -2041,3 +2043,83 @@ by a failing test, and then fixed. The cipher mapping, codec, routing, and CI we
 - Updated the public test-count claim from 210 to 224 in README.md, KIRO.md, judges.html, and
   docs/devpost-draft.md. `evidence/test-results.txt` was regenerated from this real run and
   `evidence/traceability.md` gained an R18 row.
+
+## Session 23: second review pass from two outside reviews of build 8477ff5 (2026-12-04)
+
+Two outside reviews of the live build found five more small items, plus session records to
+complete. Each was confirmed in the code, written up in the spec (R19.1 through R19.6 in
+requirements.md, Phase 21 in tasks.md), covered by a failing test, and then fixed. The cipher
+mapping, codec, routing, and CI were not changed.
+
+### Pin hop at loop restart (R19.1)
+
+- The pin columns in `src/ornament.js` alternate a 3-unit vertical stagger between odd and even
+  columns, so the pin pattern repeats every two columns (a 30 px period at a 15 px spacing). The
+  `pin-sweep` keyframe in `styles/main.css` moved only one column (15 px), so at each 6 s loop
+  restart every pin hopped about 3.2 px as a non-staggered column landed where a staggered one
+  had been. The keyframe now sweeps the full two-column period (30 px) and the drum carries 13
+  columns (spanning 55 to 235 px, covering the drum at 70 to 190 px with a whole period each side
+  through the sweep), so the drum stays full for the entire sweep and the frame at the end of the
+  loop matches the first frame exactly. `tests/music-box-pins.test.js` now computes pin positions
+  from the built SVG and the keyframe distance and asserts the sweep equals the two-column period,
+  that there are 13 columns, and that for every pin at the end offset there is a pin at the same
+  position at offset zero.
+
+### Clipboard race (R19.2)
+
+- The copy handler in `src/app.js` awaited `navigator.clipboard.writeText`; if the sender edited
+  the greeting before it resolved, the old result could still set a stale status or fallback link,
+  and an older success timer (about 4 s) could clear a newer status. Added
+  `createCopyController` to `src/make-helpers.js`: a copy-request counter that every new copy and
+  every edit bumps, clearing any pending status timer, so a resolved or rejected copy only updates
+  the status and fallback while its token is still current. `src/app.js` now begins a copy request
+  per click, invalidates on every preview refresh (which an edit triggers), and settles the
+  result through the controller. "Copy this link:" is shown exactly when the fallback field is
+  visible. `tests/copy-race.test.js` covers an edit during a pending copy, a second copy within
+  4 s not cleared by the first copy's timer, and the status-fallback pairing, with a fake DOM and
+  a controllable fake timer.
+
+### Emoji count (R19.3)
+
+- A name of four family emoji (28 code points) showed "28 of 24" in `#name-count`, because the
+  counter counted code points while the count was not capped at the limit and the input's
+  `maxlength` was in UTF-16 units (48) rather than the code-point limit (24). Added `countLabel`
+  to `src/make-helpers.js`, which counts code points (as `validateCard` does), never shows a
+  number above the limit, and flags the over-limit case so the maker shows the existing field
+  error instead of an impossible count. `src/app.js` uses it for all three counts, and the name,
+  message, and sender input `maxlength` values in `index.html` were set to their code-point limits
+  (24, 80, 24). `tests/name-count.test.js` covers the four-family-emoji case, an exactly-24 name,
+  and the maxlength consistency.
+
+### One tagline (R19.4)
+
+- The tagline "Every name has a tune." appeared twice at the top of the maker: once as the header
+  tagline and once as the maker hero heading. Removed the header tagline line in `index.html`,
+  keeping the single visible H1 heading at the top of the maker; the card artwork keeps its own
+  tagline. `tests/tagline-once.test.js` asserts index.html has exactly one visible instance
+  outside the card SVG.
+
+### Session records and judges-page seeds (R19.5, R19.6)
+
+- Recorded Session 22's real identifier sess_a10127e3-f6c7-4f61-abc2-f0e73d328e7c (updated
+  2026-12-04T16:11:50Z) in the KIRO.md table row and in the Session 22 entry above, added a
+  Session 23 row to KIRO.md, and extended the `judges.html` session narrative to cover sessions 14
+  through 22 in line with KIRO.md.
+- Labelled the judges-page property seeds as the fixed per-property seeds from the saved local run
+  in `evidence/test-results.txt` (regenerated this session), and stated that CI uses a fresh seed
+  per run (PROP_SEED from the run number), linking the workflow runs page instead of quoting a
+  stale CI seed. The quoted seeds match the regenerated test-results.txt.
+
+### Counts
+
+- `npm test`: 236 tests, 236 passed, 0 failed (was 224; this session added 12 tests across three
+  new test files and expanded the music-box pin suite).
+- `npm test` with PROP_SEED=91 and PROP_SEED=4242: 236 tests, 236 passed, 0 failed each.
+- `npm run test:fast` with PROP_SEED=91 and PROP_SEED=4242: 100 tests, 100 passed, 0 failed each.
+- `node scripts/check-public-copy.mjs`: scanned 27 public files, no violations.
+- Updated the public test-count claim from 224 to 236 in README.md, KIRO.md, judges.html, and
+  docs/devpost-draft.md, and updated every quoted requirement range to R1 through R19.
+  `evidence/test-results.txt` was regenerated from this real run and `evidence/traceability.md`
+  gained an R19 row.
+
+Session 23 identifier, recorded after the session finished from `kiro-cli chat --list-sessions`: sess_36ae2227-47f0-43b5-8f63-2e1e7108272f (updated 2026-12-04T16:46:47Z). This line and the matching KIRO.md table cell were filled in by hand after the session, not by Kiro.

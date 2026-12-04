@@ -161,7 +161,7 @@ capacity) concrete and testable, and kept later changes honest.
 
 ## Measurable correctness
 
-A fresh run of `npm test` reports 224 tests passing, 0 failing. The suite covers
+A fresh run of `npm test` reports 236 tests passing, 0 failing. The suite covers
 the correctness properties P1 through P12; the serialization, capacity,
 decoding, playback, full-song, and note-decoding properties each run 200 seeded
 cases plus fixed regression cases, and each prints its seed so a run reproduces

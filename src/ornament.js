@@ -326,15 +326,18 @@ export function buildMusicBox(options = {}) {
   // so the clip itself never moves. The inner group carries the pin-sweep
   // animation (class music-box-pins) and sweeps sideways to suggest the drum
   // turning; because the clip sits on the static wrapper and not on the moving
-  // group, the pins stay inside the fixed drum outline. Eleven columns at a
-  // 15 px spacing span from before the drum's left edge to past its right edge,
-  // and the sweep distance (one column spacing, see styles/main.css) equals the
-  // column period, so the pattern after one sweep step is identical to the start
-  // and the loop is seamless with the drum full the whole time (R18.3).
+  // group, the pins stay inside the fixed drum outline. The pins alternate a
+  // 3-unit vertical stagger between odd and even columns, so the pin pattern
+  // repeats every two columns (a period of 30 px at a 15 px spacing). The sweep
+  // distance (see styles/main.css) is that full two-column period, and 13
+  // columns at 15 px span from before the drum's left edge to past its right
+  // edge so the drum stays full through the whole sweep. Because the sweep is a
+  // whole pattern period, the frame at the end of the loop matches the first
+  // frame exactly: every pin lands where a pin sat at the start (R19.1).
   const pinClip = el(doc, 'g', { class: 'music-box-pin-clip', 'clip-path': `url(#${clipId})` });
   const pins = el(doc, 'g', { class: 'music-box-pins' });
-  const PIN_SPACING = 15; // px; equals the pin-sweep translate distance in CSS
-  const PIN_COLUMNS = 11; // span 55..205, covering the drum (70..190) plus a period each side
+  const PIN_SPACING = 15; // px; two of these (30 px) equal the pin-sweep translate distance in CSS
+  const PIN_COLUMNS = 13; // span 55..235, covering the drum (70..190) plus a full period each side through the sweep
   const PIN_START_X = 55;
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < PIN_COLUMNS; col++) {
