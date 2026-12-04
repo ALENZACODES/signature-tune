@@ -29,7 +29,7 @@ import {
   MESSAGE_MAX,
   SENDER_MAX
 } from './codec.js';
-import { previewState, errorPlacement, copyResult } from './make-helpers.js';
+import { previewState, errorPlacement, copyResult, hideCopyFallback, announceReveal } from './make-helpers.js';
 import { moveFocusOnSwap, moveFocusFromAny } from './control-focus.js';
 import { syncPrintCard } from './print-sync.js';
 import { buildTuneStrip } from './tune-strip.js';
@@ -216,9 +216,9 @@ function updateMakePreview() {
   printBtn.disabled = !printable;
   copyBtn.disabled = !printable;
 
-  // Hide the copy fallback whenever the preview changes.
-  const fallback = $('copy-fallback');
-  if (fallback) fallback.hidden = true;
+  // Hide the copy fallback whenever the preview changes, clearing the stale
+  // copy-status so "Copy this link:" does not linger after an edit (R18.4).
+  hideCopyFallback($('copy-fallback'), $('copy-status'));
 
   // Keep the hidden print card in sync so a browser-menu print (Ctrl+P) prints
   // the current card. When nothing is printable, clear it so the page prints.
@@ -439,6 +439,8 @@ function showPlay(card) {
 
   const reveal = $('reveal-text');
   reveal.textContent = '';
+  const announce = $('reveal-announce');
+  if (announce) announce.textContent = '';
 
   // Reset the play controls to the initial state for this card.
   $('play-start').hidden = false;
@@ -544,6 +546,10 @@ function startPlayback(card, withAudio) {
   // new session, so a mode change (sound/silent) cannot leave stale timers.
   disposeActivePlayer();
   $('reveal-text').textContent = '';
+  // Announce the whole message once for screen readers, so the visual
+  // letter-by-letter reveal (which carries no aria-live) is not read out one
+  // letter at a time (R18.2).
+  announceReveal($('reveal-announce'), card);
   playNoteTick = 0;
   singAlong.reset();
   playPlayer = buildPlayPlayer(withAudio);
@@ -587,6 +593,8 @@ function wirePlay() {
     disposeActivePlayer();
     const target = currentCard.message.length > 0 ? currentCard.message : currentCard.name;
     $('reveal-text').textContent = target;
+    // Announce the full message once as well, so "Read message" is spoken once.
+    announceReveal($('reveal-announce'), currentCard);
   });
   const singBox = $('play-sing');
   if (singBox) {

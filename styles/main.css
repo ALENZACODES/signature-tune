@@ -115,6 +115,22 @@ body::before {
   top: 0.5rem;
 }
 
+/* Visually hidden, but kept available to assistive technology. Used for the
+   reveal live region that announces the full message once per playback, so the
+   visual letter-by-letter reveal element carries no aria-live. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Keyboard focus ring: a navy outline with a gilt offset ring, kept visually
    distinct from the Burgundy error border so focus and "this field has an
    error" never look the same. Navy on ivory/white clears 3:1; the gilt ring
@@ -793,7 +809,7 @@ textarea[aria-invalid="true"]:focus {
 }
 @keyframes pin-sweep {
   from { transform: translateX(0); }
-  to   { transform: translateX(-24px); }
+  to   { transform: translateX(-15px); }
 }
 .comb-tooth {
   transform-box: fill-box;

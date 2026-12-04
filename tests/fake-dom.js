@@ -18,6 +18,8 @@ class FakeNode {
     this.hidden = false;
     this.listeners = {};
     this.ownerDocument = null;
+    // A plain style bag, enough for helpers that set a few style properties.
+    this.style = {};
   }
 
   setAttribute(name, value) {
@@ -36,6 +38,12 @@ class FakeNode {
 
   appendChild(child) {
     this.children.push(child);
+    return child;
+  }
+
+  removeChild(child) {
+    const i = this.children.indexOf(child);
+    if (i >= 0) this.children.splice(i, 1);
     return child;
   }
 
@@ -78,6 +86,10 @@ export class FakeDocument {
   constructor() {
     this.byId = new Map();
     this.activeElement = null;
+    // A body element so DOM-backed helpers (for example the card width
+    // measurer) can append and remove hidden nodes as a real document would.
+    this.body = new FakeNode('element', 'body');
+    this.body.ownerDocument = this;
   }
 
   createElementNS(_ns, name) {

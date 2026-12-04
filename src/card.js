@@ -81,6 +81,16 @@ export const FLOURISH_REGIONS = computeFlourishRegions();
 // Left text column start, kept clear of the left-corner flourishes.
 const LEFT_X = 18;
 
+// Baselines (mm) of the "An invitation for" label and the recipient name, and
+// the emoji glyph box height above the baseline (about 1.2 em for colour emoji
+// fonts). An emoji name must keep its glyph box at least LABEL_CLEARANCE below
+// the label baseline, and starts no larger than EMOJI_NAME_MAX_START (R18.5).
+const LABEL_BASELINE_Y = 42;
+const NAME_BASELINE_Y = 56;
+const EMOJI_BOX_EM = 1.2;
+const LABEL_CLEARANCE = 2;
+const EMOJI_NAME_MAX_START = 13;
+
 // Conservative per-character horizontal advance as a fraction of the font size,
 // used ONLY for the pure fallback estimate when no measurer is available (Node,
 // or an SVG without layout). In the browser the real drawn width is measured
@@ -282,6 +292,21 @@ function textBox(content, { x, y, fontSize, anchor = 'start', advance = SANS_ADV
   return { x1: left, y1: y - ascent, x2: left + width, y2: y + descent };
 }
 
+/**
+ * Does the name contain an emoji or wide pictograph glyph? Such glyphs are drawn
+ * by a colour emoji font whose glyph box reaches about 1.2 em above the baseline,
+ * taller than a serif capital, so an emoji name needs a smaller start font to
+ * keep clear of the label above it (R18.5).
+ * @param {string} str
+ * @returns {boolean}
+ */
+function hasEmoji(str) {
+  for (const ch of str) {
+    if (isWideSymbolChar(ch)) return true;
+  }
+  return false;
+}
+
 function el(doc, name, attrs) {
   const node = doc.createElementNS(SVG_NS, name);
   for (const [k, v] of Object.entries(attrs)) {
@@ -304,16 +329,19 @@ const SENDER_FONT_WEIGHT = 400;
 /**
  * Build a DOM-backed width measurer when a real browser layout is available.
  * It appends a temporary <text> to a hidden, absolutely positioned <svg> in
- * document.body, reads getComputedTextLength(), and removes it. Returns null
- * when no usable layout exists (the fake test document, Node, or an SVG without
+ * document.body, reads getComputedTextLength(), and removes it. A single hidden
+ * measuring SVG is created and reused across calls, and the caller removes it
+ * through cleanup() when the build finishes, so the document body never holds
+ * more than one measuring SVG however many cards are built. Returns null when
+ * no usable layout exists (the fake test document, Node, or an SVG without
  * layout), so the caller can fall back to an injected measurer or the estimate.
  * @param {Document} doc
- * @returns {((text:string, fontSize:number, fontWeight:number, italic:boolean)=>number)|null}
+ * @returns {{measure:(text:string, fontSize:number, fontWeight:number, italic:boolean)=>number, cleanup:()=>void}|null}
  */
 function domMeasurer(doc) {
   const body = doc.body;
   if (!body || typeof body.appendChild !== 'function') return null;
-  // Create one hidden measuring SVG and reuse it across calls.
+  // One hidden measuring SVG, reused across calls within one build.
   let host = null;
   const SERIF = '"Cormorant Garamond", Georgia, "Times New Roman", serif';
   const measure = (content, fontSize, fontWeight = 400, italic = false) => {
@@ -351,7 +379,15 @@ function domMeasurer(doc) {
       return null;
     }
   };
-  return measure;
+  const cleanup = () => {
+    if (host && host.parentNode && typeof host.parentNode.removeChild === 'function') {
+      host.parentNode.removeChild(host);
+    } else if (host && typeof body.removeChild === 'function') {
+      try { body.removeChild(host); } catch { /* already gone */ }
+    }
+    host = null;
+  };
+  return { measure, cleanup };
 }
 
 /**
@@ -425,15 +461,21 @@ export function buildCard(card, options = {}) {
   // (the pure estimate is used). The injected measurer takes (text, fontSize,
   // fontWeight); wrap it to the (text, fontSize, fontWeight, italic) shape.
   let measure = null;
+  let cleanupMeasurer = null;
   if (typeof options.measureText === 'function') {
     measure = (content, fontSize, fontWeight) => options.measureText(content, fontSize, fontWeight);
   } else {
-    measure = domMeasurer(doc);
+    const dom = domMeasurer(doc);
+    if (dom) {
+      measure = dom.measure;
+      cleanupMeasurer = dom.cleanup;
+    }
   }
 
   const link = buildLink(card);
   const scan = scanCodeSvg(link, { document: doc, moduleSize: 1, darkColor: NAVY, lightColor: WHITE });
   if (!scan.ok) {
+    if (cleanupMeasurer) cleanupMeasurer();
     return { ok: false };
   }
 
@@ -493,10 +535,10 @@ export function buildCard(card, options = {}) {
   }));
 
   // "An invitation for" label.
-  anchors.push({ label: 'invitation-label', x: LEFT_X, y: 42 });
-  addText('invitation-label', 'An invitation for', { x: LEFT_X, y: 42, fontSize: 3.2 });
+  anchors.push({ label: 'invitation-label', x: LEFT_X, y: LABEL_BASELINE_Y });
+  addText('invitation-label', 'An invitation for', { x: LEFT_X, y: LABEL_BASELINE_Y, fontSize: 3.2 });
   svg.appendChild(text(doc, 'An invitation for', {
-    x: LEFT_X, y: 42,
+    x: LEFT_X, y: LABEL_BASELINE_Y,
     'font-family': 'Helvetica, Arial, sans-serif',
     'font-size': 3.2, fill: MUTED_NAVY, 'letter-spacing': 0.3
   }));
@@ -510,7 +552,18 @@ export function buildCard(card, options = {}) {
   // as a last resort at the minimum font size, and only ever compresses.
   const nameLen = [...card.name].length;
   const nameColWidth = (CARD_W - 54) - LEFT_X; // 78 mm: left column up to the seam
-  const nameStartFont = nameLen <= 10 ? 15 : nameLen <= 16 ? 11 : 8;
+  let nameStartFont = nameLen <= 10 ? 15 : nameLen <= 16 ? 11 : 8;
+  // A name with emoji is drawn with a colour emoji font whose glyph box reaches
+  // about 1.2 em above the baseline, much taller than a serif cap. At 15 mm the
+  // glyph nearly touched the "An invitation for" label. Start an emoji name at a
+  // font size chosen so the emoji glyph box (1.2 em above the name baseline at
+  // NAME_BASELINE_Y) stays at least LABEL_CLEARANCE below the label baseline at
+  // LABEL_BASELINE_Y, capped at EMOJI_NAME_MAX_START; the measured shrink loop
+  // then continues from there as before (R18.5).
+  if (hasEmoji(card.name)) {
+    const clearanceFont = (NAME_BASELINE_Y - LABEL_BASELINE_Y - LABEL_CLEARANCE) / EMOJI_BOX_EM;
+    nameStartFont = Math.min(nameStartFont, EMOJI_NAME_MAX_START, clearanceFont);
+  }
   const nameFit = fitText({
     content: card.name,
     startFont: nameStartFont,
@@ -533,7 +586,7 @@ export function buildCard(card, options = {}) {
   }
   const nameFontSize = nameFit.fontSize;
   const nameAttrs = {
-    x: LEFT_X, y: 56,
+    x: LEFT_X, y: NAME_BASELINE_Y,
     'font-family': '"Cormorant Garamond", Georgia, "Times New Roman", serif',
     'font-size': nameFontSize, 'font-weight': 600, fill: NAVY
   };
@@ -541,9 +594,9 @@ export function buildCard(card, options = {}) {
     nameAttrs.textLength = nameFit.textLength;
     nameAttrs.lengthAdjust = 'spacingAndGlyphs';
   }
-  anchors.push({ label: 'name', x: LEFT_X, y: 56 });
+  anchors.push({ label: 'name', x: LEFT_X, y: NAME_BASELINE_Y });
   // Record the real drawn box (honouring any textLength constraint).
-  boxes.push({ label: 'name', kind: 'text', x1: LEFT_X, y1: 56 - nameFontSize * 0.8, x2: LEFT_X + nameFit.drawnWidth, y2: 56 + nameFontSize * 0.25 });
+  boxes.push({ label: 'name', kind: 'text', x1: LEFT_X, y1: NAME_BASELINE_Y - nameFontSize * 0.8, x2: LEFT_X + nameFit.drawnWidth, y2: NAME_BASELINE_Y + nameFontSize * 0.25 });
   svg.appendChild(text(doc, card.name, nameAttrs));
 
   // Melody strip under the name, scaled to fit the left area before the seam.
@@ -663,6 +716,10 @@ export function buildCard(card, options = {}) {
     x1: sealCx - sealReach, y1: sealCy - sealReach,
     x2: sealCx + sealReach, y2: sealCy + sealReach
   });
+
+  // Remove the hidden measuring SVG so the document body never accumulates
+  // measuring SVGs across repeated builds (R18.1).
+  if (cleanupMeasurer) cleanupMeasurer();
 
   return {
     ok: true,

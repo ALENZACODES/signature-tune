@@ -1008,3 +1008,58 @@ routing, CI, and the music box are not changed.
   `evidence/traceability.md`, and append a dated Session 20 entry to
   `evidence/development-log.md`. Do not update public test counts or the Kiro table yet.
   - _Requirements: R9.6_
+
+## Phase 20: Small fixes from an outside review of build 6335f86 (session 22)
+
+An outside review of the live build 6335f86 found six small defects. (1) The DOM text measurer
+in `src/card.js` leaves an empty hidden measuring SVG in `document.body` after every card build
+(116 after typing the demo card). (2) `#reveal-text` has `aria-live="polite"` and the reveal
+adds the message letter by letter, so a screen reader is offered about forty announcements.
+(3) `src/ornament.js` draws nine pin columns, so the right fifth of the drum empties and two
+columns pop back every 6 s of the pin-sweep loop, and a keyhole disc still shows under the
+drum. (4) With the clipboard blocked the fallback field shows the status "Copy this link:";
+when the fallback hides again the status text stays. (5) A one-to-four emoji name is drawn at
+15 mm, leaving about 0.9 mm to the label and overlapping it with the Noto emoji font. (6) The
+KIRO.md Session 21b row says its identifier was recorded afterwards. Each task is ticked only
+after its check passes. The cipher mapping, codec, routing, and CI are not changed.
+
+- [x] 20.1 Spec first: add acceptance criteria R18.1 through R18.6 to `requirements.md` and this
+  Phase 20 to `tasks.md`.
+  - _Requirements: R18.1, R18.2, R18.3, R18.4, R18.5, R18.6_
+- [x] 20.2 Stray measuring SVGs (failing test first): in `tests/fake-dom.js`-backed tests build
+  the card 50 times and assert at most one measuring SVG remains in `document.body`. Fix
+  `src/card.js` so the DOM measurer creates one hidden measuring SVG and reuses it, and removes
+  it after the build so the body holds at most one.
+  - _Requirements: R18.1_
+- [x] 20.3 Reveal announcements (failing test first): assert the visual `#reveal-text` element
+  has no `aria-live` and that a separate visually hidden live region receives the full message
+  exactly once per playback. Remove `aria-live` from `#reveal-text` in `index.html`, add a
+  visually hidden live region, and wire `src/app.js` to announce the full reveal text once per
+  playback through a pure helper in `src/make-helpers.js`. The visual reveal does not change.
+  - _Requirements: R18.2_
+- [x] 20.4 Music-box pins and keyhole (failing test first): assert 11 pin columns, that the
+  sweep distance in `styles/main.css` equals one column period, and that no keyhole element
+  remains. Fix `src/ornament.js` to draw 11 columns at 12 px spacing and remove the keyhole
+  disc; set the `pin-sweep` keyframe distance to 12 px so the loop is seamless with the drum
+  full.
+  - _Requirements: R18.3_
+- [x] 20.5 Copy status (failing test with fake-dom first): assert hiding the fallback clears
+  `#copy-status`. Add `hideCopyFallback(fallbackEl, statusEl)` to `src/make-helpers.js` and call
+  it in `src/app.js` wherever the fallback hides (on preview change and after a successful copy).
+  - _Requirements: R18.4_
+- [x] 20.6 Short emoji names (failing test first): for names of 1, 2, 3, and 4 emoji assert the
+  chosen font size is at most 13 and the emoji glyph box (1.2 em above the baseline) stays at
+  least 2 mm below the label baseline. Fix `src/card.js` to start emoji names at a font size that
+  guarantees the clearance, capped at 13 mm, then continue the measured shrink loop.
+  - _Requirements: R18.5_
+- [x] 20.7 KIRO session table: replace the Session 21b "id recorded afterwards" note with the
+  real identifier sess_d01f3e45-be1e-4bea-85fa-c5bb1da4942f (updated 2026-12-04T15:03:03Z) in
+  `KIRO.md` and in `judges.html` if it has the same row, and add a Session 22 row for this
+  session.
+  - _Requirements: R18.6_
+- [x] 20.8 Run `npm test` (and PROP_SEED 91 and 4242 for `npm run test:fast`) and
+  `node scripts/check-public-copy.mjs`; all must pass. Update every current "210" test-count
+  claim to the real new count, regenerate `evidence/test-results.txt` from a real run, update
+  `evidence/traceability.md`, and append a dated Session 22 entry to
+  `evidence/development-log.md`.
+  - _Requirements: R9.6_

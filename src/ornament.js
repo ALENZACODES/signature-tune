@@ -283,9 +283,10 @@ export function buildMusicBox(options = {}) {
   lid.appendChild(el(doc, 'path', { d: 'M70 54 L292 54 L278 80 L58 80 Z', fill: '#C9D8E4', 'fill-opacity': 0.5, stroke: GOLD, 'stroke-width': 0.6 }));
   svg.appendChild(lid);
 
-  // Gold trim band and keyhole on the body.
+  // Gold trim band on the body. The keyhole disc that used to sit under the
+  // drum is removed: it showed slightly under the drum and broke the clean
+  // casket face, so nothing is drawn there now (R18.3).
   svg.appendChild(el(doc, 'rect', { x: 36, y: 96, width: 248, height: 6, fill: giltFill }));
-  svg.appendChild(el(doc, 'circle', { cx: 160, cy: 150, r: 6, fill: GOLD }));
   // A ruby jewel on the front.
   svg.appendChild(el(doc, 'circle', { cx: 210, cy: 150, r: 7, fill: BURGUNDY, stroke: giltFill, 'stroke-width': 2 }));
   svg.appendChild(el(doc, 'circle', { cx: 112, cy: 150, r: 5, fill: '#E8C8C8', stroke: giltFill, 'stroke-width': 1.5 }));
@@ -325,13 +326,19 @@ export function buildMusicBox(options = {}) {
   // so the clip itself never moves. The inner group carries the pin-sweep
   // animation (class music-box-pins) and sweeps sideways to suggest the drum
   // turning; because the clip sits on the static wrapper and not on the moving
-  // group, the pins stay inside the fixed drum outline. Two columns are repeated
-  // beyond the right edge so the sweep reads as continuous rotation.
+  // group, the pins stay inside the fixed drum outline. Eleven columns at a
+  // 15 px spacing span from before the drum's left edge to past its right edge,
+  // and the sweep distance (one column spacing, see styles/main.css) equals the
+  // column period, so the pattern after one sweep step is identical to the start
+  // and the loop is seamless with the drum full the whole time (R18.3).
   const pinClip = el(doc, 'g', { class: 'music-box-pin-clip', 'clip-path': `url(#${clipId})` });
   const pins = el(doc, 'g', { class: 'music-box-pins' });
+  const PIN_SPACING = 15; // px; equals the pin-sweep translate distance in CSS
+  const PIN_COLUMNS = 11; // span 55..205, covering the drum (70..190) plus a period each side
+  const PIN_START_X = 55;
   for (let row = 0; row < 5; row++) {
-    for (let col = 0; col < 9; col++) {
-      const px = 80 + col * 12;
+    for (let col = 0; col < PIN_COLUMNS; col++) {
+      const px = PIN_START_X + col * PIN_SPACING;
       const py = 108 + row * 10 + (col % 2) * 3;
       pins.appendChild(el(doc, 'circle', { cx: px, cy: py, r: 1.6, fill: GOLD }));
     }

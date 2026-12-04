@@ -1968,3 +1968,76 @@ changed.
 
 - `npm test`: 210 tests, 210 passed, 0 failed.
 - `node scripts/check-public-copy.mjs`: scanned 27 public files, no violations.
+
+## Session 22: small fixes from an outside review of build 6335f86 (2026-12-04)
+
+An outside review of the live build found six small defects. Each was confirmed in the code,
+written up in the spec (R18.1 through R18.6 in requirements.md, Phase 20 in tasks.md), covered
+by a failing test, and then fixed. The cipher mapping, codec, routing, and CI were not changed.
+
+### Stray measuring SVGs (R18.1)
+
+- The DOM width measurer in `src/card.js` created a hidden measuring SVG per build and never
+  removed it, so the body accumulated one measuring SVG for every card build (116 after typing
+  the demo card in the review). The measurer now reuses one hidden SVG and returns a cleanup
+  function; `buildCard` removes the measuring SVG before it returns, on both the success and the
+  scan-overflow paths.
+- `tests/fake-dom.js` gained a `body` element and `removeChild`/`style` support so the measurer
+  path runs under the stub. `tests/measuring-svg.test.js` builds the card 50 times and asserts
+  the body holds at most one measuring SVG.
+
+### Reveal announcements (R18.2)
+
+- `#reveal-text` carried `aria-live="polite"` while the player set its text letter by letter, so
+  a screen reader was offered about forty announcements per demo. Removed `aria-live` from
+  `#reveal-text`, added a separate visually hidden live region `#reveal-announce` (with a new
+  `.visually-hidden` utility class), and wired `src/app.js` to announce the full reveal text once
+  per playback through `announceReveal` in `src/make-helpers.js` (on Play, Play again, silent
+  reveal, and Read message; cleared when a new card opens). The visual letter-by-letter reveal is
+  unchanged. `tests/reveal-announce.test.js` asserts no aria-live on the visual element and
+  exactly one write of the full message to the live region.
+
+### Music-box pins and keyhole (R18.3)
+
+- `src/ornament.js` drew nine pin columns at a 12 px spacing while the `pin-sweep` keyframe swept
+  24 px, so the right fifth of the drum emptied and two columns popped back each 6 s loop. The
+  drum now has 11 columns at a 15 px spacing spanning from before the drum's left edge to past its
+  right edge, and the keyframe sweeps 15 px (one column period), so the pattern after one sweep
+  step is identical to the start and the loop is seamless with the drum full the whole time. The
+  keyhole disc on the body under the drum was removed. `tests/music-box-pins.test.js` asserts 11
+  columns, that the spacing equals the keyframe sweep distance, and that no keyhole element
+  remains.
+
+### Copy status (R18.4)
+
+- With the clipboard blocked the fallback field showed with the status "Copy this link:"; when
+  the fallback hid again (after an edit to the card fields) the status text stayed. Added
+  `hideCopyFallback(fallbackEl, statusEl)` to `src/make-helpers.js` and called it from
+  `updateMakePreview` in `src/app.js`, so hiding the fallback clears `#copy-status`.
+  `tests/reveal-announce.test.js` covers the helper.
+
+### Short emoji names (R18.5)
+
+- A one-to-four emoji name was drawn at a 15 mm start font. With a colour emoji font the glyph box
+  reaches about 1.2 em above the baseline, so the glyph nearly touched the "An invitation for"
+  label (about 0.9 mm on Windows with Noto). `src/card.js` now starts a name that contains emoji
+  at a font size chosen so the emoji glyph box stays at least 2 mm below the label baseline, capped
+  at 13 mm, and then continues the measured shrink loop as before. Ordinary Latin names are
+  unchanged. `tests/emoji-name-card.test.js` checks names of 1, 2, 3, and 4 emoji.
+
+### Kiro session table (R18.6)
+
+- `KIRO.md`: replaced the Session 21b "id recorded in the development log afterwards" note with the
+  real identifier sess_d01f3e45-be1e-4bea-85fa-c5bb1da4942f (updated 2026-12-04T15:03:03Z), and
+  added a Session 22 row for this session (id recorded in this development log afterwards).
+  `judges.html` carries no session-id table, so it needed no change.
+
+### Counts
+
+- `npm test`: 224 tests, 224 passed, 0 failed (was 210; this session added 14 tests across four
+  new test files).
+- `npm run test:fast` with PROP_SEED=91 and PROP_SEED=4242: 100 tests, 100 passed, 0 failed each.
+- `node scripts/check-public-copy.mjs`: scanned 27 public files, no violations.
+- Updated the public test-count claim from 210 to 224 in README.md, KIRO.md, judges.html, and
+  docs/devpost-draft.md. `evidence/test-results.txt` was regenerated from this real run and
+  `evidence/traceability.md` gained an R18 row.

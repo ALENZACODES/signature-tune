@@ -133,3 +133,46 @@ export function copyResult(copied) {
   }
   return { status: 'Copy this link:', showFallback: true };
 }
+
+/**
+ * Hide the clipboard fallback field and clear the copy-status text. Whenever
+ * the fallback is hidden again (after an edit to the card fields or after a
+ * successful copy), the "Copy this link:" status must be cleared so a stale
+ * status does not remain on screen. Safe to call with missing elements.
+ *
+ * @param {{hidden:boolean}|null} fallbackEl the copy fallback field element
+ * @param {{textContent:string}|null} statusEl the copy-status element
+ */
+export function hideCopyFallback(fallbackEl, statusEl) {
+  if (fallbackEl) fallbackEl.hidden = true;
+  if (statusEl) statusEl.textContent = '';
+}
+
+/**
+ * The complete text a playback reveals: the message when there is one, else the
+ * name (the signature reveal when the card has no message). This is what a
+ * single visually hidden live region announces once per playback, instead of
+ * the visual element announcing each letter as it appears (R18.2).
+ *
+ * @param {{name:string, message:string}} card
+ * @returns {string}
+ */
+export function fullRevealText(card) {
+  const message = card && card.message ? card.message : '';
+  const name = card && card.name ? card.name : '';
+  return message.length > 0 ? message : name;
+}
+
+/**
+ * Announce the complete revealed message exactly once into a visually hidden
+ * live region. Called once when a playback starts, so a screen reader hears the
+ * whole message a single time rather than one announcement per revealed letter.
+ * The visual letter-by-letter element is untouched.
+ *
+ * @param {{textContent:string}|null} announceEl the hidden live region
+ * @param {{name:string, message:string}} card
+ */
+export function announceReveal(announceEl, card) {
+  if (!announceEl) return;
+  announceEl.textContent = fullRevealText(card);
+}

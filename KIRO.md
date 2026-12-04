@@ -16,7 +16,7 @@ The build followed a steering-first, spec-driven loop:
    These were always in context, so every session worked to the same rules.
 
 2. **Spec.** The folder `.kiro/specs/signature-tune` holds four files:
-   `requirements.md` (EARS acceptance criteria, R1 through R17),
+   `requirements.md` (EARS acceptance criteria, R1 through R18),
    `design.md` (the cipher, the data model, the song form, and the numbered
    correctness properties P1 through P12), `tasks.md` (the checkbox task list by
    phase, each task tied to requirements), and `requirements-analysis.md`.
@@ -73,7 +73,8 @@ UTC-5, so these fall on 4 December 2026 in local time.
 | sess_e5df0739-29d8-45ab-b743-601e4ad601a6 | Five interaction and layout fixes from outside review, first part, stopped early | 2026-12-04T14:45:30Z (session 20) |
 | sess_0a6c64ce-5ac4-4dd3-938c-71f3fc775be3 | Five interaction and layout fixes from outside review, second part | 2026-12-04T14:52:18Z (session 20b) |
 | sess_e2306e00-118b-40c1-bf8b-764e9cac7988 | Documentation and evidence pass: sessions, demo metrics, property write-up, counts | 2026-12-04T14:59:15Z (session 21) |
-| this follow-up (id recorded in the development log afterwards) | Documentation follow-up: session ids filled in, copy-checker and property-testing wording made precise | 2026-12-04 (session 21b) |
+| sess_d01f3e45-be1e-4bea-85fa-c5bb1da4942f | Documentation follow-up: session ids filled in, copy-checker and property-testing wording made precise | 2026-12-04T15:03:03Z (session 21b) |
+| this session (id recorded in the development log afterwards) | Small fixes from an outside review of build 6335f86: measuring SVG reuse, reveal announcement, music-box pins, copy status, short emoji names | 2026-12-04 (session 22) |
 
 These later sessions (visual polish, two sound passes, the palace look, the
 documentation, the cipher decoder, and the documents-and-evidence session)
@@ -307,7 +308,7 @@ log line.
 
 From a fresh run of `npm test`:
 
-- 210 tests, 210 passing, 0 failing.
+- 224 tests, 224 passing, 0 failing.
 - The suite covers the correctness properties P1 through P12. The serialization,
   capacity, decoding, playback, full-song, and note-decoding properties (P4, P5,
   P6, P7, P8, P10, P11, P12) each run 200 seeded cases plus fixed regression

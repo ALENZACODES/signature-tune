@@ -747,3 +747,39 @@ rendered duration rounded to the nearest second.
 17.5. WHEN the sample MP3 files are rendered, THE SYSTEM SHALL strip all audio-file metadata
 and set no personal metadata other than, at most, an artist tag reading "John Khan", and
 SHALL keep the files small.
+
+### R18. Clean small fixes from an outside review of the live build
+
+**User story:** As a judge, a screen-reader user, and the author, I want the page to leave no
+stray hidden elements, to announce the revealed message once, to keep the music-box drum full
+as its pins sweep, to clear a stale copy status, to keep a short emoji name clear of the card
+label, and to keep the Kiro session table honest, so the build stays tidy and accessible.
+
+Acceptance criteria:
+
+18.1. WHEN the printed card is built, THE SYSTEM SHALL reuse a single hidden measuring SVG in
+the document rather than leaving one behind after each build, so the document body never holds
+more than one measuring SVG however many times a card is built.
+
+18.2. THE SYSTEM SHALL NOT place `aria-live` on the visual letter-by-letter reveal element, and
+SHALL announce the complete revealed message exactly once per playback through a separate
+visually hidden live region, without changing the visual letter-by-letter reveal.
+
+18.3. THE SYSTEM SHALL draw the hero music-box drum with enough pin columns that the sideways
+pin sweep loops seamlessly with the drum full the whole time: the column spacing SHALL equal
+the sweep distance in the stylesheet, and no pin column SHALL pop in or leave the drum empty at
+the loop boundary. THE SYSTEM SHALL leave no keyhole disc or stem element on the body under the
+drum.
+
+18.4. WHEN the clipboard copy fallback field is hidden again (after an edit to the card fields
+or after a successful copy), THE SYSTEM SHALL clear the copy-status text so a stale
+"Copy this link:" status does not remain.
+
+18.5. WHEN a recipient name contains one or more emoji, THE SYSTEM SHALL start the name at a
+font size no larger than 13 millimetres and chosen so that the emoji glyph box (1.2 em above
+the name baseline) stays at least 2 millimetres below the "An invitation for" label's baseline,
+and SHALL then continue the measured shrink loop as before.
+
+18.6. THE SYSTEM SHALL record the real Kiro session identifiers in the session tables in
+`KIRO.md` and `judges.html`, replacing any placeholder that says an identifier was recorded
+afterwards when the real identifier is known.
