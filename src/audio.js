@@ -67,6 +67,11 @@ export class AudioEngine {
     // reused even when the tap's context opens at a different sample rate: the
     // buffer is created at the render's own rate and Web Audio resamples it.
     this.rawCache = new Map(); // key (no sample rate) -> {left, right, sampleRate}
+    // In-flight pre-tap renders, keyed by content key -> Promise<{left,right,sampleRate}>.
+    // When a tap arrives before a prefetch finishes, prepare() awaits the
+    // in-flight render and reuses its result instead of posting a second render,
+    // so only one worker render runs per song.
+    this.inflight = new Map();
     // The module Worker that renders songs off the main thread, created lazily.
     this.worker = null;
     this.workerBroken = false;
@@ -242,6 +247,24 @@ export class AudioEngine {
       return buffer;
     }
 
+    // A prefetch for this same song may still be rendering off the main thread.
+    // Await it and reuse its raw result rather than posting a second render, so
+    // an early tap never triggers a duplicate worker render (R14.11). The buffer
+    // is built at the render's own sample rate (Web Audio resamples on playback).
+    const pending = this.inflight.get(contentKey);
+    if (pending) {
+      try {
+        const data = await pending;
+        if (data) {
+          const buffer = this._bufferFrom(data.left, data.right, data.sampleRate);
+          this._store(key, buffer);
+          return buffer;
+        }
+      } catch {
+        // The prefetch failed; fall through to render here.
+      }
+    }
+
     const worker = this._ensureWorker();
     if (worker) {
       try {
@@ -276,16 +299,26 @@ export class AudioEngine {
     const contentKey = songContentKey(song);
     const existing = this.rawCache.get(contentKey);
     if (existing && existing.sampleRate === sampleRate) return;
+    // If a prefetch for this song is already in flight, reuse it.
+    if (this.inflight.has(contentKey)) { await this.inflight.get(contentKey); return; }
     const worker = this._ensureWorker();
     if (!worker) return; // never block the main thread for a pre-tap render
-    try {
-      const data = await this._renderInWorker(worker, song, sampleRate);
+    // Register the in-flight render so an early tap (prepare) can await and
+    // reuse its result instead of posting a second render (R14.11).
+    const renderPromise = this._renderInWorker(worker, song, sampleRate).then((data) => {
       const left = new Float32Array(data.left);
       const right = new Float32Array(data.right);
+      return { left, right, sampleRate: data.sampleRate || sampleRate };
+    });
+    this.inflight.set(contentKey, renderPromise);
+    try {
+      const result = await renderPromise;
       this.rawCache.clear();
-      this.rawCache.set(contentKey, { left, right, sampleRate: data.sampleRate || sampleRate });
+      this.rawCache.set(contentKey, result);
     } catch {
       // Ignore: prepare() will render when the tap arrives.
+    } finally {
+      if (this.inflight.get(contentKey) === renderPromise) this.inflight.delete(contentKey);
     }
   }
 

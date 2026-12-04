@@ -17,6 +17,7 @@
 
 import { canonicalPairs, decodeNotes, noteName } from './cipher.js';
 import { buildNotesOnlySong } from './arrange.js';
+import { moveFocusOnSwap } from './control-focus.js';
 
 const DEMO_MAX = 12;
 
@@ -107,14 +108,21 @@ export function wireCipherDemo(deps) {
 
   /** Show the Play button (not sounding). */
   function showPlay() {
+    const active = doc.activeElement;
     if (playBtn) playBtn.hidden = false;
     if (stopBtn) stopBtn.hidden = true;
+    // Stop just hid; if it held focus, move focus to Play these notes, so
+    // keyboard focus is not lost to document.body.
+    moveFocusOnSwap(stopBtn, playBtn, active);
   }
 
   /** Show the Stop button (sounding). */
   function showStop() {
+    const active = doc.activeElement;
     if (playBtn) playBtn.hidden = true;
     if (stopBtn) stopBtn.hidden = false;
+    // Play these notes just hid; if it held focus, move focus to Stop.
+    moveFocusOnSwap(playBtn, stopBtn, active);
   }
 
   /** Render the rows and the recovered line for a word. */
@@ -147,6 +155,16 @@ export function wireCipherDemo(deps) {
 
   function stopDemo() {
     if (deps.stopNotes) deps.stopNotes();
+    clearHighlight();
+    showPlay();
+    clearStatus();
+  }
+
+  // Restore the demo's controls, status, and highlight without touching its
+  // own audio. Called when another playback takes over (so the demo's audio
+  // was already stopped by someone else) so the Stop button, the "Playing ..."
+  // status, and the row highlight do not linger (R12.14).
+  function reset() {
     clearHighlight();
     showPlay();
     clearStatus();
@@ -199,5 +217,5 @@ export function wireCipherDemo(deps) {
   render('LOVE');
   showPlay();
 
-  return { render, highlightRow, clearHighlight };
+  return { render, highlightRow, clearHighlight, reset, stop: reset };
 }

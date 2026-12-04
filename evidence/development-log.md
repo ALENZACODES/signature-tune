@@ -1768,3 +1768,89 @@ drawn width and tests against it.
 - `evidence/traceability.md` updated for R8, R13, and R15. Public test counts and the Kiro
   session table were left unchanged this session, as instructed; a later session updates them.
 - Audio, cipher, routing, CI, and the music box were not changed.
+## Session 20: five interaction and layout fixes from outside review (2026-12-04)
+
+This session ran in two parts. The first part stopped early (exit 143) during its headless
+browser step: its own cleanup command matched the session's own process and ended it. Nothing
+was lost: the first part's edits stayed in the working tree. The second part reviewed that
+work, confirmed items 1 to 4 and their tests, finished the phone-layout fix (item 5), and
+regenerated the evidence. No browser was started in the second part.
+
+Outside review of the build found five issues. Spec first: criteria R8.8a, R8.8b, R8.9a,
+R8.9b, R12.14, R14.11, and R15.17 were added to requirements.md, and Phase 19 was added to
+tasks.md. Each fix was written test-first.
+
+### 1. Music-box clip and keyhole (R8.8a, R8.8b)
+
+- `src/ornament.js`: the drum clip-path now sits on a static wrapper group
+  (`music-box-pin-clip`); the pins moved into an inner group that carries the `music-box-pins`
+  sweep animation. Because the clip is on the static wrapper and not on the moving group, the
+  pins stay inside the fixed drum outline as they sweep. The old keyhole stem rect that poked
+  out under the drum was removed, leaving a plain round keyhole.
+- `tests/music-box-motion.test.js`: new tests assert the clip-path is on a wrapper whose child
+  carries the animation class, and that no narrow tall keyhole stem rect remains under the drum.
+
+### 2. Focus on the play screen and the cipher demo (R8.9a, R8.9b)
+
+- `src/control-focus.js`: new `moveFocusFromAny([hidden...], replacement, active)` runs the
+  swap for several hidden controls so whichever one held focus hands it to the replacement.
+- `src/app.js`: when play-screen playback starts, focus moves to Stop from either "Tap to play"
+  or "Play again" (previously only "Tap to play" was handled, so pressing "Play again" dropped
+  focus to document.body and Tab skipped Stop).
+- `src/cipher-demo.js`: the demo's Play/Stop swap now calls `moveFocusOnSwap` in both
+  directions, so keyboard focus is never lost on the demo's swap.
+- `tests/control-focus.test.js`, `tests/cipher-demo-focus.test.js`: cover both directions, and
+  that a mouse user focused elsewhere is not disturbed. `tests/fake-dom.js` grew a tiny
+  `activeElement`/`focus()` model so the focus moves are observable in Node.
+
+### 3. Early-tap double render (R14.11)
+
+- `src/audio.js`: `prefetch` now records its in-flight render promise per song content key.
+  When a tap calls `prepare()` for the same song before the prefetch finishes, `prepare()`
+  awaits that in-flight render and builds the AudioBuffer from its result (at the render's own
+  sample rate) instead of posting a second worker render. Exactly one worker render per song.
+- `tests/prefetch-inflight.test.js`: a controllable fake Worker holds the render in flight; the
+  test asserts exactly one render is posted and that the buffer keeps the prefetch sample rate.
+
+### 4. Cipher demo reset when another playback starts (R12.14)
+
+- `src/cipher-demo.js`: exposes `reset()` (also as `stop`) that restores "Play these notes",
+  clears the status line, and removes the row highlight without touching audio (the audio was
+  already stopped by whoever took over).
+- `src/app.js`: holds the demo in `cipherDemo` and calls its reset from `disposeActivePlayer`,
+  so any other playback (Hear your tune, the full greeting, the play screen) resets the demo.
+- `tests/cipher-demo-focus.test.js`: asserts reset restores Play, clears status, and clears the
+  highlight.
+
+### 5. Phone layout (R15.17, and R15.11 reworded)
+
+- `index.html`: the "Your card" preview (`.make-right`) moved inside the maker form, now
+  between the name/message/sender/full-greeting fields and the Print and Copy actions. On
+  narrow screens the form comes first (the name input stays near the top) while the preview
+  still precedes the Print action, which is what R15.11 asks for. R15.11's wording was updated
+  to describe this placement so spec and code agree.
+- `styles/main.css`: the maker is a single column by default; on wide screens (>= 900px) the
+  form becomes a grid and the preview takes the sticky right column, so the desktop Versailles
+  look is unchanged. A new `@media (max-width: 600px)` rule shrinks the hero music box to
+  max-width 140px, moves the art below the hero text, and tightens the hero spacing.
+- The earlier `.make-right { order: -1 }` rule that pushed the whole preview above the name
+  field on narrow screens was removed.
+- `tests/phone-hero-layout.test.js`: a static CSS check that the narrow-screen rule shrinks or
+  hides the hero art and reorders it below the form.
+- No browser was started this session, so the real pixel measurement was not taken. A hand
+  estimate of the name-input top from the CSS box sizes is recorded in
+  `evidence/phone-layout.txt`, clearly labelled an estimate (~426 px worst case, within the
+  587/764/720 px thresholds for 375x667, 390x844, 360x800). A separate check adds a real
+  headless-Chrome measurement later.
+
+### Checks
+
+- `npm test`: 210 tests, 210 passed, 0 failed. `evidence/test-results.txt` regenerated from
+  this real run.
+- Property suites with PROP_SEED 91 and PROP_SEED 4242: 210 passed, 0 failed for each seed.
+- `node scripts/check-public-copy.mjs`: scanned 27 public files, no violations.
+- `evidence/traceability.md` updated for R8, R12, R14, and R15, and the phone-layout
+  measurement added to the "not yet verified" list.
+- Public test counts and the Kiro session table were left unchanged this session, as
+  instructed; a later session updates them.
+- The cipher mapping, codec, routing, card text layout, and CI were not changed.

@@ -28,3 +28,22 @@ export function moveFocusOnSwap(hiddenEl, replacementEl, activeEl) {
   replacementEl.focus();
   return replacementEl;
 }
+
+/**
+ * Like moveFocusOnSwap, but for a swap where more than one control is hidden at
+ * once (for example the play screen hides both "Tap to play" and "Play again"
+ * when playback starts, and either could have held focus). Moves focus to the
+ * single replacement when any one of the hidden controls held focus.
+ *
+ * @param {Array<Element|null>} hiddenEls the controls being hidden by the swap
+ * @param {Element|null} replacementEl the control that takes their place
+ * @param {Element|null} activeEl the element that currently holds focus
+ * @returns {Element|null} the element that received focus, or null
+ */
+export function moveFocusFromAny(hiddenEls, replacementEl, activeEl) {
+  for (const hiddenEl of hiddenEls) {
+    const moved = moveFocusOnSwap(hiddenEl, replacementEl, activeEl);
+    if (moved) return moved;
+  }
+  return null;
+}

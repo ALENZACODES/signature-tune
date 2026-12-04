@@ -70,3 +70,51 @@ test('the drum pins are clipped to the drum outline so a sweep stays inside', ()
   });
   assert.ok(clipped, 'a group of pins references the drum clipPath');
 });
+
+test('the clip-path is on a static wrapper, not on the animated pin group', () => {
+  // R8.8a: the clip must sit on a static wrapper group, and the group that
+  // carries the pin-sweep animation (class music-box-pins) must be a CHILD of
+  // that wrapper. If the clip and the animation share one element, the clip
+  // moves with the pins and the pins drift out of the drum.
+  const doc = new FakeDocument();
+  const svg = buildMusicBox({ document: doc });
+  const groups = svg.querySelectorAll('g');
+
+  const clipWrapper = groups.find((g) => {
+    const cp = g.getAttribute('clip-path');
+    return cp && /url\(#/.test(cp);
+  });
+  assert.ok(clipWrapper, 'a group carries the clip-path');
+  const wrapperClass = clipWrapper.getAttribute('class') || '';
+  assert.ok(
+    !/music-box-pins/.test(wrapperClass),
+    'the clip-path wrapper must NOT itself carry the music-box-pins animation class'
+  );
+
+  // The animated pin group is a descendant of the clip wrapper.
+  const animatedInside = clipWrapper.querySelectorAll('g').some((g) => {
+    const cls = g.getAttribute('class') || '';
+    return /music-box-pins/.test(cls);
+  });
+  assert.ok(
+    animatedInside,
+    'the group with the music-box-pins animation class is a child of the clip wrapper'
+  );
+});
+
+test('no keyhole stem element pokes out under the drum', () => {
+  // R8.8b: the old keyhole had a tall stem rect below the round keyhole that
+  // crossed the drum/casket edges. It must be gone (a plain keyhole or none).
+  const doc = new FakeDocument();
+  const svg = buildMusicBox({ document: doc });
+  const rects = svg.querySelectorAll('rect');
+  // The removed stem was a narrow, tall gold rect at x=158,y=150,width=4,height=12.
+  const stem = rects.find((r) => {
+    const w = Number(r.getAttribute('width'));
+    const h = Number(r.getAttribute('height'));
+    const x = Number(r.getAttribute('x'));
+    const y = Number(r.getAttribute('y'));
+    return w <= 6 && h >= 10 && x > 150 && x < 170 && y >= 148;
+  });
+  assert.equal(stem, undefined, 'the keyhole stem rect must be removed');
+});

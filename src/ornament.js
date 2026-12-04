@@ -286,7 +286,6 @@ export function buildMusicBox(options = {}) {
   // Gold trim band and keyhole on the body.
   svg.appendChild(el(doc, 'rect', { x: 36, y: 96, width: 248, height: 6, fill: giltFill }));
   svg.appendChild(el(doc, 'circle', { cx: 160, cy: 150, r: 6, fill: GOLD }));
-  svg.appendChild(el(doc, 'rect', { x: 158, y: 150, width: 4, height: 12, fill: GOLD }));
   // A ruby jewel on the front.
   svg.appendChild(el(doc, 'circle', { cx: 210, cy: 150, r: 7, fill: BURGUNDY, stroke: giltFill, 'stroke-width': 2 }));
   svg.appendChild(el(doc, 'circle', { cx: 112, cy: 150, r: 5, fill: '#E8C8C8', stroke: giltFill, 'stroke-width': 1.5 }));
@@ -322,10 +321,14 @@ export function buildMusicBox(options = {}) {
   // Drum body and end cap (fixed outline).
   cyl.appendChild(el(doc, 'ellipse', { cx: drumCx, cy: drumCy, rx: drumRx, ry: drumRy, fill: woodFill, stroke: GOLD, 'stroke-width': 1.5 }));
   cyl.appendChild(el(doc, 'ellipse', { cx: 70, cy: drumCy, rx: 10, ry: drumRy, fill: giltFill, stroke: GOLD, 'stroke-width': 1 }));
-  // Pins arranged in a grid, inside a clipped group that sweeps sideways to
-  // suggest the drum turning. Two columns are repeated beyond the right edge so
-  // the sweep reads as continuous rotation.
-  const pins = el(doc, 'g', { class: 'music-box-pins', 'clip-path': `url(#${clipId})` });
+  // Pins arranged in a grid, inside a static wrapper that carries the drum clip
+  // so the clip itself never moves. The inner group carries the pin-sweep
+  // animation (class music-box-pins) and sweeps sideways to suggest the drum
+  // turning; because the clip sits on the static wrapper and not on the moving
+  // group, the pins stay inside the fixed drum outline. Two columns are repeated
+  // beyond the right edge so the sweep reads as continuous rotation.
+  const pinClip = el(doc, 'g', { class: 'music-box-pin-clip', 'clip-path': `url(#${clipId})` });
+  const pins = el(doc, 'g', { class: 'music-box-pins' });
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 9; col++) {
       const px = 80 + col * 12;
@@ -333,7 +336,8 @@ export function buildMusicBox(options = {}) {
       pins.appendChild(el(doc, 'circle', { cx: px, cy: py, r: 1.6, fill: GOLD }));
     }
   }
-  cyl.appendChild(pins);
+  pinClip.appendChild(pins);
+  cyl.appendChild(pinClip);
   works.appendChild(cyl);
   works.appendChild(comb);
   svg.appendChild(works);

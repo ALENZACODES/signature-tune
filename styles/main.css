@@ -271,28 +271,67 @@ main:focus {
   filter: drop-shadow(0 8px 14px rgba(26, 34, 56, 0.18));
 }
 
-/* Two-column layout on wide screens: composer left, live card right. */
-.make-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2rem;
-  align-items: start;
-}
-/* On narrow (single-column) screens, show "Your card" before the form so the
-   preview comes before the Print button. */
-@media (max-width: 899px) {
-  .make-right { order: -1; }
-}
-@media (min-width: 900px) {
-  .make-grid {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 3rem;
+/* Narrow screens (phones): the hero music box must not push the name input
+   below the first screen (R15.17). Shrink the music box strongly, move the art
+   below the hero text, and tighten the hero spacing so the maker form, and the
+   name input at its top, stay within the first screen at 375x667, 390x844, and
+   360x800. The desktop Versailles look is unchanged. */
+@media (max-width: 600px) {
+  .hero-grid {
+    gap: 0.5rem;
   }
-  .make-right {
+  .hero-text { order: 0; }
+  .hero-art {
+    order: 1;
+    max-height: 120px;
+  }
+  .music-box-svg {
+    max-width: 140px;
+  }
+  .make-hero {
+    margin-bottom: 1.25rem;
+    padding-top: 1.4rem;
+    padding-bottom: 1.1rem;
+  }
+  .hero-text .intro { margin-bottom: 0; }
+}
+
+/* The maker is a single column by default. The "Your card" preview lives inside
+   the form, placed after the name, message, sender and full-greeting fields but
+   before the Print and Copy actions, so on narrow screens the form stays first
+   (the name input is near the top) while the preview still comes before the
+   Print action (R15.11, R15.17). */
+.make-grid {
+  display: block;
+}
+
+/* Two-column layout on wide screens: composer on the left, live card preview on
+   the right. The form becomes a grid; the fields flow down the left column and
+   the preview is pulled into a sticky right column. The desktop Versailles look
+   is unchanged. */
+@media (min-width: 900px) {
+  #make-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    column-gap: 3rem;
+    align-items: start;
+  }
+  /* Every form row sits in the left column by default. */
+  #make-form > * {
+    grid-column: 1;
+  }
+  /* The preview occupies the right column and anchors to the top, sticky so it
+     stays in view while the composer scrolls. A large row span pins it from the
+     first row without needing an explicit row template for the variable number
+     of form fields. */
+  #make-form > .make-right {
+    grid-column: 2;
+    grid-row: 1 / span 100;
     position: sticky;
     top: 1.5rem;
+    align-self: start;
   }
-  .make-right .section-label {
+  #make-form > .make-right .section-label {
     margin-top: 0;
   }
 }

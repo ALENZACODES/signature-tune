@@ -17,6 +17,7 @@ class FakeNode {
     this.disabled = false;
     this.hidden = false;
     this.listeners = {};
+    this.ownerDocument = null;
   }
 
   setAttribute(name, value) {
@@ -54,7 +55,9 @@ class FakeNode {
     for (const h of this.listeners[type] || []) h(event);
   }
 
-  focus() { /* no-op in the stub */ }
+  focus() {
+    if (this.ownerDocument) this.ownerDocument.activeElement = this;
+  }
   select() { /* no-op in the stub */ }
 
   /** All descendant elements with the given tag name. */
@@ -74,18 +77,24 @@ class FakeNode {
 export class FakeDocument {
   constructor() {
     this.byId = new Map();
+    this.activeElement = null;
   }
 
   createElementNS(_ns, name) {
-    return new FakeNode('element', name);
+    const node = new FakeNode('element', name);
+    node.ownerDocument = this;
+    return node;
   }
 
   createElement(name) {
-    return new FakeNode('element', name);
+    const node = new FakeNode('element', name);
+    node.ownerDocument = this;
+    return node;
   }
 
   createTextNode(text) {
     const node = new FakeNode('text', '#text');
+    node.ownerDocument = this;
     node.textContent = String(text);
     return node;
   }

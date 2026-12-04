@@ -30,7 +30,7 @@ import {
   SENDER_MAX
 } from './codec.js';
 import { previewState, errorPlacement, copyResult } from './make-helpers.js';
-import { moveFocusOnSwap } from './control-focus.js';
+import { moveFocusOnSwap, moveFocusFromAny } from './control-focus.js';
 import { syncPrintCard } from './print-sync.js';
 import { buildTuneStrip } from './tune-strip.js';
 import { buildCard } from './card.js';
@@ -69,12 +69,18 @@ function makeTimerDeps() {
 // stale timer or speech can fire after it.
 let activePlayer = null;
 
+// The interactive cipher demo, wired in wireMake(). When any other playback
+// takes over, its controls, status, and highlight are reset so a stuck Stop
+// button, status line, or row highlight never lingers (R12.14).
+let cipherDemo = null;
+
 function disposeActivePlayer() {
   if (activePlayer) {
     activePlayer.stop();
     activePlayer = null;
   }
   singAlong.cancel();
+  if (cipherDemo && cipherDemo.reset) cipherDemo.reset();
 }
 
 // The current valid card for printing, if any. Kept so a browser-menu print
@@ -406,7 +412,7 @@ function wireMake() {
       return true;
     }
   });
-  void demo;
+  cipherDemo = demo;
 }
 
 // ---------- Play screen ----------
@@ -498,8 +504,10 @@ function buildPlayPlayer(withAudio) {
       stop.hidden = !active;
       replay.hidden = active;
       if (active) {
-        // Tap to play just hid; if it held focus, move focus to Stop.
-        moveFocusOnSwap(start, stop, prevActive);
+        // Playing starts: both "Tap to play" and "Play again" are now hidden.
+        // If either held focus, move it to Stop so Tab does not skip past Stop
+        // and focus never falls to document.body.
+        moveFocusFromAny([start, replay], stop, prevActive);
       } else {
         // Stop just hid; if it held focus, move focus to Play again.
         moveFocusOnSwap(stop, replay, prevActive);

@@ -250,11 +250,31 @@ SHALL come from motion within the drum (for example pin rows moving inside a cli
 matches the drum, or a highlight sweep). WHILE reduced motion is requested, the drum SHALL
 not move. This SHALL hold on both index.html and judges.html.
 
+8.8a. THE SYSTEM SHALL place the drum clip-path on a static wrapper group that does not carry
+the pin-sweep animation, and SHALL animate an inner group that holds the pins, so the pins
+are clipped to the fixed drum outline and never drift outside it as they sweep. The element
+carrying the `music-box-pins` animation class SHALL be a child of the wrapper that carries the
+`clip-path`, not the same element.
+
+8.8b. THE SYSTEM SHALL draw the music-box body so that no element crosses the drum or the
+casket edges: the keyhole stem that previously poked out under the drum SHALL be removed,
+leaving a simple keyhole or none.
+
 8.9. WHEN a playback control that currently holds keyboard focus is hidden by a control swap
 (Tap to play, Stop, and Play again on the play screen, and the equivalent name-tune and
 full-greeting controls in the maker), THE SYSTEM SHALL move focus to the control that
 replaces it (Stop when playback starts, Play again when it ends or is stopped), and SHALL
 move focus only when focus was on the control being hidden, so a mouse user is not disturbed.
+
+8.9a. WHEN playback on the play screen starts from Play again (the replay -> Stop swap, not
+only Tap to play -> Stop), and WHEN any other control swap on the play screen hides the
+focused control (for example the full-greeting and sing-along controls if they swap), THE
+SYSTEM SHALL move focus to the control that replaces it, so keyboard focus never falls to
+document.body and Tab never skips past Stop.
+
+8.9b. WHEN the interactive cipher demonstration swaps "Play these notes" for Stop and back,
+THE SYSTEM SHALL move keyboard focus with the swap in both directions using the same
+`moveFocusOnSwap` helper, so focus is not lost to document.body.
 
 ### R9. Demonstrate the stitched architecture
 
@@ -405,6 +425,15 @@ through the codec back to exactly the sample fields.
 12.13. WHEN the cipher demonstration finishes playing its notes or is stopped, THE SYSTEM
 SHALL clear or replace the "Playing ..." status line so it does not linger after the notes
 have ended.
+
+12.14. WHEN any other playback starts (for example "Hear your tune", the full greeting, the
+play screen, or anything through disposeActivePlayer) while the cipher demonstration is
+playing, OR WHEN the demonstration's own audio is stopped by someone else, THE SYSTEM SHALL
+reset the demonstration's controls to show "Play these notes", clear its status line, and
+remove its row highlight, so the demo never shows a stuck Stop button, status, or highlight
+after its sound has stopped. The demonstration SHALL be registered with the same
+active-player mechanism (or notified by an equivalent event) so this reset runs whenever
+another playback takes over.
 
 ### R13. Keep the card legible and present an honest evidence package
 
@@ -561,6 +590,13 @@ AudioBuffer at the render's own sample rate (letting Web Audio resample on playb
 than discarding it and rendering a second time, while keeping the final-buffer cache key
 keyed on the card fields and the context sample rate.
 
+14.11. WHEN a pre-tap render started by prefetch is still in flight and the visitor taps
+play for the same song before it finishes, THE SYSTEM SHALL await that in-flight prefetch and
+reuse its result rather than posting a second render to the worker, so that only one worker
+render is performed per song. THE SYSTEM SHALL track the in-flight prefetch promise per song
+content key, and prepare() for the same content key SHALL await it (building the AudioBuffer
+from its result at the render's own sample rate) instead of starting another render.
+
 
 ### R15. Correct visual and form defects from outside review
 
@@ -619,7 +655,11 @@ real budget reason in plain words.
 
 15.11. THE SYSTEM SHALL give the hero text at least 16 pixels of padding inside the gold
 frame on narrow screens, and SHALL place the "Your card" preview before the Print action on
-narrow screens.
+narrow screens. The preview SHALL sit inside the maker form after the name, message, sender
+and full-greeting fields but before the Print and Copy actions, so on narrow screens the form
+comes first (the name input stays near the top) while the preview still precedes the Print
+action. On wide screens the preview SHALL occupy the sticky right column of the two-column
+maker layout.
 
 15.12. THE SYSTEM SHALL wrap the judges properties table in a container that scrolls
 horizontally on its own, so a narrow viewport does not force sideways scrolling of the whole
@@ -637,6 +677,15 @@ while keeping it in How it works and on the judges page.
 
 15.16. THE SYSTEM SHALL use "no backend" rather than "no server" in public copy, because a
 printed card still needs the host to serve the page.
+
+15.17. THE SYSTEM SHALL lay out the maker screen on narrow viewports (for example at or
+below 600 pixels wide, covering 375x667, 390x844, and 360x800) so that the top of the name
+input falls within the first screen, at less than the viewport height minus 80 pixels,
+without the hero music box pushing it below the fold. On narrow screens THE SYSTEM SHALL make
+the hero music box much smaller or move it after the form and tighten the hero spacing. The
+narrow-screen stylesheet rule SHALL shrink or reorder the hero art below the form rather than
+leave it at its desktop size above the form. Nothing SHALL overlap, there SHALL be no sideways
+scroll at 320 pixels, and the Versailles look on desktop SHALL stay unchanged.
 
 ### R16. Run the tests in continuous integration and keep the generators inside the valid domain
 

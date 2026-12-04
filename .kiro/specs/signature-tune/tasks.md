@@ -957,3 +957,54 @@ routing, CI, and the music box are not changed.
   real capitals and symbols still overflowed. Do not update public test counts or the Kiro table
   yet.
   - _Requirements: R9.6, R13.12, R13.13, R13.14_
+
+## Phase 19: Five interaction and layout fixes from outside review of build 98b5d47 (session 20)
+
+- [x] 19.1 Spec first: add acceptance criteria for all five findings to `requirements.md` under
+  the right requirements (R8.8a and R8.8b for the music-box clip and keyhole stem, R8.9a and
+  R8.9b for the play-screen replay swap and the cipher-demo focus swap, R14.11 for the
+  in-flight prefetch dedupe, R12.14 for the cipher-demo reset, R15.17 for the phone layout),
+  and this Phase 19 to `tasks.md`.
+  - _Requirements: R8.8, R8.9, R12.13, R14.5, R15.17_
+- [x] 19.2 Music-box clip and keyhole (write failing tests first, confirm they fail): in
+  `tests/music-box-motion.test.js`, assert the drum clip-path is on a static wrapper group
+  whose child carries the `music-box-pins` animation class (the clip element is not the same
+  element that is animated), and assert no keyhole stem element remains under the drum. Fix
+  `src/ornament.js`: put `clip-path` on a static wrapper group and move the pins into an inner
+  group that carries the `music-box-pins` class; remove the keyhole stem rect so nothing
+  crosses the drum or casket edges. Reduced motion stays still.
+  - _Requirements: R8.8, R8.8a, R8.8b_
+- [x] 19.3 Focus on the play screen and the cipher demo (write failing tests first): extend the
+  focus tests so replay -> Stop moves focus on the play screen, and the cipher demo's
+  "Play these notes" <-> Stop swap moves focus both ways through `moveFocusOnSwap`. Fix
+  `src/app.js` so the play-screen `onStateChange(active)` handles replay -> Stop (and any other
+  swap that hides the focused control), and `src/cipher-demo.js` calls `moveFocusOnSwap` on
+  both the play->stop and stop->play swaps.
+  - _Requirements: R8.9, R8.9a, R8.9b_
+- [x] 19.4 Early-tap double render (write failing test first): assert that when a prefetch is
+  in flight for a song and prepare() is called for the same song, exactly one worker render is
+  posted and prepare() resolves with that render's buffer. Fix `src/audio.js`: track the
+  in-flight prefetch promise per content key; prepare() awaits an in-flight prefetch for the
+  same song and reuses its raw result (at the render's own sample rate) instead of posting a
+  second worker render.
+  - _Requirements: R14.5, R14.10, R14.11_
+- [x] 19.5 Cipher demo reset when another playback starts (write failing test first): assert
+  the cipher demo resets its Play button, clears its status, and removes its row highlight when
+  another playback takes over or its audio is stopped by someone else. Fix `src/cipher-demo.js`
+  to expose a `reset()`/`stop()` and wire it in `src/app.js` so it runs whenever another
+  playback starts (for example through the active-player mechanism or an event).
+  - _Requirements: R12.13, R12.14_
+- [x] 19.6 Phone layout (write failing CSS test first): assert the narrow-screen rule
+  (max-width about 600px) shrinks or hides the hero art and moves it below the form. Fix
+  `styles/main.css` (and `index.html` only if needed) so the top of the name input is within
+  the first screen (top < viewport height minus 80px) at 375x667, 390x844, and 360x800, with
+  nothing overlapping and no sideways scroll at 320px, keeping the desktop Versailles look
+  unchanged. This session did not start a browser: the CSS test passes and a hand estimate of
+  the name-input top is recorded in `evidence/phone-layout.txt`, clearly labelled as an
+  estimate, for a real headless-Chrome measurement to confirm later.
+  - _Requirements: R15.17, R8.3_
+- [x] 19.7 Run `npm test` (and PROP_SEED 91 and 4242) and `node scripts/check-public-copy.mjs`;
+  all must pass. Regenerate `evidence/test-results.txt` from a real run, update
+  `evidence/traceability.md`, and append a dated Session 20 entry to
+  `evidence/development-log.md`. Do not update public test counts or the Kiro table yet.
+  - _Requirements: R9.6_

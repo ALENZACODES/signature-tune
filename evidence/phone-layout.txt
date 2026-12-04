@@ -1,0 +1,56 @@
+Phone layout: top of the name input on narrow screens (R15.17)
+Session 20, December 2026.
+
+STATUS: ESTIMATE ONLY. The numbers below are computed by hand from the CSS box
+sizes in styles/main.css. They are NOT a browser measurement. A real pixel
+measurement from a headless-Chrome run is added by a separate check later; this
+session did not start any browser.
+
+Requirement: at 375x667, 390x844, and 360x800 the top of the name input (id
+name-input) must fall within the first screen, i.e. top < viewport height - 80 px.
+
+What changed this session:
+- The "Your card" preview (.make-right) was moved inside the maker form, after
+  the name/message/sender/full-greeting fields but before the Print and Copy
+  actions. It no longer uses order:-1 to sit above the whole form, so it no
+  longer pushes the name input down on narrow screens. On wide screens
+  (>= 900px) the form becomes a grid and the preview takes the sticky right
+  column, so the desktop look is unchanged.
+- A new @media (max-width: 600px) rule shrinks the hero music box to
+  max-width 140px (max-height 120px on .hero-art), moves the art below the hero
+  text (order), and tightens the hero spacing (hero-grid gap 0.5rem, make-hero
+  margin-bottom 1.25rem). Because the art is ordered AFTER the text, it does not
+  sit above the name input at all.
+
+Hand estimate of the name input top (all three widths are <= 480px, so the
+<=600px and <=480px rules both apply; root font-size 16px, body 19px):
+
+  Header (.site-header)
+    padding-top 2.6rem                      41.6
+    wordmark 2.5rem, line-height 1.05       ~42
+    tagline margin-top 0.25rem + text        4 + 32
+    ::after divider: margin 1rem + 2px       18
+    padding-bottom 1.6rem                    25.6
+                                   subtotal  ~163
+
+  main padding-top 1rem (<=480)             16
+  make-hero padding-top 1.9rem (<=480)      30.4
+  screen-heading 2rem + margin-bottom 0.5rem 35 + 8
+  intro 1.2rem, up to ~3 wrapped lines      ~92  (worst case)
+  make-hero padding-bottom 1.6rem (<=480)   25.6
+  make-hero margin-bottom 1.25rem (<=600)   20
+  first field label + margin-bottom 0.35rem ~30 + 5.6
+
+  Estimated name input top (worst case, intro = 3 lines): ~426 px
+  (With the intro wrapping to 2 lines the estimate is ~396 px.)
+
+Thresholds (viewport height - 80):
+  375x667  ->  587  : 426 < 587  OK  (margin ~161 px)
+  390x844  ->  764  : 426 < 764  OK  (margin ~338 px)
+  360x800  ->  720  : 426 < 720  OK  (margin ~294 px)
+
+Conclusion (estimate): on all three phone sizes the top of the name input is
+comfortably within the first screen, with the tightest case (375x667) leaving
+about 160 px of headroom. A browser measurement should be recorded here later to
+confirm; these are hand-computed box sums, not measured pixels, and treat text
+line counts and default line-height as approximations.
