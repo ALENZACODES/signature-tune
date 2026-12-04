@@ -1,0 +1,396 @@
+/* Signature Tune styles.
+   White stationery, a music box, a greeting card. Ink Blue (#011F5B) and
+   Seam Red (#990000) on white, nothing else. Dashed red seams are the stitches.
+   Serif for the wordmark and names; sans-serif for the interface. 16px minimum.
+   Local system fonts only; no web fonts. */
+
+:root {
+  --ink-blue: #011F5B;
+  --seam-red: #990000;
+  --white: #FFFFFF;
+
+  --serif: Georgia, "Times New Roman", "Iowan Old Style", Palatino, serif;
+  --sans: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+
+  --max-width: 760px;
+  --radius: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* The hidden attribute must win over the button/display rules below. */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--ink-blue);
+  font-family: var(--sans);
+  font-size: 1.125rem; /* 18px base, comfortably above the 16px minimum */
+  line-height: 1.55;
+  padding: 0;
+}
+
+/* Keyboard access */
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  background: var(--white);
+  color: var(--ink-blue);
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ink-blue);
+  z-index: 10;
+}
+.skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--seam-red);
+  outline-offset: 2px;
+}
+
+/* Header */
+.site-header {
+  text-align: center;
+  padding: 2rem 1rem 1rem;
+  border-bottom: 1px solid rgba(1, 31, 91, 0.25);
+}
+.wordmark {
+  font-family: var(--serif);
+  font-size: 2.25rem;
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+.tagline {
+  font-family: var(--serif);
+  font-style: italic;
+  margin: 0.35rem 0 0;
+  color: rgba(1, 31, 91, 0.8);
+}
+
+main {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+main:focus {
+  outline: none;
+}
+
+.screen-heading {
+  font-family: var(--serif);
+  font-size: 2rem;
+  margin: 0.5rem 0 0.5rem;
+}
+.intro {
+  margin: 0 0 1.5rem;
+  max-width: 48ch;
+}
+.section-label {
+  font-family: var(--sans);
+  font-size: 1rem;
+  text-transform: none;
+  font-weight: 700;
+  margin: 1.5rem 0 0.5rem;
+  color: rgba(1, 31, 91, 0.9);
+}
+
+/* Form */
+.field {
+  margin: 0 0 1.25rem;
+}
+label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+input[type="text"],
+textarea {
+  width: 100%;
+  font-family: var(--sans);
+  color: var(--ink-blue);
+  background: var(--white);
+  border: 1px solid rgba(1, 31, 91, 0.55);
+  border-radius: var(--radius);
+  padding: 0.65rem 0.75rem;
+  font-size: 1.125rem;
+}
+.name-input {
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  padding: 0.6rem 0.75rem;
+}
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+input:focus,
+textarea:focus {
+  border-color: var(--ink-blue);
+}
+.count {
+  margin: 0.3rem 0 0;
+  font-size: 1rem;
+  color: rgba(1, 31, 91, 0.7);
+}
+.warning,
+.form-error {
+  color: var(--seam-red);
+  font-weight: 700;
+  margin: 0.4rem 0 0;
+}
+
+/* Buttons */
+.btn {
+  font-family: var(--sans);
+  font-size: 1.125rem;
+  padding: 0.7rem 1.25rem;
+  border-radius: var(--radius);
+  border: 2px solid var(--ink-blue);
+  min-height: 48px;
+  min-width: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.btn-primary {
+  background: var(--ink-blue);
+  color: var(--white);
+}
+.btn-primary:hover {
+  background: var(--white);
+  color: var(--ink-blue);
+}
+.btn-secondary {
+  background: var(--white);
+  color: var(--ink-blue);
+}
+.btn-secondary:hover {
+  background: rgba(1, 31, 91, 0.06);
+}
+.btn-big {
+  font-size: 1.4rem;
+  padding: 1rem 2rem;
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+
+.playback-controls,
+.actions,
+.reveal-controls,
+.play-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0.75rem 0;
+}
+
+.copy-status,
+.audio-note {
+  color: var(--seam-red);
+  font-weight: 700;
+}
+.audio-note {
+  margin: 0.5rem 0;
+}
+
+/* Tune strip */
+.tune-strip-host {
+  border: 1px solid rgba(1, 31, 91, 0.25);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+  overflow-x: auto;
+  background: var(--white);
+  min-height: 72px;
+}
+.tune-strip-host svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Card preview */
+.card-host {
+  border: 1px dashed var(--seam-red);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  background: var(--white);
+  overflow-x: auto;
+}
+.card-host svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+/* How it works */
+.how-it-works {
+  margin: 2rem 0;
+  border: 1px solid rgba(1, 31, 91, 0.25);
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem;
+}
+.how-it-works summary {
+  font-weight: 700;
+  font-size: 1.2rem;
+  padding: 0.5rem 0;
+}
+.how-body h3 {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  margin: 1rem 0 0.25rem;
+}
+.how-body p {
+  margin: 0 0 0.75rem;
+  max-width: 56ch;
+}
+
+/* Play screen */
+.play-for {
+  font-family: var(--sans);
+  color: rgba(1, 31, 91, 0.75);
+  margin: 1rem 0 0;
+}
+.play-name {
+  font-family: var(--serif);
+  font-size: 2.6rem;
+  margin: 0.2rem 0 1rem;
+  word-break: break-word;
+}
+.reveal-area {
+  margin: 1.5rem 0;
+  border-top: 2px dashed var(--seam-red);
+  padding-top: 1rem;
+}
+.reveal-text {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  min-height: 2.5em;
+  margin: 0.5rem 0;
+  word-break: break-word;
+}
+.play-sender {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.25rem;
+  margin: 1rem 0;
+}
+.make-your-own {
+  margin-top: 2rem;
+}
+.text-link {
+  color: var(--seam-red);
+  font-weight: 700;
+}
+
+/* Five parts, one song */
+.five-parts {
+  margin: 2.5rem 0 0;
+  border-top: 1px solid rgba(1, 31, 91, 0.25);
+  padding-top: 1.5rem;
+}
+.five-parts-intro {
+  margin: 0 0 1rem;
+}
+.parts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+}
+.part {
+  border: 1px solid var(--ink-blue);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem;
+  background: var(--white);
+  font-weight: 700;
+  font-size: 1rem;
+}
+/* Dashed red stitches joining the parts. */
+.part:not(:last-child)::after {
+  content: "";
+  display: inline-block;
+  width: 1.75rem;
+  height: 0;
+  margin: 0 0.2rem;
+  border-top: 2px dashed var(--seam-red);
+  vertical-align: middle;
+}
+
+/* Footer */
+.site-footer {
+  text-align: center;
+  padding: 2rem 1rem;
+  border-top: 1px solid rgba(1, 31, 91, 0.25);
+  color: rgba(1, 31, 91, 0.85);
+  font-size: 1rem;
+}
+
+/* Print-only card holder: hidden on screen, shown only in print. */
+.print-card {
+  display: none;
+}
+
+/* Small screens: keep usable at 320px. */
+@media (max-width: 420px) {
+  .wordmark { font-size: 1.9rem; }
+  .screen-heading { font-size: 1.6rem; }
+  .play-name { font-size: 2rem; }
+  .name-input { font-size: 1.4rem; }
+  main { padding: 1rem 0.85rem 2.5rem; }
+  .btn { width: 100%; }
+  .playback-controls .btn,
+  .actions .btn,
+  .play-start .btn,
+  .reveal-controls .btn { width: 100%; }
+  .copy-status { width: 100%; }
+}
+
+/* Respect reduced motion: nothing animates, but make the intent explicit. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print: show only the finished card, hide everything else. The card SVG uses
+   explicit fills, so it prints without background graphics enabled. */
+@media print {
+  body > *:not(.print-card) {
+    display: none !important;
+  }
+  .print-card {
+    display: block !important;
+    margin: 0;
+    padding: 0;
+  }
+  .print-card svg {
+    width: 150mm;
+    height: 100mm;
+    display: block;
+  }
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+}

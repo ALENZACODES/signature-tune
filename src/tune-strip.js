@@ -26,6 +26,7 @@ const DURATION_MAX = Math.max(...DURATIONS);
  * @param {Document} [options.document] DOM document (defaults to global document)
  * @param {number} [options.height] strip height in pixels
  * @param {number} [options.noteSpacing] horizontal spacing between notes
+ * @param {number} [options.noteRadius] base note radius in pixels
  * @returns {SVGElement}
  */
 export function buildTuneStrip(name, options = {}) {
@@ -35,8 +36,9 @@ export function buildTuneStrip(name, options = {}) {
   }
   const height = options.height || 56;
   const noteSpacing = options.noteSpacing || 18;
-  const padX = 12;
-  const padY = 10;
+  const baseRadius = options.noteRadius || 3;
+  const padX = options.padX || 12;
+  const padY = options.padY || 10;
 
   const events = encode(name);
   const width = padX * 2 + Math.max(1, events.length) * noteSpacing;
@@ -87,8 +89,8 @@ export function buildTuneStrip(name, options = {}) {
     const cy = bottomY - pitchFraction * (bottomY - topY);
     // Longer notes are a touch wider.
     const durationFraction = (event.duration - DURATION_MIN) / durationSpan;
-    const rx = 3 + durationFraction * 2.5;
-    const ry = 3;
+    const rx = baseRadius + durationFraction * (baseRadius * 0.8);
+    const ry = baseRadius;
 
     const note = doc.createElementNS(SVG_NS, 'ellipse');
     note.setAttribute('cx', String(cx));

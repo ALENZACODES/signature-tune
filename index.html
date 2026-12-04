@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Signature Tune</title>
+  <meta name="description" content="Type a name and hear its melody. Add a message and turn it into a card.">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <p class="wordmark">Signature Tune</p>
+    <p class="tagline">Every name has a tune.</p>
+  </header>
+
+  <main id="main" tabindex="-1">
+
+    <!-- Make screen -->
+    <section id="make-screen" class="screen" hidden>
+      <h1 class="screen-heading">Every name has a tune.</h1>
+      <p class="intro">Type a name and hear its melody. Add a message and turn it into a card.</p>
+
+      <form id="make-form" novalidate autocomplete="off">
+        <div class="field">
+          <label for="name-input">Who is this for?</label>
+          <input id="name-input" class="name-input" type="text" inputmode="text" maxlength="48" aria-describedby="name-count">
+          <p class="count" id="name-count" aria-live="polite">0 of 24</p>
+        </div>
+
+        <div class="tune-area">
+          <h2 class="section-label">Its tune</h2>
+          <div id="tune-strip-host" class="tune-strip-host" aria-hidden="true"></div>
+          <div class="playback-controls" role="group" aria-label="Melody playback">
+            <button type="button" id="make-play" class="btn btn-primary">Hear your tune</button>
+            <button type="button" id="make-stop" class="btn btn-secondary" hidden>Stop</button>
+            <button type="button" id="make-replay" class="btn btn-secondary" hidden>Play again</button>
+          </div>
+          <p id="make-audio-note" class="audio-note" role="status" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="message-input">What would you like to say?</label>
+          <textarea id="message-input" class="message-input" rows="3" maxlength="160" aria-describedby="message-count message-warning"></textarea>
+          <p class="count" id="message-count" aria-live="polite">0 of 80</p>
+          <p class="warning" id="message-warning" role="alert" hidden>This message is a little too long for the card. Try shortening it.</p>
+        </div>
+
+        <div class="field">
+          <label for="sender-input">From</label>
+          <input id="sender-input" class="sender-input" type="text" maxlength="48" aria-describedby="sender-count">
+          <p class="count" id="sender-count" aria-live="polite">0 of 24</p>
+        </div>
+
+        <p class="form-error" id="make-error" role="alert" hidden></p>
+
+        <div class="actions" role="group" aria-label="Card actions">
+          <button type="button" id="make-print" class="btn btn-primary">Print your card</button>
+          <button type="button" id="make-copy" class="btn btn-secondary">Copy link</button>
+          <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+
+      <section class="card-preview" aria-label="Card preview">
+        <h2 class="section-label">Your card</h2>
+        <div id="card-preview-host" class="card-host"></div>
+      </section>
+
+      <details class="how-it-works">
+        <summary>How it works</summary>
+        <div class="how-body">
+          <h3>How a name becomes a tune</h3>
+          <p>Each letter gets its own note. There are ten notes and three note lengths, which makes thirty slots in all. A goes to the first slot, B to the next, and so on through Z. Spaces and a few marks fill the last slots.</p>
+          <p>Because the letters always map to the same notes, the same name always makes the same little tune. Type a name twice and you hear the same melody both times.</p>
+          <h3>Letters from other alphabets and emoji</h3>
+          <p>Letters from other writing systems and emoji still get a note each, so every name has a tune. Only A to Z can be read back from the notes alone. The real text is always kept safe in the card link, so nothing is lost.</p>
+          <h3>How the card carries the message</h3>
+          <p>Your whole greeting is packed into the card link and turned into a scan code on the paper. When someone scans the card, their phone opens this page and plays the song. There is no server and no account. The card carries its own song.</p>
+          <h3>One honest note</h3>
+          <p>Your greeting is stored in the card link. Anyone with the link can open it. Do not include sensitive information.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- Play screen -->
+    <section id="play-screen" class="screen" hidden>
+      <p class="play-for">A tune for</p>
+      <h1 id="play-name" class="play-name"></h1>
+
+      <div id="play-tune-host" class="tune-strip-host" aria-hidden="true"></div>
+
+      <div class="play-start">
+        <button type="button" id="play-start" class="btn btn-primary btn-big">Tap to play</button>
+        <button type="button" id="play-stop" class="btn btn-secondary" hidden>Stop</button>
+        <button type="button" id="play-replay" class="btn btn-secondary" hidden>Play again</button>
+      </div>
+
+      <p id="play-audio-note" class="audio-note" role="status" hidden></p>
+
+      <div class="reveal-area">
+        <h2 class="section-label">Message</h2>
+        <p id="reveal-text" class="reveal-text" aria-live="polite"></p>
+        <div class="reveal-controls">
+          <button type="button" id="play-silent" class="btn btn-secondary">Reveal without sound</button>
+          <button type="button" id="play-full" class="btn btn-secondary">Read message</button>
+        </div>
+      </div>
+
+      <p id="play-sender" class="play-sender" hidden></p>
+
+      <p class="make-your-own">
+        <a id="make-own-link" href="." class="text-link">Make your own card</a>
+      </p>
+    </section>
+
+    <!-- Damaged card screen -->
+    <section id="damaged-screen" class="screen" hidden>
+      <h1 class="screen-heading">This card could not be opened.</h1>
+      <p class="intro">Try scanning it again or ask the sender for a new card.</p>
+      <p>
+        <a id="damaged-make-link" href="." class="btn btn-primary">Make a card</a>
+      </p>
+    </section>
+
+    <!-- Five parts, one song -->
+    <section class="five-parts" aria-label="Five parts, one song">
+      <h2 class="section-label">Five parts, one song</h2>
+      <p class="five-parts-intro">Signature Tune joins five small machines into one card.</p>
+      <ol class="parts-list">
+        <li class="part">Letter cipher</li>
+        <li class="part">Music box</li>
+        <li class="part">Paper card</li>
+        <li class="part">Scan code</li>
+        <li class="part">Link as storage</li>
+      </ol>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>John Khan. Toronto, Ontario. Built with Kiro.</p>
+  </footer>
+
+  <!-- Print-only card target -->
+  <div id="print-card" class="print-card" aria-hidden="true"></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
