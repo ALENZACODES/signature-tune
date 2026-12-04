@@ -1603,3 +1603,61 @@ No product code, tests, styles, or public pages changed.
 - `npm test`: 177 tests, 177 passed, 0 failed. Count unchanged, so
   `evidence/test-results.txt` was not regenerated.
 - `node scripts/check-public-copy.mjs`: no violations.
+
+## Session 18: guard emoji names against the scan code at real font width (2026-12-04)
+
+A live browser check after Session 15 found that an all-emoji name still ran under the scan
+code, even though the earlier wide-name fix (Session 15, R13.12) handled full-width East Asian
+names, wide Latin names, and a 24-code-point emoji name. A name of twelve 😀 (allowed, the name
+limit is 24) reached x = 115.4 mm in a real Chrome render while the scan box starts at x = 106
+mm, and no `textLength` guard was written. The other wide cases measured clear: アレクサンドラ ended
+at 79.9 mm, 中文字音楽音楽音楽 at 94.5 mm, twenty W at 100.7 mm. The cipher, codec, arranger, audio,
+routing, CI, and styles were not changed.
+
+### Why the Session 15 fix missed this
+
+`src/card.js` counted emoji at 1.0 em in its width estimate (`charAdvanceFactor` returned
+`1.0 / SERIF_ADVANCE`). Colour emoji fonts draw each emoji about 1.25 to 1.35 em wide, so the
+estimate stayed under the column width for twelve emoji and the hard overflow guard (which only
+armed when the estimate exceeded the full column) never triggered. The twenty-four emoji name
+happened to overflow the estimate and did get the guard, which is why the earlier test passed
+while twelve emoji still collided.
+
+### Spec
+
+- `requirements.md`: added R13.13. The width estimate counts each emoji (including an emoji with
+  a variation selector and a ZWJ sequence, counted once per grapheme cluster where the platform
+  exposes segmentation, otherwise per code point) at no less than 1.35 em, and the `textLength`
+  guard arms whenever the estimate for the name or the sender exceeds 92 percent of its column
+  width.
+- `tasks.md`: added Phase 17 covering the criterion, the tests, the fix, and the checks.
+
+### Tests (written first, confirmed failing on the old code)
+
+- `tests/wide-name-card.test.js`: added cases for twelve 😀, twenty-four 😀, a mixed emoji string
+  (👋🎁✉️ repeated), and a repeated ZWJ family emoji, each asserting that either the estimate at
+  1.35 em per emoji grapheme stays inside the column or a `textLength` no wider than the column is
+  written; and an emoji sender case. The two new tests failed on the old code (the twelve-emoji
+  name rendered its right edge well past the scan box at 1.35 em per emoji, with no guard).
+
+### Fix
+
+- `src/card.js`: `charAdvanceFactor` now returns ~1.35 em for emoji (new `EMOJI_EM` constant); a
+  new `displayUnits` helper counts one unit per grapheme cluster through `Intl.Segmenter` where
+  available, and otherwise folds a run of emoji-related code points (base emoji, variation
+  selectors, ZWJ, skin-tone modifiers, regional indicators) into one unit, so a ZWJ family emoji
+  counts once. The name and sender overflow guards now arm at 92 percent of the column
+  (`GUARD_FRACTION`) when the content has emoji or full-width glyphs whose real width can exceed
+  the estimate (`hasWideGlyphs`); a string of ordinary Latin letters keeps the old "only when it
+  overflows the column" threshold, so ordinary names and the wide-Latin W case are drawn exactly
+  as before (verified: identical font sizes and no added `textLength`).
+
+### Checks
+
+- `npm test`: 179 tests, 179 passed, 0 failed (two new tests added; `evidence/test-results.txt`
+  regenerated from this run, which recorded 177 last session).
+- Property suites run with PROP_SEED 91 and 4242: all 19 property tests passed for each seed.
+- `node scripts/check-public-copy.mjs`: scanned 27 public files, no violations.
+- `evidence/traceability.md` R13 row updated for R13.13; the test-count claim updated from 177
+  to 179 in README.md, KIRO.md, judges.html, and docs/devpost-draft.md; Session 18 added to the
+  KIRO.md session table and the judges-page session summary.

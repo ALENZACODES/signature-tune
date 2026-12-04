@@ -67,6 +67,7 @@ UTC-5, so these fall on 4 December 2026 in local time.
 | id not recorded | Make CI actually run the tests and keep the generators valid | 2026-12-04 (session 14) |
 | id not recorded | Fix interaction, print, layout, and playback defects from outside review | 2026-12-04 (session 15) |
 | sess_287f18b5-2b44-4d72-a35e-d31a8f7254bd | Match the sample audio and every public claim to the live build | 2026-12-04 (session 16) |
+| sess_0ca714ae-c998-4629-ac24-32c30138d49b | Guard emoji names against the scan code at real font width | 2026-12-04 (session 18) |
 
 These later sessions (visual polish, two sound passes, the palace look, the
 documentation, the cipher decoder, and the documents-and-evidence session)
@@ -271,7 +272,7 @@ log line.
 
 From a fresh run of `npm test`:
 
-- 177 tests, 177 passing, 0 failing.
+- 179 tests, 179 passing, 0 failing.
 - The suite covers the correctness properties P1 through P12. The serialization,
   capacity, decoding, playback, full-song, and note-decoding properties (P4, P5,
   P6, P7, P8, P10, P11, P12) each run 200 seeded cases plus fixed regression

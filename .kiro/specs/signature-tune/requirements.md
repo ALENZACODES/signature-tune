@@ -486,6 +486,19 @@ code box or its quiet zone. The same width estimate and overflow guard SHALL app
 sender line. This SHALL hold for names such as アレクサンドラ, 中文字音楽音楽音楽, and
 WWWWWWWWWWWWWWWWWWWW, and for a maximum-length emoji name.
 
+13.13. THE SYSTEM SHALL count each emoji (including an emoji with a variation selector and
+a zero-width-joiner sequence, counted once per grapheme cluster where the platform exposes
+grapheme segmentation, and otherwise per code point) at no less than 1.35 em when it
+estimates the width of the name or the sender line, because colour emoji fonts draw each
+emoji about 1.25 to 1.35 em wide, so a per-code-point count at one em under-counts the drawn
+width. WHEN the width estimate for the name or the sender exceeds 92 percent of its column
+width, THE SYSTEM SHALL set that element's `textLength` (no wider than the column) with
+`lengthAdjust="spacingAndGlyphs"`, so a real font drawing emoji wider than the estimate
+cannot push the name or the sender into the scan-code box or its quiet zone. This SHALL hold
+for a name of twelve identical emoji, a maximum-length (twenty-four code point) emoji name, a
+mixed emoji string, and a repeated zero-width-joiner family emoji, and the same estimate and
+guard SHALL apply to the sender line.
+
 ### R14. Responsive playback
 
 **User story:** As a recipient or a sender, I want the song to start quickly and smoothly

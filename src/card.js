@@ -90,11 +90,62 @@ const LEFT_X = 18;
 const SERIF_ADVANCE = 0.62;
 const SANS_ADVANCE = 0.58;
 
+// Emoji advance as a fraction of an em. Colour emoji fonts draw each emoji about
+// 1.25 to 1.35 em wide; counting them at 1.35 em keeps the width estimate from
+// under-counting, so the textLength guard arms before a real render can push a
+// name or sender into the scan code. An all-emoji name estimated at one em was
+// what let twelve emoji run under the scan code before this fix (R13.13).
+const EMOJI_EM = 1.35;
+
+// Arm the overflow guard when the estimate reaches this fraction of the column
+// width, so real font differences (emoji drawn wider than estimated) cannot push
+// text into the scan box or its quiet zone. (R13.13)
+const GUARD_FRACTION = 0.92;
+
+/**
+ * Is this code point part of an emoji presentation (base emoji, regional
+ * indicator, variation selector, or zero-width joiner)? Used both to apply the
+ * emoji em width and to treat a ZWJ/variation-selector sequence as one wide
+ * glyph when grapheme segmentation is unavailable.
+ * @param {number} cp
+ * @returns {boolean}
+ */
+function isEmojiCodePoint(cp) {
+  return (
+    (cp >= 0x1F000 && cp <= 0x1FAFF) || (cp >= 0x2600 && cp <= 0x27BF) ||
+    (cp >= 0x1F1E6 && cp <= 0x1F1FF) || cp === 0x200D || cp === 0xFE0F ||
+    cp === 0xFE0E || cp === 0x20E3 || (cp >= 0x1F3FB && cp <= 0x1F3FF)
+  );
+}
+
+/**
+ * Does the string contain emoji or full-width East Asian glyphs, whose real
+ * drawn width can exceed a per-character estimate depending on the font? For
+ * such strings the overflow guard arms at the tighter GUARD_FRACTION; a string
+ * of ordinary Latin letters, whose estimate is reliably generous, keeps the
+ * plain "only when it overflows the column" threshold so ordinary names are
+ * drawn exactly as before (no added textLength). (R13.13)
+ * @param {string} str
+ * @returns {boolean}
+ */
+function hasWideGlyphs(str) {
+  for (const ch of str) {
+    const cp = ch.codePointAt(0);
+    const fullWidth =
+      (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0xA4CF) ||
+      (cp >= 0xAC00 && cp <= 0xD7A3) || (cp >= 0xF900 && cp <= 0xFAFF) ||
+      (cp >= 0x3000 && cp <= 0x303F) || (cp >= 0x3040 && cp <= 0x30FF) ||
+      (cp >= 0xFF00 && cp <= 0xFF60) || (cp >= 0x20000 && cp <= 0x3FFFD);
+    if (fullWidth || isEmojiCodePoint(cp)) return true;
+  }
+  return false;
+}
+
 /**
  * Per-character width factor (relative to a base narrow Latin letter) for width
- * estimation. Full-width East Asian characters and emoji take about a full em;
- * wide Latin capitals (W, M) and similar take more room than average. Counting
- * these wider keeps the estimate from under-counting a name's real drawn width,
+ * estimation. Full-width East Asian characters take about a full em; emoji take
+ * about 1.35 em (colour emoji fonts draw wider than one em); wide Latin capitals
+ * (W, M) and similar take more room than average. Counting these wider keeps the estimate from under-counting a name's real drawn width,
  * which is what let wide names run under the scan code before this fix.
  *
  * The returned factor multiplies the base advance (SERIF_ADVANCE/SANS_ADVANCE),
@@ -113,15 +164,50 @@ function charAdvanceFactor(ch) {
   const emoji =
     (cp >= 0x1F000 && cp <= 0x1FAFF) || (cp >= 0x2600 && cp <= 0x27BF) ||
     (cp >= 0x1F1E6 && cp <= 0x1F1FF);
-  if (fullWidth || emoji) return 1.0 / SERIF_ADVANCE; // about one em wide
+  if (emoji) return EMOJI_EM / SERIF_ADVANCE;      // ~1.35 em (colour emoji fonts)
+  if (fullWidth) return 1.0 / SERIF_ADVANCE;        // about one em wide
   // Wide Latin capitals relative to the base narrow advance.
   if (ch === 'W' || ch === 'M' || ch === 'W'.toLowerCase()) return 0.8 / SERIF_ADVANCE;
   return 1;
 }
 
 /**
+ * Split a string into display units for width estimation: one unit per grapheme
+ * cluster where the platform exposes Intl.Segmenter, otherwise per code point,
+ * except that a run of emoji-related code points (base emoji, variation
+ * selectors, zero-width joiners, skin-tone modifiers, regional indicators) is
+ * folded into a single unit so a ZWJ sequence or a variation-selector emoji
+ * counts once, not once per component. Each unit is represented by its first
+ * code point, which carries the width class for charAdvanceFactor.
+ * @param {string} str
+ * @returns {string[]} array of single-code-point strings, one per display unit
+ */
+function displayUnits(str) {
+  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+    const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    const units = [];
+    for (const { segment } of seg.segment(str)) {
+      units.push(String.fromCodePoint(segment.codePointAt(0)));
+    }
+    return units;
+  }
+  // Fallback: fold adjacent emoji-related code points into one unit.
+  const units = [];
+  let prevEmoji = false;
+  for (const ch of str) {
+    const cp = ch.codePointAt(0);
+    const emoji = isEmojiCodePoint(cp);
+    if (emoji && prevEmoji) continue; // same cluster as the previous emoji unit
+    units.push(ch);
+    prevEmoji = emoji;
+  }
+  return units;
+}
+
+/**
  * Estimate the drawn width of a string at a font size, counting wide and
- * full-width characters as wider than narrow Latin letters.
+ * full-width characters as wider than narrow Latin letters, and emoji at ~1.35
+ * em per grapheme cluster.
  * @param {string} content
  * @param {number} fontSize
  * @param {number} advance base advance (SERIF_ADVANCE or SANS_ADVANCE)
@@ -129,7 +215,7 @@ function charAdvanceFactor(ch) {
  */
 function estimateTextWidth(content, fontSize, advance = SANS_ADVANCE) {
   let units = 0;
-  for (const ch of content) units += advance * charAdvanceFactor(ch);
+  for (const ch of displayUnits(content)) units += advance * charAdvanceFactor(ch);
   return units * fontSize;
 }
 
@@ -260,10 +346,10 @@ export function buildCard(card, options = {}) {
   while (nameFontSize > 4 && estimateTextWidth(card.name, nameFontSize, SERIF_ADVANCE) > nameColWidth) {
     nameFontSize -= 0.5;
   }
-  // Hard guard: if even at the floor font the estimate still exceeds the column
-  // (for example a very wide full-width name), constrain the drawn glyphs with
-  // textLength + lengthAdjust so the name never reaches the scan-code box or its
-  // quiet zone.
+  // Hard guard: if the estimate reaches 92% of the column width (a wide
+  // full-width or emoji name, where the real font may draw wider than the
+  // estimate), constrain the drawn glyphs with textLength + lengthAdjust so the
+  // name never reaches the scan-code box or its quiet zone. (R13.13)
   const nameEstWidth = estimateTextWidth(card.name, nameFontSize, SERIF_ADVANCE);
   const nameAttrs = {
     x: LEFT_X, y: 56,
@@ -271,7 +357,8 @@ export function buildCard(card, options = {}) {
     'font-size': nameFontSize, 'font-weight': 600, fill: NAVY
   };
   let nameDrawnWidth = nameEstWidth;
-  if (nameEstWidth > nameColWidth) {
+  const nameGuardAt = hasWideGlyphs(card.name) ? nameColWidth * GUARD_FRACTION : nameColWidth;
+  if (nameEstWidth > nameGuardAt) {
     nameAttrs.textLength = nameColWidth;
     nameAttrs.lengthAdjust = 'spacingAndGlyphs';
     nameDrawnWidth = nameColWidth;
@@ -314,7 +401,8 @@ export function buildCard(card, options = {}) {
       'font-size': senderFontSize, fill: NAVY
     };
     let senderDrawnWidth = senderEstWidth;
-    if (senderEstWidth > senderColWidth) {
+    const senderGuardAt = hasWideGlyphs(senderText) ? senderColWidth * GUARD_FRACTION : senderColWidth;
+    if (senderEstWidth > senderGuardAt) {
       senderAttrs.textLength = senderColWidth;
       senderAttrs.lengthAdjust = 'spacingAndGlyphs';
       senderDrawnWidth = senderColWidth;

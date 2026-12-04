@@ -852,3 +852,41 @@ records the CI history honestly.
   regenerate evidence/test-results.txt from a real run; append a dated Session 16 entry to
   evidence/development-log.md.
   - _Requirements: R9.6, R17.1, R17.2, R17.3, R17.4, R17.5_
+
+## Phase 17: Guard emoji names against the scan code at real font width (session 18)
+
+A live browser check after Session 15 found that a name of twelve 😀 emoji (allowed, the
+name limit is 24) still ran under the scan code in a real Chrome render: the name's right
+edge reached x = 115.4 mm while the scan box starts at x = 106 mm, and no `textLength` guard
+was written. Colour emoji fonts draw each emoji about 1.25 to 1.35 em wide, but `src/card.js`
+counted emoji at 1.0 em, so the estimate stayed under the column width and the hard guard
+never triggered. Other wide cases measured clear (アレクサンドラ at 79.9 mm, 中文字音楽音楽音楽 at
+94.5 mm, twenty W at 100.7 mm). This phase makes the width estimate count emoji at no less
+than 1.35 em and arms the `textLength` guard at 92 percent of the column width, so real font
+differences cannot push the name or the sender into the scan box or its quiet zone. Audio,
+cipher, codec, routing, CI, and styles are not changed.
+
+- [x] 17.1 Add acceptance criterion R13.13: the width estimate counts each emoji (including an
+  emoji with a variation selector and a ZWJ sequence, counted once per grapheme cluster where
+  the platform exposes segmentation and otherwise per code point) at no less than 1.35 em, and
+  the `textLength` guard applies whenever the estimate for the name or the sender exceeds 92
+  percent of its column width. Add this Phase 17 to tasks.md.
+  - _Requirements: R13.13_
+- [x] 17.2 Write failing tests first in `tests/wide-name-card.test.js`: twelve 😀, twenty-four
+  😀, a mixed emoji string (👋🎁✉️ repeated), and a repeated ZWJ family emoji; for each, assert
+  that either the estimated width at the chosen font size times 1.35 per emoji stays inside the
+  column, or a `textLength` no wider than the column is written. Confirm they fail on the old
+  code.
+  - _Requirements: R13.13_
+- [x] 17.3 Fix `src/card.js`: count emoji (grapheme clusters where possible) at no less than
+  1.35 em in the width estimate, and arm the `textLength`/`lengthAdjust="spacingAndGlyphs"`
+  guard for the name and the sender whenever the estimate exceeds 92 percent of the column.
+  Keep ordinary names unchanged in look.
+  - _Requirements: R13.13_
+- [x] 17.4 Run `npm test` (and PROP_SEED 91 and 4242) and `node scripts/check-public-copy.mjs`;
+  update the test-count claims to the real numbers in README.md, KIRO.md, judges.html,
+  docs/devpost-draft.md, and evidence/traceability.md; add Session 18 to the Kiro session
+  tables in KIRO.md and judges.html with one honest line; update requirement ranges if they
+  changed; regenerate evidence/test-results.txt from a real run; append a dated Session 18
+  entry to evidence/development-log.md.
+  - _Requirements: R9.6, R13.13_
