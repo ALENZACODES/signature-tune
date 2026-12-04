@@ -97,6 +97,14 @@ export function wireCipherDemo(deps) {
     currentHighlight = -1;
   }
 
+  /** Clear the "Playing ..." status line so it does not linger after playback. */
+  function clearStatus() {
+    if (note) {
+      note.textContent = '';
+      note.hidden = true;
+    }
+  }
+
   /** Show the Play button (not sounding). */
   function showPlay() {
     if (playBtn) playBtn.hidden = false;
@@ -133,6 +141,7 @@ export function wireCipherDemo(deps) {
     if (input.value !== cleaned) input.value = cleaned;
     if (deps.stopNotes) deps.stopNotes();
     showPlay();
+    clearStatus();
     render(input.value);
   });
 
@@ -140,6 +149,7 @@ export function wireCipherDemo(deps) {
     if (deps.stopNotes) deps.stopNotes();
     clearHighlight();
     showPlay();
+    clearStatus();
   }
 
   if (stopBtn) {
@@ -165,6 +175,7 @@ export function wireCipherDemo(deps) {
         onDone: () => {
           clearHighlight();
           showPlay();
+          clearStatus();
         }
       };
       const started = await deps.playNotes(song, hooks);

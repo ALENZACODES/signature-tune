@@ -30,6 +30,8 @@ import {
   SENDER_MAX
 } from './codec.js';
 import { previewState, errorPlacement, copyResult } from './make-helpers.js';
+import { moveFocusOnSwap } from './control-focus.js';
+import { syncPrintCard } from './print-sync.js';
 import { buildTuneStrip } from './tune-strip.js';
 import { buildCard } from './card.js';
 import { buildFivePartsDiagram, buildTornCard } from './diagrams.js';
@@ -73,6 +75,15 @@ function disposeActivePlayer() {
     activePlayer = null;
   }
   singAlong.cancel();
+}
+
+// The current valid card for printing, if any. Kept so a browser-menu print
+// (Ctrl+P) renders the current card rather than a stale or blank one.
+let currentPrintCard = null;
+
+function updatePrintCard(card) {
+  currentPrintCard = card || null;
+  syncPrintCard({ document: doc, body: doc.body, card: currentPrintCard, buildCard });
 }
 
 // ---------- routing ----------
@@ -203,6 +214,10 @@ function updateMakePreview() {
   const fallback = $('copy-fallback');
   if (fallback) fallback.hidden = true;
 
+  // Keep the hidden print card in sync so a browser-menu print (Ctrl+P) prints
+  // the current card. When nothing is printable, clear it so the page prints.
+  updatePrintCard(printable ? state.card : null);
+
   return { printable, card: printable ? state.card : null };
 }
 
@@ -228,8 +243,19 @@ async function makeHearTune() {
     ...makeTimerDeps(),
     audio: ready ? audio : null,
     onStateChange: (active) => {
-      $('make-stop').hidden = !active;
-      $('make-replay').hidden = active;
+      const stop = $('make-stop');
+      const replay = $('make-replay');
+      const prevActive = doc.activeElement;
+      stop.hidden = !active;
+      replay.hidden = active;
+      if (active) {
+        // "Play again" hides while playing; if it held focus, move to Stop.
+        // ("Hear your tune" itself stays visible, so focus there is left alone.)
+        moveFocusOnSwap(replay, stop, prevActive);
+      } else {
+        // Stop hid; move focus to Play again.
+        moveFocusOnSwap(stop, replay, prevActive);
+      }
     },
     onDone: () => {
       $('make-replay').hidden = false;
@@ -263,7 +289,14 @@ async function makeHearFullGreeting() {
     ...makeTimerDeps(),
     audio: ready ? audio : null,
     onStateChange: (active) => {
-      $('make-full-stop').hidden = !active;
+      const stop = $('make-full-stop');
+      const fullPlay = $('make-full-play');
+      const prevActive = doc.activeElement;
+      stop.hidden = !active;
+      if (!active) {
+        // The full-greeting Stop hid; return focus to "Hear your full greeting".
+        moveFocusOnSwap(stop, fullPlay, prevActive);
+      }
     }
   });
   activePlayer = makeFullPlayer;
@@ -298,11 +331,7 @@ function wireMake() {
   $('make-print').addEventListener('click', () => {
     const { printable, card } = updateMakePreview();
     if (!printable || !card) return;
-    const built = buildCard(card, { document: doc });
-    if (!built.ok) return;
-    const host = $('print-card');
-    host.replaceChildren();
-    host.appendChild(built.svg);
+    // updateMakePreview already synced #print-card and the body class.
     window.print();
   });
 
@@ -391,6 +420,10 @@ function showPlay(card) {
   currentCard = card;
   showScreen('play');
 
+  // A received card can be printed from the browser menu: keep #print-card in
+  // sync so Ctrl+P prints this card, not a stale one.
+  updatePrintCard(card);
+
   $('play-name').textContent = card.name;
 
   const tuneHost = $('play-tune-host');
@@ -457,9 +490,20 @@ function buildPlayPlayer(withAudio) {
       // While playing, hide "Tap to play" and show only Stop. When the session
       // ends (completion or stop), "Play again" replaces "Tap to play"; the
       // initial "Tap to play" returns only when a new card opens (showPlay).
-      $('play-start').hidden = true;
-      $('play-stop').hidden = !active;
-      $('play-replay').hidden = active;
+      const start = $('play-start');
+      const stop = $('play-stop');
+      const replay = $('play-replay');
+      const prevActive = doc.activeElement;
+      start.hidden = true;
+      stop.hidden = !active;
+      replay.hidden = active;
+      if (active) {
+        // Tap to play just hid; if it held focus, move focus to Stop.
+        moveFocusOnSwap(start, stop, prevActive);
+      } else {
+        // Stop just hid; if it held focus, move focus to Play again.
+        moveFocusOnSwap(stop, replay, prevActive);
+      }
       if (!active) {
         // Clear any lingering "Preparing" state on stop or completion.
         const status = $('play-preparing');
@@ -552,6 +596,9 @@ function wirePlay() {
 // ---------- Damaged screen ----------
 function showDamaged() {
   showScreen('damaged');
+  // No valid card on the damaged screen: clear the print holder so a menu
+  // print renders the page content rather than a blank or stale card.
+  updatePrintCard(null);
   const host = $('torn-host');
   if (host && host.childElementCount === 0) {
     host.appendChild(buildTornCard({ document: doc }));
@@ -604,6 +651,11 @@ function renderStaticDiagrams() {
 }
 
 window.addEventListener('hashchange', route);
+// Keep the print card current for a browser-menu print (Ctrl+P): re-sync the
+// hidden #print-card to the current card just before the print dialog opens.
+window.addEventListener('beforeprint', () => {
+  updatePrintCard(currentPrintCard);
+});
 wireMakeOwnLinks();
 wireSkipLink();
 renderStaticDiagrams();

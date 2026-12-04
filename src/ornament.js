@@ -245,8 +245,10 @@ export function buildWaxSeal(doc, defs, spec) {
 
 /**
  * Build the on-screen jewelled gilt music box: a gold casket with a jewel, a
- * turning cylinder with pins, and a comb of teeth that pluck. Motion is driven
- * by CSS classes (see styles/main.css) which are disabled under reduced motion.
+ * fixed side-on cylinder whose pins sweep sideways inside a clip to suggest
+ * turning, and a comb of teeth that pluck. Motion is driven by CSS classes (see
+ * styles/main.css) which are disabled under reduced motion. The drum outline is
+ * never rotated in 2D (it is drawn side-on, so a rotation would tumble it).
  *
  * @param {object} [options]
  * @param {Document} [options.document]
@@ -306,19 +308,32 @@ export function buildMusicBox(options = {}) {
     comb.appendChild(tooth);
   });
 
-  // Cylinder: a gold drum with rows of pins, rotating.
+  // Cylinder: a side-on gold drum. The drum outline stays fixed; the sense of
+  // turning comes from the pin rows sweeping sideways inside a clip that matches
+  // the drum, never a 2D rotation of the whole drum (which would tumble it end
+  // over end, since the drum is drawn side-on).
   const cyl = el(doc, 'g', { class: 'music-box-cylinder' });
-  cyl.appendChild(el(doc, 'ellipse', { cx: 130, cy: 128, rx: 60, ry: 30, fill: woodFill, stroke: GOLD, 'stroke-width': 1.5 }));
-  // End cap.
-  cyl.appendChild(el(doc, 'ellipse', { cx: 70, cy: 128, rx: 10, ry: 30, fill: giltFill, stroke: GOLD, 'stroke-width': 1 }));
-  // Pins arranged in a grid on the drum face.
+  const drumCx = 130, drumCy = 128, drumRx = 60, drumRy = 30;
+  // A clipPath shaped like the drum, so the moving pins stay within its outline.
+  const clipId = `drum-clip-${gradientSeq++}`;
+  const clip = el(doc, 'clipPath', { id: clipId });
+  clip.appendChild(el(doc, 'ellipse', { cx: drumCx, cy: drumCy, rx: drumRx, ry: drumRy }));
+  defs.appendChild(clip);
+  // Drum body and end cap (fixed outline).
+  cyl.appendChild(el(doc, 'ellipse', { cx: drumCx, cy: drumCy, rx: drumRx, ry: drumRy, fill: woodFill, stroke: GOLD, 'stroke-width': 1.5 }));
+  cyl.appendChild(el(doc, 'ellipse', { cx: 70, cy: drumCy, rx: 10, ry: drumRy, fill: giltFill, stroke: GOLD, 'stroke-width': 1 }));
+  // Pins arranged in a grid, inside a clipped group that sweeps sideways to
+  // suggest the drum turning. Two columns are repeated beyond the right edge so
+  // the sweep reads as continuous rotation.
+  const pins = el(doc, 'g', { class: 'music-box-pins', 'clip-path': `url(#${clipId})` });
   for (let row = 0; row < 5; row++) {
-    for (let col = 0; col < 7; col++) {
-      const px = 92 + col * 12;
+    for (let col = 0; col < 9; col++) {
+      const px = 80 + col * 12;
       const py = 108 + row * 10 + (col % 2) * 3;
-      cyl.appendChild(el(doc, 'circle', { cx: px, cy: py, r: 1.6, fill: GOLD }));
+      pins.appendChild(el(doc, 'circle', { cx: px, cy: py, r: 1.6, fill: GOLD }));
     }
   }
+  cyl.appendChild(pins);
   works.appendChild(cyl);
   works.appendChild(comb);
   svg.appendChild(works);

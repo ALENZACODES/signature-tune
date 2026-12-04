@@ -63,7 +63,9 @@ export class AudioEngine {
     // A one-entry cache: cache key string -> AudioBuffer.
     this.cache = new Map();
     // A one-entry cache of raw render data (before an AudioContext exists), so
-    // the heavy render can start as soon as a card opens, before the tap.
+    // the heavy render can start as soon as a card opens, before the tap. It is
+    // reused even when the tap's context opens at a different sample rate: the
+    // buffer is created at the render's own rate and Web Audio resamples it.
     this.rawCache = new Map(); // key (no sample rate) -> {left, right, sampleRate}
     // The module Worker that renders songs off the main thread, created lazily.
     this.worker = null;
@@ -226,11 +228,16 @@ export class AudioEngine {
     const key = songCacheKey(song, sampleRate);
     if (this.cache.has(key)) return this.cache.get(key);
 
-    // Use a pre-tap render if one exists at this sample rate.
+    // Use a pre-tap render if one exists, even when its sample rate differs from
+    // the context's. The AudioBuffer is created at the render's own sample rate
+    // and Web Audio resamples it on playback, so a pre-tap render is never
+    // discarded (and re-rendered) just because the tap's AudioContext opened at
+    // a different rate (for example a 44100 prefetch with a 48000 context). The
+    // final-buffer cache stays keyed on the context sample rate.
     const contentKey = songContentKey(song);
     const raw = this.rawCache.get(contentKey);
-    if (raw && raw.sampleRate === sampleRate) {
-      const buffer = this._bufferFrom(raw.left, raw.right, sampleRate);
+    if (raw) {
+      const buffer = this._bufferFrom(raw.left, raw.right, raw.sampleRate);
       this._store(key, buffer);
       return buffer;
     }

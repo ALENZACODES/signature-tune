@@ -1412,3 +1412,85 @@ was skipped, weakened, or deleted. Summary saved to `evidence/seed-sweep.txt`.
 - evidence/test-results.txt was regenerated from a real `npm test` run.
 - Public test-count claims in README.md, KIRO.md, judges.html, and the devpost
   draft were left unchanged; a later session updates those.
+
+## Session 15: interaction, print, layout, and playback fixes from outside review (2026-12-04)
+
+An outside review of the live build found seven defects. This session added acceptance
+criteria, wrote failing tests first, then fixed each one. The cipher, codec, and routing
+behaviour were not changed; `.github/workflows` was not touched.
+
+### Findings and fixes
+
+1. Hero music box tumbled. `.music-box-cylinder` animated `rotate(0deg)` to `rotate(360deg)`,
+   but the drum is drawn side-on (an ellipse seen from the side), so a 2D rotation tumbled it
+   end over end through the lid and base on both index.html and judges.html. Fix: removed the
+   drum rotation. The drum outline now stays fixed; `src/ornament.js` draws the pins in a group
+   clipped to a drum-shaped `clipPath`, and `styles/main.css` sweeps that pin group sideways
+   (`pin-sweep`), which reads as the drum turning without moving the outline. Reduced motion
+   still stops it.
+2. Focus fell to document.body on a control swap. When Tap to play, Stop, or Play again (and
+   the maker equivalents) swapped, the focused button was hidden and keyboard focus was lost.
+   Fix: new pure helper `src/control-focus.js` (`moveFocusOnSwap`) moves focus to the
+   replacement control only when the hidden control held focus; `src/app.js` calls it on each
+   swap (start->stop, stop->replay on the play screen; the name-tune and full-greeting swaps in
+   the maker). A mouse user who clicked elsewhere is not disturbed.
+3. Browser-menu print (Ctrl+P) was blank. The print CSS hid everything except `.print-card`,
+   but `#print-card` was filled only by the Print button and held a stale card after edits;
+   judges.html has no `.print-card`, so it printed blank too. Fix: new `src/print-sync.js`
+   keeps `#print-card` in sync with the current valid card (on `beforeprint`, when a play-screen
+   card is shown, and when the maker preview becomes printable) and toggles a `has-print-card`
+   body class. The hide-everything print rule in `styles/main.css` is now scoped to
+   `body.has-print-card`, so a page with no card (and the judges page) prints its own content.
+4. Wide names ran under the scan code. `src/card.js` estimated name width as code points times
+   `SERIF_ADVANCE`, so full-width East Asian characters, emoji, and wide Latin letters
+   under-counted and the name (for example アレクサンドラ) ran under the scan code. Fix:
+   `estimateTextWidth` counts width per character (full-width and emoji about one em, wide Latin
+   capitals wider); the name font shrinks to fit the column; and when the estimate still
+   overflows, the name is drawn with `textLength` and `lengthAdjust="spacingAndGlyphs"` so it
+   never reaches the scan box or its quiet zone. The same estimate and guard apply to the sender
+   line, and the recorded layout boxes follow the real drawn width.
+5. A 48 kHz context discarded a 44.1 kHz prefetch. `prefetch()` rendered at 44100 Hz; when the
+   tap's AudioContext ran at 48000 Hz, `prepare()` only reused the raw render when the rates
+   matched, so it re-rendered (about 639 ms later). Fix: `src/audio.js` now builds the
+   AudioBuffer at the render's own sample rate (Web Audio resamples on playback), so a pre-tap
+   render is never discarded on a rate mismatch. The final-buffer cache stays keyed on the card
+   content and the context sample rate.
+6. The invalid field was not highlighted. The preview said "Fix the highlighted field to see
+   your card." but an `aria-invalid` input had no visible style. Fix: `styles/main.css` gives
+   `input[aria-invalid="true"]` / `textarea[aria-invalid="true"]` a thicker Burgundy border and
+   a soft ring, shown alongside the existing Burgundy error text (not colour alone).
+7. The cipher-demo status lingered. "Playing L O V E: 4 notes." never cleared after the notes
+   ended. Fix: `src/cipher-demo.js` clears the status on done, on stop, and on new input.
+
+### Spec
+
+- `requirements.md`: added R8.8, R8.9, R5.8, R5.9, R12.13, R13.12, R14.10, and an addition to
+  R15.4 (a visible aria-invalid style).
+- `tasks.md`: added Phase 15 covering all seven items.
+
+### Tests (written first, confirmed failing on the old code)
+
+- `tests/music-box-motion.test.js`: the stylesheet applies no rotate keyframe to
+  `.music-box-cylinder`; the built SVG clips the pins to a drum-shaped clipPath.
+- `tests/control-focus.test.js`: `moveFocusOnSwap` moves focus to the replacement only when the
+  hidden control held focus, and never to a hidden or disabled replacement.
+- `tests/print-sync.test.js`: `syncPrintCard` fills `#print-card` for a valid card and marks the
+  body; clears and unmarks for no card or an invalid card; the hide-everything print rule is
+  scoped; the judges page print styles do not hide all content.
+- `tests/wide-name-card.test.js`: アレクサンドラ, 中文字音楽音楽音楽, WWWWWWWWWWWWWWWWWWWW, and a
+  24-code-point emoji name stay clear of the scan box at a realistic per-character width, with a
+  textLength guard when needed; a wide sender stays clear too.
+- `tests/prefetch-rate.test.js`: a 44100 prefetch is reused at a 48000 context with no second
+  render and the buffer keeps the render's sample rate.
+- `tests/invalid-field-style.test.js`: an `[aria-invalid="true"]` input has a visible
+  palette-colour border.
+- `tests/cipher-demo-status.test.js`: the "Playing ..." status clears on done and on stop.
+
+### Checks
+
+- `npm test`: 175 tests, 175 passed, 0 failed (the test-results.txt file was regenerated from
+  this real run; it recorded 156 last session, before these seven test files were added).
+- `node scripts/check-public-copy.mjs`: scanned 25 public files, no violations.
+- Property suites run with PROP_SEED 91, 121, and 4242: all 19 property tests passed for each
+  seed.
+- `evidence/traceability.md` updated for the new tests under R5, R8, R12, R13, R14, and R15.

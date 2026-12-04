@@ -158,6 +158,17 @@ non-card content, showing only the finished card at its intended size.
 5.7. THE SYSTEM SHALL print a complete, legible card without relying on the browser's
 background-graphics printing setting.
 
+5.8. WHEN the visitor prints from the browser menu (for example Ctrl+P) on index.html, THE
+SYSTEM SHALL keep the hidden print-card element in sync with the current valid card, updating
+it before printing (on beforeprint) and whenever a card is shown on the play screen or the
+maker preview becomes printable, so the browser-menu print renders the current card rather
+than a stale or blank card. IF no valid card exists, THEN THE SYSTEM SHALL print the page
+content rather than a blank page, and the hide-everything print rule SHALL apply only while a
+card is present.
+
+5.9. WHEN the judges page is printed, THE SYSTEM SHALL print its own page content readably
+rather than a blank page.
+
 ### R6. Play a received card
 
 **User story:** As a recipient, I want to scan a card and hear the greeting it contains.
@@ -232,6 +243,18 @@ failure safely.
 
 8.7. IF audio is unavailable, THEN THE SYSTEM SHALL allow the message reveal to continue
 silently.
+
+8.8. THE SYSTEM SHALL animate the hero music-box drum without a two-dimensional rotation of
+the drum outline: the drum outline SHALL stay fixed inside the box, and any sense of turning
+SHALL come from motion within the drum (for example pin rows moving inside a clip that
+matches the drum, or a highlight sweep). WHILE reduced motion is requested, the drum SHALL
+not move. This SHALL hold on both index.html and judges.html.
+
+8.9. WHEN a playback control that currently holds keyboard focus is hidden by a control swap
+(Tap to play, Stop, and Play again on the play screen, and the equivalent name-tune and
+full-greeting controls in the maker), THE SYSTEM SHALL move focus to the control that
+replaces it (Stop when playback starts, Play again when it ends or is stopped), and SHALL
+move focus only when focus was on the control being hidden, so a mouse user is not disturbed.
 
 ### R9. Demonstrate the stitched architecture
 
@@ -379,6 +402,10 @@ a versioned card fragment rather than showing the damaged-card screen.
 real codec and sample definitions through a script, so that each printed link decodes
 through the codec back to exactly the sample fields.
 
+12.13. WHEN the cipher demonstration finishes playing its notes or is stopped, THE SYSTEM
+SHALL clear or replace the "Playing ..." status line so it does not linger after the notes
+have ended.
+
 ### R13. Keep the card legible and present an honest evidence package
 
 **User story:** As a judge or a sender, I want the printed card to keep its ornament clear
@@ -450,6 +477,15 @@ box, the wax seal, or the scan code with its quiet zone SHALL come within one mi
 any flourish's rendered extent, and the scale parsed from the built SVG SHALL equal the
 flourish scale the card builder uses.
 
+13.12. THE SYSTEM SHALL estimate each card text element's width per character rather than by
+code-point count alone, counting full-width East Asian characters, emoji, and wide Latin
+letters as wider, and SHALL shrink the name font to fit the name column. WHEN the per-
+character estimate still exceeds the name column width, THE SYSTEM SHALL set the name
+element's textLength with lengthAdjust="spacingAndGlyphs" so the name never reaches the scan-
+code box or its quiet zone. The same width estimate and overflow guard SHALL apply to the
+sender line. This SHALL hold for names such as アレクサンドラ, 中文字音楽音楽音楽, and
+WWWWWWWWWWWWWWWWWWWW, and for a maximum-length emoji name.
+
 ### R14. Responsive playback
 
 **User story:** As a recipient or a sender, I want the song to start quickly and smoothly
@@ -490,6 +526,13 @@ level of the remainder.
 14.9. IF a Web Worker is unavailable or the worker render fails, THEN THE SYSTEM SHALL fall
 back to an inline render on the main thread so playback still works.
 
+14.10. WHEN a pre-tap render exists at one sample rate (for example 44100 hertz from
+prefetch) and the AudioContext created on the tap runs at a different sample rate (for
+example 48000 hertz), THE SYSTEM SHALL reuse the pre-tap raw render by creating the
+AudioBuffer at the render's own sample rate (letting Web Audio resample on playback) rather
+than discarding it and rendering a second time, while keeping the final-buffer cache key
+keyed on the card fields and the context sample rate.
+
 
 ### R15. Correct visual and form defects from outside review
 
@@ -521,7 +564,9 @@ with a maximum-length name and sender.
 directly under the field that has the problem, through a single role=alert region, with the
 offending field marked aria-invalid="true" and associated by aria-describedby, and the card
 preview SHALL show a neutral line that does not repeat the error. The exact field wording
-SHALL remain unchanged.
+SHALL remain unchanged. THE SYSTEM SHALL give an input marked aria-invalid="true" a visible
+style (a clear border in a palette colour at WCAG AA contrast, not colour alone, shown with
+the existing error text), so the highlighted field is visibly distinct.
 
 15.5. IF a card hash begins with a version marker other than the supported version, or is
 otherwise a malformed card hash, THEN THE SYSTEM SHALL show the damaged-card screen rather

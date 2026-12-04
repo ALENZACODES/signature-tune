@@ -326,6 +326,21 @@ textarea:focus {
   border-color: var(--gold);
   box-shadow: 0 0 0 2px rgba(201, 162, 39, 0.25);
 }
+/* A field flagged aria-invalid gets a visible Burgundy highlight: a thicker
+   Burgundy border (and a soft ring) so the "highlighted field" the preview
+   refers to is clearly marked. This pairs with the Burgundy error text, so the
+   status is never shown by colour alone. Burgundy on White clears WCAG AA. */
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--burgundy);
+  border-width: 2px;
+  box-shadow: 0 0 0 2px rgba(110, 20, 35, 0.25);
+}
+input[aria-invalid="true"]:focus,
+textarea[aria-invalid="true"]:focus {
+  border-color: var(--burgundy);
+  box-shadow: 0 0 0 3px rgba(110, 20, 35, 0.35);
+}
 .count {
   margin: 0.3rem 0 0;
   font-size: 1rem;
@@ -714,16 +729,21 @@ textarea:focus {
   .make-your-own .btn { width: auto; }
 }
 
-/* Subtle music-box motion. The cylinder turns slowly and the comb teeth pluck
-   in sequence, suggesting the mechanism at work. */
+/* Subtle music-box motion. The drum is drawn side-on, so its outline must stay
+   fixed: a 2D rotation would tumble it end over end. Instead, the pin rows sweep
+   sideways inside a clip shaped like the drum, which reads as the drum turning,
+   and the comb teeth pluck in sequence. */
 .music-box-cylinder {
   transform-box: fill-box;
   transform-origin: center;
-  animation: cyl-turn 14s linear infinite;
 }
-@keyframes cyl-turn {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
+.music-box-pins {
+  transform-box: fill-box;
+  animation: pin-sweep 6s linear infinite;
+}
+@keyframes pin-sweep {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-24px); }
 }
 .comb-tooth {
   transform-box: fill-box;
@@ -750,6 +770,7 @@ textarea:focus {
   *,
   body::before,
   .music-box-cylinder,
+  .music-box-pins,
   .comb-tooth {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
@@ -759,14 +780,17 @@ textarea:focus {
   body::before { opacity: 0.5; transform: none; }
 }
 
-/* Print: show only the finished card, hide everything else. The card SVG uses
+/* Print: when a card is present (body.has-print-card, set by print-sync.js when
+   #print-card holds the current card), show only the finished card and hide
+   everything else. Without a card the page prints its own content, so the
+   judges page and a card-less maker still print readably. The card SVG uses
    explicit fills, so it prints without background graphics enabled. */
 @media print {
-  body > *:not(.print-card) {
+  body.has-print-card > *:not(.print-card) {
     display: none !important;
   }
-  body::before { display: none !important; }
-  .print-card {
+  body.has-print-card::before { display: none !important; }
+  body.has-print-card .print-card {
     display: block !important;
     margin: 0;
     padding: 0;

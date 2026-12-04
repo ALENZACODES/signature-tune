@@ -84,9 +84,54 @@ const LEFT_X = 18;
 // Conservative per-character horizontal advance as a fraction of the font size,
 // used to estimate a text element's width from its character count. Serif
 // display text is wider than sans; both estimates stay on the generous side so
-// the computed box is never narrower than the drawn glyphs.
+// the computed box is never narrower than the drawn glyphs. These are the base
+// advances for ordinary (narrow-ish) Latin letters; wider characters are scaled
+// up by charAdvanceFactor below.
 const SERIF_ADVANCE = 0.62;
 const SANS_ADVANCE = 0.58;
+
+/**
+ * Per-character width factor (relative to a base narrow Latin letter) for width
+ * estimation. Full-width East Asian characters and emoji take about a full em;
+ * wide Latin capitals (W, M) and similar take more room than average. Counting
+ * these wider keeps the estimate from under-counting a name's real drawn width,
+ * which is what let wide names run under the scan code before this fix.
+ *
+ * The returned factor multiplies the base advance (SERIF_ADVANCE/SANS_ADVANCE),
+ * so a factor of 1 keeps the base advance and a larger factor widens it.
+ * @param {string} ch a single-character string (one code point)
+ * @returns {number}
+ */
+function charAdvanceFactor(ch) {
+  const cp = ch.codePointAt(0);
+  // Full-width / wide East Asian ranges (Hangul, CJK, Kana, full-width forms).
+  const fullWidth =
+    (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0xA4CF) ||
+    (cp >= 0xAC00 && cp <= 0xD7A3) || (cp >= 0xF900 && cp <= 0xFAFF) ||
+    (cp >= 0x3000 && cp <= 0x303F) || (cp >= 0x3040 && cp <= 0x30FF) ||
+    (cp >= 0xFF00 && cp <= 0xFF60) || (cp >= 0x20000 && cp <= 0x3FFFD);
+  const emoji =
+    (cp >= 0x1F000 && cp <= 0x1FAFF) || (cp >= 0x2600 && cp <= 0x27BF) ||
+    (cp >= 0x1F1E6 && cp <= 0x1F1FF);
+  if (fullWidth || emoji) return 1.0 / SERIF_ADVANCE; // about one em wide
+  // Wide Latin capitals relative to the base narrow advance.
+  if (ch === 'W' || ch === 'M' || ch === 'W'.toLowerCase()) return 0.8 / SERIF_ADVANCE;
+  return 1;
+}
+
+/**
+ * Estimate the drawn width of a string at a font size, counting wide and
+ * full-width characters as wider than narrow Latin letters.
+ * @param {string} content
+ * @param {number} fontSize
+ * @param {number} advance base advance (SERIF_ADVANCE or SANS_ADVANCE)
+ * @returns {number}
+ */
+function estimateTextWidth(content, fontSize, advance = SANS_ADVANCE) {
+  let units = 0;
+  for (const ch of content) units += advance * charAdvanceFactor(ch);
+  return units * fontSize;
+}
 
 /**
  * Estimate a text element's bounding box from its content, font size, starting
@@ -96,7 +141,7 @@ const SANS_ADVANCE = 0.58;
  * under-counts the drawn extent.
  */
 function textBox(content, { x, y, fontSize, anchor = 'start', advance = SANS_ADVANCE }) {
-  const width = [...content].length * fontSize * advance;
+  const width = estimateTextWidth(content, fontSize, advance);
   let left;
   if (anchor === 'middle') left = x - width / 2;
   else if (anchor === 'end') left = x - width;
@@ -206,20 +251,35 @@ export function buildCard(card, options = {}) {
 
   // Recipient name (serif display). Scale the font down for longer names so the
   // whole name stays within the left column, clear of the central seam and the
-  // scan block on the right.
+  // scan block on the right. Width is estimated per character (full-width East
+  // Asian characters, emoji, and wide Latin letters count wider), so a wide
+  // name shrinks enough and never runs under the scan code.
   const nameLen = [...card.name].length;
   const nameColWidth = (CARD_W - 54) - LEFT_X; // left column up to the seam
   let nameFontSize = nameLen <= 10 ? 15 : nameLen <= 16 ? 11 : 8;
-  while (nameFontSize > 4 && nameLen * nameFontSize * SERIF_ADVANCE > nameColWidth) {
+  while (nameFontSize > 4 && estimateTextWidth(card.name, nameFontSize, SERIF_ADVANCE) > nameColWidth) {
     nameFontSize -= 0.5;
   }
-  anchors.push({ label: 'name', x: LEFT_X, y: 56 });
-  addText('name', card.name, { x: LEFT_X, y: 56, fontSize: nameFontSize, advance: SERIF_ADVANCE });
-  svg.appendChild(text(doc, card.name, {
+  // Hard guard: if even at the floor font the estimate still exceeds the column
+  // (for example a very wide full-width name), constrain the drawn glyphs with
+  // textLength + lengthAdjust so the name never reaches the scan-code box or its
+  // quiet zone.
+  const nameEstWidth = estimateTextWidth(card.name, nameFontSize, SERIF_ADVANCE);
+  const nameAttrs = {
     x: LEFT_X, y: 56,
     'font-family': '"Cormorant Garamond", Georgia, "Times New Roman", serif',
     'font-size': nameFontSize, 'font-weight': 600, fill: NAVY
-  }));
+  };
+  let nameDrawnWidth = nameEstWidth;
+  if (nameEstWidth > nameColWidth) {
+    nameAttrs.textLength = nameColWidth;
+    nameAttrs.lengthAdjust = 'spacingAndGlyphs';
+    nameDrawnWidth = nameColWidth;
+  }
+  anchors.push({ label: 'name', x: LEFT_X, y: 56 });
+  // Record the real drawn box (honouring any textLength constraint).
+  boxes.push({ label: 'name', kind: 'text', x1: LEFT_X, y1: 56 - nameFontSize * 0.8, x2: LEFT_X + nameDrawnWidth, y2: 56 + nameFontSize * 0.25 });
+  svg.appendChild(text(doc, card.name, nameAttrs));
 
   // Melody strip under the name, scaled to fit the left area before the seam.
   // It is drawn on the ivory paper (not a white patch) so it reads as part of
@@ -237,18 +297,35 @@ export function buildCard(card, options = {}) {
 
   // Optional sender line (bottom-left), in italic serif like a signature. The
   // baseline sits clear above the bottom-left flourish so the text never
-  // overlaps it, even with a maximum-length sender.
+  // overlaps it, even with a maximum-length sender. Width is estimated per
+  // character so a wide (full-width) sender stays clear of the scan column.
   const senderBaselineY = 84;
   if (card.sender && card.sender.length > 0) {
-    anchors.push({ label: 'sender', x: LEFT_X, y: senderBaselineY });
-    addText('sender', 'From ' + card.sender, {
-      x: LEFT_X, y: senderBaselineY, fontSize: 5, advance: SERIF_ADVANCE
-    });
-    svg.appendChild(text(doc, 'From ' + card.sender, {
+    const senderText = 'From ' + card.sender;
+    const senderColWidth = (CARD_W - 54) - LEFT_X;
+    let senderFontSize = 5;
+    while (senderFontSize > 3 && estimateTextWidth(senderText, senderFontSize, SERIF_ADVANCE) > senderColWidth) {
+      senderFontSize -= 0.25;
+    }
+    const senderEstWidth = estimateTextWidth(senderText, senderFontSize, SERIF_ADVANCE);
+    const senderAttrs = {
       x: LEFT_X, y: senderBaselineY,
       'font-family': '"Cormorant Garamond", Georgia, serif', 'font-style': 'italic',
-      'font-size': 5, fill: NAVY
-    }));
+      'font-size': senderFontSize, fill: NAVY
+    };
+    let senderDrawnWidth = senderEstWidth;
+    if (senderEstWidth > senderColWidth) {
+      senderAttrs.textLength = senderColWidth;
+      senderAttrs.lengthAdjust = 'spacingAndGlyphs';
+      senderDrawnWidth = senderColWidth;
+    }
+    anchors.push({ label: 'sender', x: LEFT_X, y: senderBaselineY });
+    boxes.push({
+      label: 'sender', kind: 'text',
+      x1: LEFT_X, y1: senderBaselineY - senderFontSize * 0.8,
+      x2: LEFT_X + senderDrawnWidth, y2: senderBaselineY + senderFontSize * 0.25
+    });
+    svg.appendChild(text(doc, senderText, senderAttrs));
   }
 
   // Thin gold vertical rule separating the message area from the scan code.

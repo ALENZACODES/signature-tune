@@ -738,3 +738,74 @@ test-generator bug, not a product bug.
   never executed a test before this session, what changed, and the seed-sweep result. Do not update
   public test counts yet.
   - _Requirements: R9.6, R16.1, R16.2, R16.3, R16.4_
+
+## Phase 15: Fix interaction, print, layout, and playback defects from an outside review (session 15)
+
+An outside review of the live build found seven defects. (1) The hero music-box drum is
+drawn side-on but `.music-box-cylinder` animates a 2D `rotate(0deg)` to `rotate(360deg)`, so
+the drum tumbles end over end through the lid and base in the first viewport of index.html
+and judges.html. (2) When Tap to play, Stop, or Play again swap, the focused button is hidden
+and keyboard focus falls to document.body. (3) Printing from the browser menu (Ctrl+P) is
+blank: the print CSS hides everything except `.print-card`, but `#print-card` is filled only
+by the Print button and holds a stale card after edits; judges.html has no `.print-card` at
+all, so it prints blank too. (4) `src/card.js` estimates name width as code points times
+`SERIF_ADVANCE`, so full-width or wide characters run under the scan code and get clipped.
+(5) `AudioEngine.prefetch()` renders at 44100 Hz; when the tap's AudioContext runs at 48000
+Hz, `prepare()` discards the prefetch and re-renders, adding about 639 ms. (6) The maker
+preview says "Fix the highlighted field to see your card." but an invalid input has no
+visible highlight. (7) The cipher demo status "Playing L O V E: 4 notes." never clears after
+the notes end.
+
+- [x] 15.1 Add acceptance criteria R8.8 (music-box drum: no 2D rotation of the outline,
+  motion from within the drum, still under reduced motion, on both pages), R8.9 (focus moves
+  to the replacement control on each swap, only when focus was on the hidden control), R5.8
+  (index.html keeps `#print-card` in sync and prints the page when no valid card exists; the
+  hide-everything rule applies only while a card is present), R5.9 (judges page prints its own
+  content), R13.12 (per-character width estimate and a textLength guard for the name and
+  sender), R14.10 (reuse a pre-tap render at its own sample rate), R15.4 addition (a visible
+  aria-invalid style), and R12.13 (clear the cipher-demo status when playback ends or stops).
+  Add this Phase 15 to tasks.md.
+  - _Requirements: R5.8, R5.9, R8.8, R8.9, R12.13, R13.12, R14.10, R15.4_
+- [x] 15.2 Write failing tests first. Assert: `styles/main.css` has no `rotate` keyframe on
+  `.music-box-cylinder` (motion comes from a clipped pin sweep or highlight, not a drum
+  rotation); a focus-swap helper moves focus to the replacement control after each swap and
+  only when the hidden control held focus; a beforeprint helper fills `#print-card` with the
+  current card and the print rule is scoped by a body/`:has()` class so a page with no card
+  still prints; the judges page print styles do not hide all content; wide names in `card.js`
+  (アレクサンドラ, 中文字音楽音楽音楽, WWWWWWWWWWWWWWWWWWWW, and a 24-char emoji name) stay
+  clear of the scan box using a realistic per-character width; `prepare()` reuses a 44100
+  prefetch when the context is 48000 with no second render; the aria-invalid style exists in
+  the stylesheet; the cipher-demo status clears on done and on stop. Confirm each fails on
+  current code.
+  - _Requirements: R5.8, R5.9, R8.8, R8.9, R12.13, R13.12, R14.10, R15.4_
+- [x] 15.3 Fix the music-box animation in `styles/main.css` and `src/ornament.js`: remove the
+  drum rotation; keep the drum outline fixed and suggest turning by sweeping the pin rows
+  inside a clipPath that matches the drum, or a subtle highlight; keep reduced motion still.
+  - _Requirements: R8.8_
+- [x] 15.4 Add a pure focus-swap helper and wire it in `app.js` so focus follows the active
+  control across the play-start/stop/replay and make-play/stop/replay and full-play/stop
+  swaps, only when focus was on the control being hidden.
+  - _Requirements: R8.9_
+- [x] 15.5 Keep `#print-card` in sync on index.html (on beforeprint, on showing a play-screen
+  card, and when the maker preview becomes printable), scope the hide-everything print rule to
+  a body class or `:has()` so a page with no card prints its content, and give judges.html
+  readable print styles.
+  - _Requirements: R5.8, R5.9_
+- [x] 15.6 Estimate card text width per character in `src/card.js` (full-width East Asian,
+  emoji, and wide Latin letters count wider), shrink the name font to fit, and set textLength
+  with lengthAdjust="spacingAndGlyphs" as a hard guard when the estimate still overflows; apply
+  the same to the sender line. Keep the layout box in step with the real estimate.
+  - _Requirements: R13.12_
+- [x] 15.7 Reuse the prefetched raw render at its own sample rate in `AudioEngine.prepare()`
+  by building the AudioBuffer with the render's sampleRate, so a pre-tap render is never
+  discarded on a rate mismatch, keeping the final-buffer cache key correct.
+  - _Requirements: R14.10_
+- [x] 15.8 Add a visible `[aria-invalid="true"]` input style to `styles/main.css` (a clear
+  palette-colour border at AA contrast, shown with the existing error text), and clear the
+  cipher-demo status in `src/cipher-demo.js` when playback ends or is stopped.
+  - _Requirements: R15.4, R12.13_
+- [x] 15.9 Run `npm test` and `node scripts/check-public-copy.mjs`; run the property suites
+  with PROP_SEED 91, 121, and 4242; regenerate evidence/test-results.txt from a real run;
+  update evidence/traceability.md for the new tests; append a dated Session 15 entry to
+  evidence/development-log.md.
+  - _Requirements: R9.6_
