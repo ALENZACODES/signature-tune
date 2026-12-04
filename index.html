@@ -7,6 +7,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>Signature Tune</title>
   <meta name="description" content="Type a name and hear its melody. Add a message and turn it into a card.">
+  <link rel="preload" href="fonts/cormorant-garamond-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/cormorant-garamond-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
@@ -21,8 +23,15 @@
 
     <!-- Make screen -->
     <section id="make-screen" class="screen" hidden>
-      <h1 class="screen-heading">Every name has a tune.</h1>
-      <p class="intro">Type a name and hear its melody. Add a message and turn it into a card.</p>
+      <div class="make-hero">
+        <div class="hero-grid">
+          <div class="hero-text">
+            <h1 class="screen-heading">Every name has a tune.</h1>
+            <p class="intro">Type a name and hear its melody. Add a message and turn it into a card.</p>
+          </div>
+          <div class="hero-art" id="music-box-host" aria-hidden="true"></div>
+        </div>
+      </div>
 
       <div class="make-grid">
        <div class="make-left">
@@ -145,7 +154,7 @@
     <!-- Five parts, one song -->
     <section class="five-parts" aria-label="Five parts, one song">
       <h2 class="section-label">Five parts, one song</h2>
-      <p class="five-parts-intro">Signature Tune joins five small machines into one card. Dashed red stitches show how the parts are sewn into one working object.</p>
+      <p class="five-parts-intro">Signature Tune joins five small machines into one card. A gilded thread shows how the parts are sewn into one working object.</p>
       <div id="five-parts-host" class="five-parts-host" aria-hidden="true"></div>
       <ol class="parts-list">
         <li class="part">Letter cipher</li>

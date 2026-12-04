@@ -23,6 +23,7 @@ import {
 import { buildTuneStrip } from './tune-strip.js';
 import { buildCard } from './card.js';
 import { buildFivePartsDiagram, buildTornCard } from './diagrams.js';
+import { buildMusicBox } from './ornament.js';
 import { AudioEngine } from './audio.js';
 import { Player } from './player.js';
 import { SingAlong } from './singalong.js';
@@ -419,6 +420,10 @@ function renderStaticDiagrams() {
   const host = $('five-parts-host');
   if (host && host.childElementCount === 0) {
     host.appendChild(buildFivePartsDiagram({ document: doc }));
+  }
+  const boxHost = $('music-box-host');
+  if (boxHost && boxHost.childElementCount === 0) {
+    boxHost.appendChild(buildMusicBox({ document: doc }));
   }
 }
 

@@ -1,20 +1,21 @@
 // tune-strip.js
 //
 // Draws the SVG melody strip for a name's signature tune, styled like a music
-// box comb or a stave: five thin Ink Blue lines, each note a rounded bead whose
-// length shows its duration, and the revealed letter shown under its note. The
-// strip is built with DOM methods only, never from strings, so no user text is
-// ever interpreted as markup. It is deterministic: the same name always draws
-// the same strip. During playback, the current note can be lit in Seam Red
-// through the returned highlight handle.
+// box comb or a gilded stave: five fine gold lines, each note a rounded bead
+// whose length shows its duration, and the revealed letter shown under its
+// note. The strip is built with DOM methods only, never from strings, so no
+// user text is ever interpreted as markup. It is deterministic: the same name
+// always draws the same strip. During playback, the current note can be lit in
+// burgundy through the returned highlight handle.
 
 import { encode, PITCHES, DURATIONS, decodeSlot } from './cipher.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// Palette: Ink Blue and Seam Red on white, nothing else.
-const INK_BLUE = '#011F5B';
-const SEAM_RED = '#990000';
+// Versailles palette: navy ink, gold rules, burgundy highlight, on white.
+const NAVY = '#1A2238';
+const GOLD = '#8A6D1D';
+const BURGUNDY = '#6E1423';
 const WHITE = '#FFFFFF';
 
 const PITCH_MIN = Math.min(...PITCHES);
@@ -79,9 +80,9 @@ export function buildTuneStrip(name, options = {}) {
     line.setAttribute('y1', String(y));
     line.setAttribute('x2', String(width - padX));
     line.setAttribute('y2', String(y));
-    line.setAttribute('stroke', INK_BLUE);
+    line.setAttribute('stroke', GOLD);
     line.setAttribute('stroke-width', '0.75');
-    line.setAttribute('stroke-opacity', '0.35');
+    line.setAttribute('stroke-opacity', '0.55');
     svg.appendChild(line);
   }
 
@@ -107,7 +108,7 @@ export function buildTuneStrip(name, options = {}) {
     bead.setAttribute('height', String(beadHeight));
     bead.setAttribute('rx', String(baseRadius));
     bead.setAttribute('ry', String(baseRadius));
-    bead.setAttribute('fill', INK_BLUE);
+    bead.setAttribute('fill', NAVY);
     bead.setAttribute('class', 'note-bead');
     svg.appendChild(bead);
     beads.push(bead);
@@ -122,7 +123,7 @@ export function buildTuneStrip(name, options = {}) {
       label.setAttribute('text-anchor', 'middle');
       label.setAttribute('font-family', 'Georgia, "Times New Roman", serif');
       label.setAttribute('font-size', '13');
-      label.setAttribute('fill', INK_BLUE);
+      label.setAttribute('fill', NAVY);
       label.appendChild(doc.createTextNode(letter === null ? '.' : letter));
       if (letter === null) label.setAttribute('fill-opacity', '0.4');
       svg.appendChild(label);
@@ -132,11 +133,11 @@ export function buildTuneStrip(name, options = {}) {
   // Highlight handle: light one note in Seam Red, reset the rest to Ink Blue.
   svg.highlight = (index) => {
     beads.forEach((bead, i) => {
-      bead.setAttribute('fill', i === index ? SEAM_RED : INK_BLUE);
+      bead.setAttribute('fill', i === index ? BURGUNDY : NAVY);
     });
   };
   svg.clearHighlight = () => {
-    beads.forEach((bead) => bead.setAttribute('fill', INK_BLUE));
+    beads.forEach((bead) => bead.setAttribute('fill', NAVY));
   };
   svg.highlightCount = () => beads.length;
 

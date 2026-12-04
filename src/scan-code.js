@@ -93,7 +93,7 @@ export function matrixToSvg(matrix, options = {}) {
     throw new Error('matrixToSvg requires a DOM document');
   }
   const moduleSize = options.moduleSize || 4;
-  const darkColor = options.darkColor || '#011F5B';
+  const darkColor = options.darkColor || '#1A2238';
   const lightColor = options.lightColor || '#FFFFFF';
   const count = matrix.length;
   const quiet = QUIET_ZONE_MODULES;

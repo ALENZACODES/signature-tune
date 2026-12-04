@@ -1,0 +1,249 @@
+// ornament.js
+//
+// Original rococo ornament drawn in code as SVG, built with DOM methods only.
+// Nothing here carries user text, so these are fixed decorations in the
+// Versailles palette: gilt frames and corner scrolls, a jewelled gilt music box
+// with an animated comb and cylinder, and a wax seal. Every path and gradient
+// is authored here; no third-party artwork, icon set, or font is used.
+//
+// All gold fills use a gilt gradient (bright gilt #C9A227 to deep gilt #B08D33
+// to gold #8A6D1D) so the metal reads as light catching a bevel.
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const NAVY = '#1A2238';
+const GOLD = '#8A6D1D';
+const GILT = '#C9A227';
+const DEEP_GILT = '#B08D33';
+const BURGUNDY = '#6E1423';
+const IVORY = '#FBF6EC';
+const WHITE = '#FFFFFF';
+
+function el(doc, name, attrs = {}) {
+  const node = doc.createElementNS(SVG_NS, name);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+let gradientSeq = 0;
+
+// A reusable vertical gilt gradient. Returns the id to reference as fill.
+function giltGradient(doc, defs, id) {
+  const grad = el(doc, 'linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad.appendChild(el(doc, 'stop', { offset: '0%', 'stop-color': GILT }));
+  grad.appendChild(el(doc, 'stop', { offset: '45%', 'stop-color': DEEP_GILT }));
+  grad.appendChild(el(doc, 'stop', { offset: '100%', 'stop-color': GOLD }));
+  defs.appendChild(grad);
+  return `url(#${id})`;
+}
+
+// One rococo corner flourish drawn inside a small unit box, origin at the inner
+// corner pointing down-right. The caller rotates and translates it to each
+// corner and may scale it. It is a compact C-scroll with a short leaf sprig and
+// a jewel, sized to hug the corner without crossing into the card's text.
+function cornerScroll(doc, giltFill, scale = 1) {
+  const g = el(doc, 'g', scale === 1 ? {} : { transform: `scale(${scale})` });
+  // Compact C-scroll curl at the corner.
+  g.appendChild(el(doc, 'path', {
+    d: 'M3 3 C 3 14, 14 3, 20 6 C 14 7, 11 11, 10 16 C 9 11, 6 9, 2 10 C 7 8, 8 6, 3 3 Z',
+    fill: giltFill, stroke: GOLD, 'stroke-width': 0.5
+  }));
+  // Short leaf sprig along the top edge.
+  g.appendChild(el(doc, 'path', {
+    d: 'M20 6 C 27 4.5, 34 6, 40 4.5 C 33 8, 27 7.5, 21 9 Z',
+    fill: giltFill, stroke: GOLD, 'stroke-width': 0.4
+  }));
+  // Short leaf sprig down the side edge.
+  g.appendChild(el(doc, 'path', {
+    d: 'M6 10 C 4.5 17, 6 24, 4.5 31 C 8 24, 7.5 17, 9 11 Z',
+    fill: giltFill, stroke: GOLD, 'stroke-width': 0.4
+  }));
+  // A jewel dot at the corner.
+  g.appendChild(el(doc, 'circle', { cx: 4, cy: 4, r: 1.8, fill: BURGUNDY, stroke: GOLD, 'stroke-width': 0.5 }));
+  return g;
+}
+
+/**
+ * Build a rococo gilt frame that fills a given SVG viewBox: a double gold rule
+ * with a rococo scroll at each corner. Returns a <g> to drop into an existing
+ * SVG, plus it registers its gradient in the supplied defs element.
+ *
+ * @param {Document} doc
+ * @param {SVGElement} defs a <defs> already appended to the target svg
+ * @param {{width:number,height:number,inset?:number}} box
+ * @returns {SVGGElement}
+ */
+export function buildFrame(doc, defs, box) {
+  const { width, height } = box;
+  const inset = box.inset != null ? box.inset : 8;
+  const ornamentScale = box.ornamentScale != null ? box.ornamentScale : Math.min(width, height) / 220;
+  const giltFill = giltGradient(doc, defs, `gilt-frame-${gradientSeq++}`);
+  const g = el(doc, 'g', {});
+
+  // Double gold rule rectangle.
+  g.appendChild(el(doc, 'rect', {
+    x: inset, y: inset, width: width - inset * 2, height: height - inset * 2,
+    rx: 6, fill: 'none', stroke: giltFill, 'stroke-width': 2
+  }));
+  g.appendChild(el(doc, 'rect', {
+    x: inset + 2.5, y: inset + 2.5, width: width - (inset + 2.5) * 2, height: height - (inset + 2.5) * 2,
+    rx: 4, fill: 'none', stroke: GOLD, 'stroke-width': 0.5, 'stroke-opacity': 0.8
+  }));
+
+  // Four corner flourishes, rotated to face inward and scaled to the card.
+  const corners = [
+    { x: inset, y: inset, rot: 0 },
+    { x: width - inset, y: inset, rot: 90 },
+    { x: width - inset, y: height - inset, rot: 180 },
+    { x: inset, y: height - inset, rot: 270 }
+  ];
+  for (const c of corners) {
+    const scroll = cornerScroll(doc, giltFill, ornamentScale);
+    scroll.setAttribute('transform', `translate(${c.x}, ${c.y}) rotate(${c.rot})`);
+    g.appendChild(scroll);
+  }
+
+  // A small centred crest flourish on the top rule.
+  const crestX = width / 2;
+  const crestScale = Math.min(1, ornamentScale * 1.4);
+  const crest = el(doc, 'g', { transform: `translate(${crestX}, ${inset}) scale(${crestScale})` });
+  crest.appendChild(el(doc, 'path', {
+    d: 'M-14 2 C -8 -6, 8 -6, 14 2 C 6 0, -6 0, -14 2 Z',
+    fill: giltFill, stroke: GOLD, 'stroke-width': 0.5
+  }));
+  crest.appendChild(el(doc, 'circle', { cx: 0, cy: 0, r: 2.4, fill: BURGUNDY, stroke: GOLD, 'stroke-width': 0.6 }));
+  g.appendChild(crest);
+
+  return g;
+}
+
+/**
+ * Build a wax seal as a standalone SVG group: a burgundy medallion with a gold
+ * rim, a pressed monogram "ST", and a tiny gilt sheen. Drawn with DOM methods.
+ *
+ * @param {Document} doc
+ * @param {SVGElement} defs
+ * @param {{cx:number,cy:number,r:number}} spec
+ * @returns {SVGGElement}
+ */
+export function buildWaxSeal(doc, defs, spec) {
+  const { cx, cy, r } = spec;
+  const giltFill = giltGradient(doc, defs, `gilt-seal-${gradientSeq++}`);
+  const g = el(doc, 'g', {});
+
+  // Scalloped wax edge: a ring of small bumps.
+  const bumps = 18;
+  let d = '';
+  for (let i = 0; i <= bumps; i++) {
+    const a = (i / bumps) * Math.PI * 2;
+    const rr = r * (i % 2 === 0 ? 1.06 : 0.98);
+    const x = cx + Math.cos(a) * rr;
+    const y = cy + Math.sin(a) * rr;
+    d += (i === 0 ? 'M' : 'L') + x.toFixed(2) + ' ' + y.toFixed(2) + ' ';
+  }
+  d += 'Z';
+  g.appendChild(el(doc, 'path', { d, fill: BURGUNDY, stroke: GOLD, 'stroke-width': 0.6, 'stroke-opacity': 0.5 }));
+  // Inner disc with a subtle lighter burgundy sheen.
+  g.appendChild(el(doc, 'circle', { cx, cy, r: r * 0.82, fill: BURGUNDY }));
+  g.appendChild(el(doc, 'circle', {
+    cx: cx - r * 0.22, cy: cy - r * 0.22, r: r * 0.5, fill: WHITE, 'fill-opacity': 0.08
+  }));
+  // Gold rim ring.
+  g.appendChild(el(doc, 'circle', { cx, cy, r: r * 0.72, fill: 'none', stroke: giltFill, 'stroke-width': r * 0.08 }));
+  // Pressed monogram ST in gilt.
+  const mono = el(doc, 'text', {
+    x: cx, y: cy, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+    'font-family': '"Cormorant Garamond", Georgia, serif',
+    'font-size': r * 0.9, 'font-weight': 600, fill: giltFill
+  });
+  mono.appendChild(doc.createTextNode('ST'));
+  g.appendChild(mono);
+  return g;
+}
+
+/**
+ * Build the on-screen jewelled gilt music box: a gold casket with a jewel, a
+ * turning cylinder with pins, and a comb of teeth that pluck. Motion is driven
+ * by CSS classes (see styles/main.css) which are disabled under reduced motion.
+ *
+ * @param {object} [options]
+ * @param {Document} [options.document]
+ * @returns {SVGElement}
+ */
+export function buildMusicBox(options = {}) {
+  const doc = options.document || (typeof document !== 'undefined' ? document : null);
+  if (!doc) throw new Error('buildMusicBox requires a DOM document');
+
+  const width = 320;
+  const height = 210;
+  const svg = el(doc, 'svg', {
+    xmlns: SVG_NS, viewBox: `0 0 ${width} ${height}`, role: 'img', class: 'music-box-svg'
+  });
+  const title = el(doc, 'title', {});
+  title.appendChild(doc.createTextNode('A gilded music box'));
+  svg.appendChild(title);
+
+  const defs = el(doc, 'defs', {});
+  svg.appendChild(defs);
+  const giltFill = giltGradient(doc, defs, `gilt-box-${gradientSeq++}`);
+  const woodFill = giltGradient(doc, defs, `gilt-box-wood-${gradientSeq++}`);
+
+  // Casket body.
+  svg.appendChild(el(doc, 'rect', { x: 36, y: 86, width: 248, height: 96, rx: 10, fill: woodFill, stroke: GOLD, 'stroke-width': 2 }));
+  // Open lid (raised, angled).
+  const lid = el(doc, 'g', { class: 'music-box-lid' });
+  lid.appendChild(el(doc, 'path', {
+    d: 'M36 86 L60 44 L300 44 L284 86 Z', fill: giltFill, stroke: GOLD, 'stroke-width': 2, 'stroke-linejoin': 'round'
+  }));
+  // A mirror panel inside the lid (hall of mirrors).
+  lid.appendChild(el(doc, 'path', { d: 'M70 54 L292 54 L278 80 L58 80 Z', fill: '#C9D8E4', 'fill-opacity': 0.5, stroke: GOLD, 'stroke-width': 0.6 }));
+  svg.appendChild(lid);
+
+  // Gold trim band and keyhole on the body.
+  svg.appendChild(el(doc, 'rect', { x: 36, y: 96, width: 248, height: 6, fill: giltFill }));
+  svg.appendChild(el(doc, 'circle', { cx: 160, cy: 150, r: 6, fill: GOLD }));
+  svg.appendChild(el(doc, 'rect', { x: 158, y: 150, width: 4, height: 12, fill: GOLD }));
+  // A ruby jewel on the front.
+  svg.appendChild(el(doc, 'circle', { cx: 210, cy: 150, r: 7, fill: BURGUNDY, stroke: giltFill, 'stroke-width': 2 }));
+  svg.appendChild(el(doc, 'circle', { cx: 112, cy: 150, r: 5, fill: '#E8C8C8', stroke: giltFill, 'stroke-width': 1.5 }));
+
+  // The mechanism sits above the body, behind the lid: a cylinder with pins and
+  // a comb. Put them in a group so they read as the works.
+  const works = el(doc, 'g', { transform: 'translate(0,0)' });
+
+  // Comb: a gold spine with teeth of varied length, to the right of the cylinder.
+  const comb = el(doc, 'g', { class: 'music-box-comb' });
+  comb.appendChild(el(doc, 'rect', { x: 196, y: 92, width: 6, height: 70, fill: giltFill, stroke: GOLD, 'stroke-width': 0.6 }));
+  const teeth = [34, 40, 30, 44, 36, 48, 32, 42, 28];
+  teeth.forEach((len, i) => {
+    const y = 96 + i * 7;
+    const tooth = el(doc, 'rect', {
+      x: 202, y: y, width: len, height: 2.6, rx: 1.3, fill: giltFill, stroke: GOLD, 'stroke-width': 0.4,
+      class: 'comb-tooth'
+    });
+    comb.appendChild(tooth);
+  });
+
+  // Cylinder: a gold drum with rows of pins, rotating.
+  const cyl = el(doc, 'g', { class: 'music-box-cylinder' });
+  cyl.appendChild(el(doc, 'ellipse', { cx: 130, cy: 128, rx: 60, ry: 30, fill: woodFill, stroke: GOLD, 'stroke-width': 1.5 }));
+  // End cap.
+  cyl.appendChild(el(doc, 'ellipse', { cx: 70, cy: 128, rx: 10, ry: 30, fill: giltFill, stroke: GOLD, 'stroke-width': 1 }));
+  // Pins arranged in a grid on the drum face.
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 7; col++) {
+      const px = 92 + col * 12;
+      const py = 108 + row * 10 + (col % 2) * 3;
+      cyl.appendChild(el(doc, 'circle', { cx: px, cy: py, r: 1.6, fill: GOLD }));
+    }
+  }
+  works.appendChild(cyl);
+  works.appendChild(comb);
+  svg.appendChild(works);
+
+  // Gold feet.
+  svg.appendChild(el(doc, 'rect', { x: 48, y: 182, width: 18, height: 10, rx: 3, fill: giltFill }));
+  svg.appendChild(el(doc, 'rect', { x: 254, y: 182, width: 18, height: 10, rx: 3, fill: giltFill }));
+
+  return svg;
+}

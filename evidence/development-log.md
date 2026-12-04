@@ -517,3 +517,149 @@ Copied into the project:
   media/03-thank-you-note.mp3, so the live site can later offer "Hear the full
   arrangement" on the judges page. Each is under 1 MB; no large WAVs are in the
   repository.
+
+## Session 6: Versailles look
+
+Reworked the whole visual identity from the old white-stationery look to a
+royal French palace invitation. The previous Ink Blue and Seam Red brand
+colours are gone. The steering was rewritten first so the code and the rules
+stay in step, then the look was implemented and checked in a browser.
+
+### Steering and the copy checker first
+
+- .kiro/steering/brand.md: rewritten for the Versailles direction. New named
+  palette (ivory, white, navy, muted navy, gold, gilt, burgundy, and the rose,
+  powder-blue and sage washes), a self-hosted serif display face under the OFL,
+  rococo gold frames authored as original SVG, a jewelled gilt music box with an
+  animated comb and cylinder, a candlelit hall-of-mirrors shimmer, a wax-sealed
+  printed card, WCAG AA contrast, reduced-motion, and a keyboard-only path. The
+  acceptance checklist now asks that the page read as a royal invitation, not an
+  arcade cabinet, at 390x844 and 1440x900 and in print.
+- .kiro/steering/copy.md: the one palette-naming line now lists the new brand
+  colour names.
+- scripts/check-public-copy.mjs: the approved-hex set was replaced with the
+  eleven Versailles hex values plus neutral black. rgba() tints and
+  linear-gradient() blends in the CSS reference those same hex literals, so
+  allowing the hex covers the gradients too. The em-dash ban, the other-tool and
+  university name bans (SHA-256 hashed), and the trademark rule are all
+  unchanged.
+
+### Palette (verified for WCAG AA)
+
+Checked each text/background pair with the WCAG relative-luminance formula:
+
+- Ivory #FBF6EC page, white #FFFFFF card surface and scan-code light.
+- Navy #1A2238 body text and headings: 14.66:1 on ivory, 15.79:1 on white.
+- Muted navy #4A5270 secondary text: 7.14:1 on ivory.
+- Gold #8A6D1D text and fine rules: 4.55:1 on ivory (AA for text).
+- Burgundy #6E1423 accents and errors: 10.91:1 on ivory; ivory on burgundy
+  10.91:1; ivory on navy 14.66:1 for button labels.
+- Bright gilt #C9A227 and deep gilt #B08D33 are ornament fills and gradient
+  stops only, never text on a light surface (they fail AA as text by design).
+- Rose #E8C8C8, powder blue #C9D8E4, sage #BFC9A8 are decorative washes; navy
+  text on each clears 9:1.
+
+### Fonts added (self-hosted, OFL, no network)
+
+Cormorant Garamond, subset to a Latin character set and converted to WOFF2 with
+fonttools, so the package stays tiny:
+
+- fonts/cormorant-garamond-500.woff2  (15,944 bytes, normal 500)
+- fonts/cormorant-garamond-600.woff2  (16,076 bytes, headings 600)
+- fonts/cormorant-garamond-italic-500.woff2  (16,448 bytes, italic 400)
+- fonts/OFL.txt  (the SIL Open Font Licence 1.1 with the Cormorant copyright and
+  a note that these files are Latin subsets)
+
+Total 64 KB. @font-face in styles/main.css loads them from the same origin with
+two <link rel=preload> hints in index.html. A browser check confirmed all three
+faces reach status "loaded", document.fonts.check for the 600 weight is true,
+and the wordmark computes to the Cormorant family. No font is fetched over the
+network.
+
+### Original ornament (authored in code)
+
+- src/ornament.js (new): buildFrame draws a double gold rule with a rococo
+  corner flourish (a C-scroll, two short leaf sprigs, and a burgundy jewel) at
+  each corner and a small centred crest, scaled to the target box. buildWaxSeal
+  draws a scalloped burgundy medallion with a gold rim and a pressed "ST"
+  monogram. buildMusicBox draws a jewelled gilt casket with an open mirror lid, a
+  keyhole, ruby and rose jewels, a pinned cylinder, and a comb of teeth. Every
+  gold fill uses a gilt gradient (bright gilt to deep gilt to gold) so the metal
+  reads as bevelled. All of it is DOM-built SVG; no downloaded artwork.
+- styles/main.css: the ivory hall-of-mirrors background (layered radial gilt and
+  pastel washes), a slow candle shimmer on body::before, gilt-framed hero, card,
+  play card and damaged panel, gold section rules, and the music-box motion. The
+  cylinder turns slowly and the comb teeth pluck in sequence, staggered by
+  nth-child delays. All motion is cancelled under prefers-reduced-motion while
+  everything stays visible.
+- src/card.js: the printed card is now a royal invitation on ivory with a small
+  rococo gold frame, the serif name, an "An invitation for" line, the melody
+  stave, "From" in italic serif, the scan code on clean white with its quiet
+  zone, and a wax seal clear of that quiet zone. Scan modules are navy. The
+  message is still never printed.
+- src/tune-strip.js, src/diagrams.js, src/scan-code.js: palette swapped to navy
+  beads on a gold stave with a burgundy highlight; the five-part diagram now
+  joins its parts with a gilded thread and a small gold-and-burgundy knot
+  instead of red stitches; the torn-card damaged illustration uses a gold edge
+  and a burgundy tear; the scan-code default dark colour is navy.
+- src/app.js and index.html: a hero block on the Make screen pairs the heading
+  with the music box, and app.js renders the music box on boot. The five-parts
+  intro copy now says a gilded thread joins the parts.
+
+### Two fixes caught in the browser
+
+- The CSP style-src 'self' blocked the per-tooth inline style= I first used for
+  the comb animation delays. Replaced with a CSS class and nth-child delays, so
+  no inline style is applied and the browser console is clean.
+- The first corner flourishes were drawn far too large and crossed into the card
+  name and wordmark. The scroll was redrawn compact and given a scale option;
+  the printed card uses a 0.19 scale so the flourishes hug the corners.
+
+### Tests and checks
+
+- npm test: 69 tests, 69 passed, 0 failed, including P1 through P11 at their
+  recorded seeds. tests/svg.test.js was updated so the palette assertions expect
+  navy beads, a gold stave, and navy scan modules.
+- node scripts/check-public-copy.mjs: scanned 16 public files (src/ornament.js
+  added), no violations, after the palette set was updated and an early
+  off-palette wax-seal stroke (#4a0d17) and the word "cursor" in the CSS (it
+  collides with a banned tool name) were removed.
+- Browser audit: fonts loaded locally, no application-initiated off-origin
+  requests, no CSP or runtime errors, and the reduced-motion render is static.
+
+### What each screenshot showed (/tmp/signature-tune-shots/versailles/)
+
+Captured at 1440x900 (…-d) and 390x844 (…-m), plus a reduced-motion desktop
+shot and the print PDF.
+
+- make-empty: a crowned serif masthead over a gilt-framed hero holding the
+  music box, then the composer with gold-ruled section labels and a "Your card"
+  panel reading "Enter a name to see your card." Disabled Hear/Print buttons
+  show at reduced opacity. Mobile stacks the hero text above the music box.
+- make-typed (the Michael Smith / Sarah demo): the live card preview shows the
+  rococo gold frame, the wordmark, "An invitation for Michael Smith" in serif,
+  the melody stave, "From Sarah", the scan code on white, and the ST wax seal.
+  The name field uses the serif display face; Print and Copy are enabled.
+- how-it-works: the panel opens to serif subheadings and readable navy body on
+  white, ending on the honest note that anyone with the link can open the card.
+- play-mid: the gold-framed invitation card, "A tune for Michael Smith" in large
+  serif, the stave with a burgundy lit note and the letters under it, the navy
+  "Tap to play" button, and the sound-off status line.
+- play-finished: the full message "I love you Michael Smith, you are my all" in
+  large serif under the gold rule, with Reveal without sound, Read message, the
+  sing toggle, and "From Sarah". Mobile shows the same with full-width buttons.
+- damaged: a calm white panel with the torn invitation (gold edges, burgundy
+  tear), the approved copy, and a navy "Make a card" button; legible at both
+  sizes.
+- make-reduced-motion: the Make screen with prefers-reduced-motion; the music
+  box is fully drawn and at rest, confirming nothing is lost when motion is off.
+- print-card.pdf and print-card-page-1.png: one landscape page, card only, the
+  royal invitation described above. pdfinfo reports Pages: 1. The personal
+  message is correctly absent and the scan code sits on clean white with its
+  quiet zone intact.
+
+### Palette hex list
+
+Ivory #FBF6EC, white #FFFFFF, navy #1A2238, muted navy #4A5270, gold #8A6D1D,
+bright gilt #C9A227, deep gilt #B08D33, burgundy #6E1423, rose #E8C8C8, powder
+blue #C9D8E4, sage #BFC9A8.

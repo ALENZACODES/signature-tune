@@ -9,7 +9,10 @@
 //   - the trademarked two-letter scan-code name outside the README notice
 //   - names of any AI tool, model, company, or assistant other than Kiro
 //   - university names
-//   - colours outside the approved palette (Ink Blue, Seam Red, white)
+//   - colours outside the approved Versailles palette (ivory, white, navy,
+//     muted navy, gold, gilt tones, burgundy, and the rose/powder-blue/sage
+//     decorative washes); rgba() tints and gradients of these are allowed
+//     because they reference the same approved hex literals
 //   - author names other than John Khan
 //
 // It scans public files (index.html, judges.html, README.md, KIRO.md, styles/,
@@ -121,8 +124,26 @@ const DISALLOWED_AUTHOR_HASHES = new Set([
 // builds adjacent phrases up to this length so multi-word names stay covered.
 const MAX_NAME_PHRASE_WORDS = 3;
 
-// Approved palette (only these colour literals may appear).
-const APPROVED_HEX = new Set(['#011f5b', '#990000', '#ffffff', '#fff', '#000', '#000000']);
+// Approved palette (only these colour literals may appear). The Versailles
+// palette: ivory and white surfaces, navy and muted-navy ink, gold and the
+// brighter gilt ornament tones, burgundy accents, and the rose, powder-blue,
+// and sage decorative washes. rgba() tints and linear-gradient() blends in the
+// CSS reference these same literals, so allowing the hex values here covers the
+// gradients and tints too. Plain black is kept for neutral shadows.
+const APPROVED_HEX = new Set([
+  '#fbf6ec', // ivory (page background)
+  '#ffffff', '#fff', // white (card surface, scan-code light)
+  '#1a2238', // navy ink
+  '#4a5270', // muted navy (secondary text)
+  '#8a6d1d', // gold text and fine rules
+  '#c9a227', // bright gilt (ornament only)
+  '#b08d33', // deep gilt (ornament only)
+  '#6e1423', // burgundy
+  '#e8c8c8', // soft rose (decorative wash)
+  '#c9d8e4', // powder blue (decorative wash)
+  '#bfc9a8', // sage (decorative wash)
+  '#000', '#000000' // neutral shadow black
+]);
 // Any hex colour literal.
 const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/g;
 

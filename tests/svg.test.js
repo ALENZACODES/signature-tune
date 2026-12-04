@@ -18,7 +18,8 @@ import {
 } from '../src/scan-code.js';
 import { buildLink } from '../src/codec.js';
 
-const INK_BLUE = '#011F5B';
+const NAVY = '#1A2238';
+const GOLD = '#8A6D1D';
 const WHITE = '#FFFFFF';
 
 test('tune strip builds an svg with one note per code point', () => {
@@ -28,9 +29,9 @@ test('tune strip builds an svg with one note per code point', () => {
   // Notes are rounded beads (rect) carrying the note-bead class.
   const beads = svg.querySelectorAll('rect').filter((r) => r.getAttribute('class') === 'note-bead');
   assert.equal(beads.length, [...'Kiro 🎵'].length);
-  // Notes are Ink Blue only.
+  // Notes are navy only.
   for (const bead of beads) {
-    assert.equal(bead.getAttribute('fill'), INK_BLUE);
+    assert.equal(bead.getAttribute('fill'), NAVY);
   }
 });
 
@@ -47,8 +48,8 @@ test('tune strip uses only approved palette fills', () => {
     for (const c of node.children) walk(c);
   };
   walk(svg);
-  for (const f of fills) assert.ok([INK_BLUE, WHITE].includes(f), `fill ${f}`);
-  for (const s of strokes) assert.ok([INK_BLUE, WHITE].includes(s), `stroke ${s}`);
+  for (const f of fills) assert.ok([NAVY, GOLD, WHITE].includes(f), `fill ${f}`);
+  for (const s of strokes) assert.ok([NAVY, GOLD, WHITE].includes(s), `stroke ${s}`);
 });
 
 test('makeMatrix returns a square matrix within version 15', () => {
@@ -77,10 +78,10 @@ test('scan code svg has a quiet zone and dark blue modules', () => {
   const rects = svg.querySelectorAll('rect');
   // First rect is the white surface.
   assert.equal(rects[0].getAttribute('fill'), WHITE);
-  // Dark module rects are Ink Blue and all sit inside the quiet-zone offset.
+  // Dark module rects are navy and all sit inside the quiet-zone offset.
   const offset = QUIET_ZONE_MODULES * 4;
   for (let i = 1; i < rects.length; i++) {
-    assert.equal(rects[i].getAttribute('fill'), INK_BLUE);
+    assert.equal(rects[i].getAttribute('fill'), NAVY);
     assert.ok(Number(rects[i].getAttribute('x')) >= offset);
     assert.ok(Number(rects[i].getAttribute('y')) >= offset);
   }

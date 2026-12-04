@@ -42,7 +42,8 @@ Use scan code throughout the application, documentation, judges page, and submis
 
 Keep the scan-code trademark attribution in the README only.
 
-Refer to the interface colours only as Ink Blue, Seam Red, and white.
+Refer to the interface colours only by their brand names: Ivory, White, Navy, Muted
+navy, Gold, Gilt, Burgundy, Rose, Powder blue, and Sage.
 
 Preserve mandatory third-party legal notices separately from project authorship.
 
