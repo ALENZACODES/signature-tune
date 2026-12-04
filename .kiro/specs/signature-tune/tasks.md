@@ -660,3 +660,40 @@ is ticked only after its check passes.
   appears to the real number, regenerate evidence/test-results.txt from a real run, and
   append a Session 12 entry to the development log.
   - _Requirements: R9.6_
+
+## Phase 13: Correct the printed-card flourish collision (session 13)
+
+A real browser render of the live Michael Smith card still showed the corner flourishes
+colliding with "From Sarah", the wax seal, the scan caption, and the scan code, even though
+tests/svg.test.js passed in session 11. Root cause: in src/ornament.js, cornerScroll() set
+transform="scale(s)" on its group, and buildFrame() then overwrote that attribute with
+translate() rotate(), dropping the scale. The flourishes rendered at scale 1 (about 40 mm)
+while card.js computeFlourishRegions() and the layout test assumed FLOURISH_SCALE (about
+5 mm). The test checked the assumed regions, not the rendered transform.
+
+- [x] 13.1 Add acceptance criterion R13.11: the layout test derives each flourish keep-out
+  box from the transform actually written on the flourish element in the built SVG (translate,
+  rotate, scale in the order written), applied to the real path point geometry point by point;
+  no text box, the seal, or the scan box (with quiet zone) comes within 1 mm of any flourish's
+  rendered extent, and the parsed scale equals the scale card.js uses.
+  - _Requirements: R13.11, R15.3, R13.1_
+- [x] 13.2 Write a failing test first in tests/svg.test.js: build the demo card SVG, find each
+  corner flourish group, parse its transform attribute, apply it point by point to the flourish
+  path geometry, and compare against the text, seal, and scan boxes from the layout; assert the
+  parsed scale equals the card scale. Confirm it fails on the current code.
+  - _Requirements: R13.11_
+- [x] 13.3 Fix src/ornament.js to compose translate rotate scale in one transform attribute (or
+  nest a scale group), pick a flourish scale that still reads as a gilt Versailles corner (about
+  10 to 14 mm leaves) while passing the clearance test, and move the sender line, the seal, and
+  the caption as needed so every element keeps at least 1 mm clearance. Keep the scan code at or
+  above 36 mm with its quiet zone intact and all text inside the inner gold rule.
+  - _Requirements: R13.11, R15.3, R13.1, R5.5_
+- [x] 13.4 Check every other user of buildFrame and ornamentScale (judges page, how-it-works,
+  hero frame) since the transform fix changes their rendered size; confirm nothing else now
+  overlaps and extend tests where those have layout constraints.
+  - _Requirements: R15.3_
+- [x] 13.5 Run npm test and the public-copy check, paste the real counts, update the test count
+  wherever it is a current claim, regenerate evidence/test-results.txt from a real run, and
+  append a dated Session 13 entry to the development log explaining why session 11's test passed
+  while the real render still collided.
+  - _Requirements: R9.6, R13.6_

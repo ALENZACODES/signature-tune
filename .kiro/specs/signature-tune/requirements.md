@@ -441,6 +441,15 @@ table with their real identifiers where known, and SHALL mention the CI workflow
 tested on a phone or printed on paper, or that the product produced any measured reaction
 from real users.
 
+13.11. THE SYSTEM SHALL derive the corner-flourish keep-out boxes used by the card layout
+test from the transform actually written on each flourish element in the built SVG, parsing
+that element's transform attribute (translate, rotate, and scale in the order written) and
+applying it to the real flourish path point geometry point by point, not to a pre-scaled
+box, so that the layout test checks the rendered extent rather than an assumed one. No text
+box, the wax seal, or the scan code with its quiet zone SHALL come within one millimetre of
+any flourish's rendered extent, and the scale parsed from the built SVG SHALL equal the
+flourish scale the card builder uses.
+
 ### R14. Responsive playback
 
 **User story:** As a recipient or a sender, I want the song to start quickly and smoothly

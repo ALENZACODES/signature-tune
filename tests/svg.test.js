@@ -8,7 +8,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FakeDocument } from './fake-dom.js';
 import { buildTuneStrip } from '../src/tune-strip.js';
-import { buildCard, cardLayout, FLOURISH_REGIONS, CARD_W } from '../src/card.js';
+import { buildCard, cardLayout, FLOURISH_REGIONS, CARD_W, CARD_FLOURISH_SCALE } from '../src/card.js';
+import { cornerScrollPoints } from '../src/ornament.js';
 import {
   makeMatrix,
   matrixToSvg,
@@ -173,3 +174,86 @@ test('card caption fits inside the card width', () => {
   assert.ok(left >= 0, 'caption left edge stays on the card');
   assert.ok(right <= CARD_W, 'caption right edge stays within the card width');
 });
+
+// Parse an SVG transform string of the form "translate(x, y) rotate(r) scale(s)"
+// in the order written. Returns the translate, rotate (degrees), and scale, with
+// scale defaulting to 1 when absent.
+function parseTransform(t) {
+  const trans = /translate\(\s*(-?\d+(?:\.\d+)?)\s*,?\s*(-?\d+(?:\.\d+)?)\s*\)/.exec(t);
+  const rot = /rotate\(\s*(-?\d+(?:\.\d+)?)/.exec(t);
+  const scale = /scale\(\s*(-?\d+(?:\.\d+)?)/.exec(t);
+  return {
+    tx: trans ? Number(trans[1]) : 0,
+    ty: trans ? Number(trans[2]) : 0,
+    rot: rot ? Number(rot[1]) : 0,
+    scale: scale ? Number(scale[1]) : 1,
+    hasScale: !!scale
+  };
+}
+
+// Find the four corner flourish groups in a built card SVG. Each is a <g> whose
+// transform carries a rotate (the crest group has a scale but no rotate) and
+// that contains the burgundy jewel circle.
+function findFlourishGroups(svg) {
+  const groups = svg.querySelectorAll('g');
+  return groups.filter((g) => {
+    const t = g.getAttribute('transform') || '';
+    if (!/rotate\(/.test(t)) return false;
+    return g.children.some((c) => c.nodeName === 'circle' && c.getAttribute('fill') === '#6E1423');
+  });
+}
+
+// Apply a parsed transform (translate then rotate then scale, matching the
+// written order) to a local point, yielding a card-space point.
+function applyTransform(tf, [x, y]) {
+  const sx = x * tf.scale;
+  const sy = y * tf.scale;
+  const rad = (tf.rot * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return [tf.tx + (sx * cos - sy * sin), tf.ty + (sx * sin + sy * cos)];
+}
+
+test('flourish keep-out boxes from the built SVG transform clear every card element', () => {
+  const MM = 1;
+  const card = {
+    name: 'Michael Smith',
+    message: 'I love you Michael Smith, you are my all',
+    sender: 'Sarah'
+  };
+  const doc = new FakeDocument();
+  const built = buildCard(card, { document: doc });
+  assert.ok(built.ok, 'demo card builds');
+
+  const groups = findFlourishGroups(built.svg);
+  assert.equal(groups.length, 4, 'four corner flourish groups are present in the built SVG');
+
+  const localPoints = cornerScrollPoints();
+  const { boxes } = built.layout;
+
+  for (let i = 0; i < groups.length; i++) {
+    const tf = parseTransform(groups[i].getAttribute('transform'));
+    // The scale written on the element must match the card builder's scale.
+    assert.ok(tf.hasScale, `flourish ${i} carries a scale in its transform`);
+    assert.equal(tf.scale, CARD_FLOURISH_SCALE, `flourish ${i} is drawn at the card's flourish scale`);
+
+    // Rendered extent, point by point through the real transform.
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (const p of localPoints) {
+      const [X, Y] = applyTransform(tf, p);
+      if (X < x1) x1 = X;
+      if (Y < y1) y1 = Y;
+      if (X > x2) x2 = X;
+      if (Y > y2) y2 = Y;
+    }
+    const region = { x1, y1, x2, y2 };
+
+    for (const box of boxes) {
+      assert.ok(
+        !withinClearance(box, region, MM),
+        `${box.label} (${box.kind}) comes within ${MM} mm of the rendered flourish ${i}`
+      );
+    }
+  }
+});
+

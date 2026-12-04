@@ -1271,3 +1271,66 @@ where evidence was missing, the claim was changed.
 - PROP_SEED verified: unset gives the fixed seeds (reproducible); a given value
   reproduces; different values give different seeds; all pass.
 - evidence/test-results.txt was regenerated from a real `npm test` run.
+
+## Session 13: printed-card flourish collision fix (2026-12-04)
+
+A real browser render of the live Michael Smith card ("I love you Michael Smith,
+you are my all" / Sarah) still showed the gilt corner flourishes colliding with
+card content, even though `tests/svg.test.js` passed at the end of Session 11.
+The observed collisions were: the bottom-left flourish leaf ran under "From
+Sarah"; the wax seal sat on top of the bottom-right flourish leaf; the right-side
+flourish blade touched the end of "Scan to play your song."; and the top-right
+flourish blade ran behind the scan-code box and was clipped by it. The flourishes
+rendered about 40 mm long, not the roughly 5 mm the card layout assumed.
+
+### Why Session 11's test passed while the real render still collided
+
+The layout test checked an assumed keep-out region, not the region actually drawn.
+In `src/ornament.js`, `cornerScroll()` put `transform="scale(s)"` on its `<g>`.
+Then `buildFrame()` called `scroll.setAttribute('transform',
+'translate(...) rotate(...)')`, which replaced that attribute and dropped the
+scale. So every corner flourish was drawn at scale 1 (local path coordinates
+reach x = 40, hence about 40 mm), while `card.js` `computeFlourishRegions()` and
+the layout test both fed `FLOURISH_SCALE` (0.13, about 5 mm) into
+`cornerScrollBounds()`. The test compared card elements against the 5 mm assumed
+boxes and found no overlap, so it passed; the rendered 40 mm flourishes were never
+measured. The test and the drawing disagreed about the size of the same object.
+
+### What changed
+
+- **Spec.** Added acceptance criterion R13.11 under the card requirement: the
+  layout test derives each flourish keep-out box from the transform actually
+  written on the flourish element in the built SVG (translate, rotate, scale in
+  the written order), applied to the real path point geometry point by point, not
+  to a pre-scaled box; no text box, the seal, or the scan box with its quiet zone
+  comes within 1 mm of any flourish's rendered extent; and the parsed scale equals
+  the scale `card.js` uses. Added Phase 13 to `tasks.md`.
+- **Failing test first.** Added "flourish keep-out boxes from the built SVG
+  transform clear every card element" to `tests/svg.test.js`. It builds the demo
+  card, finds each corner flourish group, parses its transform attribute, applies
+  it point by point to the real flourish geometry (`cornerScrollPoints()`, new
+  export in `ornament.js`), and checks the text, seal, and scan boxes against the
+  rendered extent, also asserting the parsed scale equals `CARD_FLOURISH_SCALE`.
+  On the pre-fix code it failed at "flourish 0 carries a scale in its transform".
+- **Fix.** `buildFrame()` now composes `translate(x, y) rotate(r) scale(s)` in one
+  transform attribute on each corner flourish, so the scale is never lost. The
+  flourish scale in `card.js` was set to 0.26, which draws a gilt Versailles
+  corner with roughly 10 mm leaves (within the 10 to 14 mm target) while every
+  card element keeps at least 1 mm clearance. The scan code stays at 36 mm with
+  its white quiet zone intact, and all text stays inside the inner gold rule.
+- **Other users of `buildFrame`.** The only caller is `card.js`. The hero frame is
+  CSS borders, and `buildMusicBox` is a separate self-contained SVG; neither uses
+  `buildFrame` or `ornamentScale`, so the transform fix does not change their size.
+  No other layout overlaps were introduced.
+
+### Checks
+
+- npm test: 150 tests, 150 passed, 0 failed (one test added this session).
+- npm run test:fast: 97 tests, 97 passed, 0 failed (the Correctness Check subset;
+  `svg.test.js` is not part of the fast subset, so its count is unchanged).
+- node scripts/check-public-copy.mjs: scanned 23 public files, no violations.
+- evidence/test-results.txt was regenerated from a real `npm test` run.
+- The current test-count claim was updated from 149 to 150 in `README.md`,
+  `KIRO.md`, `judges.html`, and `docs/devpost-draft.md`; the historical per-session
+  counts in `KIRO.md` were left as recorded. `evidence/traceability.md` gained the
+  new test name and `src/ornament.js` on the R13 row.

@@ -263,7 +263,7 @@ log line.
 
 From a fresh run of `npm test`:
 
-- 149 tests, 149 passing, 0 failing.
+- 150 tests, 150 passing, 0 failing.
 - The suite covers the correctness properties P1 through P12. The serialization,
   capacity, decoding, playback, full-song, and note-decoding properties (P4, P5,
   P6, P7, P8, P10, P11, P12) each run 200 seeded cases plus fixed regression

@@ -69,6 +69,35 @@ function pathPoints(d) {
 }
 
 /**
+ * Every authored point of one corner flourish in its own unit space (scale 1),
+ * before any transform: the path coordinates and control points (with stroke
+ * half-widths added) and the jewel circle extremes. A layout check can apply
+ * the element's real transform to each of these points to get the true,
+ * rendered keep-out region, point by point, instead of a pre-scaled box.
+ *
+ * @returns {Array<[number, number]>}
+ */
+export function cornerScrollPoints() {
+  const pts = [];
+  for (const p of CORNER_SCROLL_PARTS.paths) {
+    const hw = p.strokeWidth / 2;
+    for (const [x, y] of pathPoints(p.d)) {
+      pts.push([x - hw, y - hw]);
+      pts.push([x + hw, y + hw]);
+      pts.push([x - hw, y + hw]);
+      pts.push([x + hw, y - hw]);
+    }
+  }
+  const j = CORNER_SCROLL_PARTS.jewel;
+  const jr = j.r + j.strokeWidth / 2;
+  pts.push([j.cx - jr, j.cy - jr]);
+  pts.push([j.cx + jr, j.cy + jr]);
+  pts.push([j.cx - jr, j.cy + jr]);
+  pts.push([j.cx + jr, j.cy - jr]);
+  return pts;
+}
+
+/**
  * Bounding box of one corner flourish in its own unit space at a given scale,
  * before the corner translate and rotate. Computed from the real path points,
  * control points, and the jewel circle (with stroke half-widths added), so a
@@ -148,8 +177,11 @@ export function buildFrame(doc, defs, box) {
     { x: inset, y: height - inset, rot: 270 }
   ];
   for (const c of corners) {
-    const scroll = cornerScroll(doc, giltFill, ornamentScale);
-    scroll.setAttribute('transform', `translate(${c.x}, ${c.y}) rotate(${c.rot})`);
+    const scroll = cornerScroll(doc, giltFill, 1);
+    // Compose translate, rotate, and scale in one attribute so the scale is
+    // not lost. Order matters: position the corner, face it inward, then size
+    // it. A layout check parses this exact attribute to get the rendered extent.
+    scroll.setAttribute('transform', `translate(${c.x}, ${c.y}) rotate(${c.rot}) scale(${ornamentScale})`);
     g.appendChild(scroll);
   }
 

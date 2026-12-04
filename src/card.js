@@ -29,7 +29,12 @@ export const CARD_H = 100;
 // Gilt frame inset and corner flourish scale. The flourishes are kept small so
 // they hug the four corners and never cross into any text or the scan code.
 const FRAME_INSET = 5;
-const FLOURISH_SCALE = 0.13;
+const FLOURISH_SCALE = 0.26;
+
+// Exported so a layout test can confirm the scale written on the built SVG
+// flourish elements matches the scale the card builder intends.
+export const CARD_FLOURISH_SCALE = FLOURISH_SCALE;
+export const CARD_FRAME_INSET = FRAME_INSET;
 
 /**
  * The real card-space extents of the four corner flourishes, computed from the
