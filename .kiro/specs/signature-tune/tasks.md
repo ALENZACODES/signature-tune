@@ -1118,3 +1118,45 @@ changed.
   `evidence/traceability.md`, and append a dated Session 23 entry to
   `evidence/development-log.md`.
   - _Requirements: R9.6_
+
+## Phase 22: final software pass (maxlength regression and the vanishing copy fallback)
+
+A final short software pass before the code is frozen found two defects introduced by the
+Phase 21 fixes. (1) R19.3 set native `maxlength` on the name, message, and sender inputs
+(24, 80, 24). Browsers count `maxlength` in UTF-16 code units, so an emoji name is truncated
+below the real code-point limit (typing stops at 12 party emoji while the counter reads
+"12 of 24", a third family emoji is cut), and a long pasted message is silently truncated at
+80 units with no notice. `tests/name-count.test.js` wrongly asserts those maxlength values.
+(2) The clipboard fallback that appears when a copy is blocked is hidden by Print and the
+full-greeting playback, because those controls call `updateMakePreview`, which invalidates the
+copy even though nothing was edited. The product limits (name 24, message 80, sender 24,
+counted in code points) are unchanged. The cipher mapping, codec, routing, and CI are not
+changed. Each task is ticked only after its check passes.
+
+- [x] 22.1 Spec first: add acceptance criteria R20.1 through R20.3 to `requirements.md`, update
+  the requirement range to R1 through R20, and add this Phase 22 to `tasks.md`.
+  - _Requirements: R20.1, R20.2, R20.3_
+- [x] 22.2 maxlength regression (failing test first): replace the wrong maxlength assertions in
+  `tests/name-count.test.js` with code-point assertions: `index.html` has no `maxlength` on the
+  name, message, or sender field; 24 party emoji in the name are valid and show "24 of 24"; 25
+  party emoji show the over-limit error; four family emoji show "24 of 24" and
+  "The name is 28 characters. The limit is 24."; a pasted 120-character message is kept whole and
+  shows "Your message is 120 characters. The limit is 80." Remove the three `maxlength`
+  attributes from `index.html` (the cipher demo input keeps its own maxlength), so the browser
+  never truncates typing or pasting and the code-point validator alone enforces the limits. The
+  over-limit field keeps its existing behaviour (count capped, field error, aria-invalid, Print
+  and Copy disabled), and the error appears right after a paste on the input event.
+  - _Requirements: R20.1, R20.2_
+- [x] 22.3 Vanishing copy fallback (failing test with fake-dom first): assert that after a
+  blocked copy, pressing Print and playing the full greeting leave the fallback and status
+  visible, an edit to a field hides both, and a successful copy hides the fallback. Fix
+  `src/app.js` so `updateMakePreview` invalidates the pending copy only when it is called from an
+  actual field edit, not from Print, the full greeting, or any other non-editing control.
+  - _Requirements: R20.3_
+- [x] 22.4 Run `npm test` (PROP_SEED 91 and 4242), `npm run test:fast` (PROP_SEED 91 and 4242),
+  and `node scripts/check-public-copy.mjs`; all must pass. Update every current "236" test-count
+  claim and the requirement range to R1 through R20 across the docs, add a Session 24 row to
+  `KIRO.md` and a Session 24 sentence to the `judges.html` narrative, regenerate
+  `evidence/test-results.txt` from a real run, update `evidence/traceability.md`, and append a
+  dated Session 24 entry to `evidence/development-log.md`.
+  - _Requirements: R9.6_

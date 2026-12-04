@@ -14,7 +14,7 @@ message database.
 This document states acceptance criteria in EARS form (Easy Approach to Requirements
 Syntax). Criteria use WHEN for event-driven behaviour, WHILE for state-driven behaviour,
 IF for conditional behaviour, and THE SYSTEM SHALL for the required response. Each
-requirement is numbered R1 through R19, and each acceptance criterion is numbered within
+requirement is numbered R1 through R20, and each acceptance criterion is numbered within
 its requirement (for example 1.1).
 
 The deployment base used for card links is `https://alenza.dev/signature-tune/`, and the
@@ -825,3 +825,31 @@ saved local test run in `evidence/test-results.txt`, and SHALL state that contin
 uses a fresh seed per run (from the run number) and link the workflow runs page rather than
 quote a stale CI seed. The quoted seeds SHALL match the regenerated `evidence/test-results.txt`
 exactly.
+
+### R20. A final software pass: no native truncation of fields, and a copy fallback that stays
+
+**User story:** As a sender, I want to type or paste any name, message, or sender up to the real
+code-point limit without the browser silently cutting my text or counting an emoji wrongly, and I
+want the on-screen link that appears when the clipboard is blocked to stay visible while I print
+or play the card, so I can still copy the link by hand.
+
+Acceptance criteria:
+
+20.1. THE SYSTEM SHALL NOT place a native `maxlength` attribute on the name, message, or sender
+input, because `maxlength` counts UTF-16 code units rather than Unicode code points and so would
+truncate an emoji name or sender below the real code-point limit and silently cut a pasted
+message. The code-point limit SHALL be enforced only by `validateCard` and the field error, so
+the browser never truncates typing or pasting.
+
+20.2. WHILE a field is over its code-point limit, THE SYSTEM SHALL keep the field count at or
+below the limit (through `countLabel`), show the field error with the real count and limit (for
+example "The name is 28 characters. The limit is 24."), mark the field `aria-invalid="true"`, and
+keep Print and Copy disabled. This SHALL hold for text pasted whole as well as typed, and the
+error SHALL appear after a paste on the input event without another keystroke.
+
+20.3. THE SYSTEM SHALL keep the clipboard copy fallback and its "Copy this link:" status visible
+after a blocked copy until one of these happens: a later copy succeeds, the card fields are
+edited (which makes the link stale, so hiding it then is correct), or the visitor leaves the
+maker. A control that does not change the card (Print your card, Hear your full greeting, or any
+other non-editing control) SHALL NOT hide the fallback or clear its status. Only an edit to the
+name, message, or sender SHALL invalidate a pending copy and hide the fallback.

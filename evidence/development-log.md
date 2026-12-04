@@ -2123,3 +2123,83 @@ mapping, codec, routing, and CI were not changed.
   gained an R19 row.
 
 Session 23 identifier, recorded after the session finished from `kiro-cli chat --list-sessions`: sess_36ae2227-47f0-43b5-8f63-2e1e7108272f (updated 2026-12-04T16:46:47Z). This line and the matching KIRO.md table cell were filled in by hand after the session, not by Kiro.
+
+## Session 24: final software pass (maxlength regression and the vanishing copy fallback, 2026-12-04)
+
+A final short software pass before the code is frozen found two defects, both introduced by
+the Session 23 fixes. Each was confirmed in the code, written up in the spec (R20.1 through
+R20.3 in requirements.md, Phase 22 in tasks.md), covered by a failing test, and then fixed.
+The product limits (name 24, message 80, sender 24, counted in code points by validateCard),
+the cipher mapping, the codec, routing, and CI were not changed.
+
+### Native maxlength truncated emoji and pasted text (R20.1, R20.2)
+
+Session 23 set native `maxlength` on the three fields: `maxlength="24"` on `#name-input`,
+`"80"` on `#message-input`, and `"24"` on `#sender-input`. Browsers count `maxlength` in
+UTF-16 code units, not code points, so an emoji is counted as two. Typing stopped at 12 party
+emoji while the counter read "12 of 24", a third family emoji (11 UTF-16 units) was cut, and a
+long pasted message was silently truncated at 80 units with no notice. The counter (code
+points) and the native cap (UTF-16 units) disagreed, so the sender lost text.
+
+The fix removes the `maxlength` attribute from the name, message, and sender fields in
+`index.html`, so the browser never truncates typing or pasting. The code-point limit is
+enforced only by `validateCard` and the field error, which already exist. Over the limit the
+field keeps its existing behaviour: `countLabel` caps the visible count at the limit (never a
+number above it), the field error states the real count and limit (for example "The name is 28
+characters. The limit is 24."), the field is marked `aria-invalid="true"`, and Print and Copy
+stay disabled. Because nothing is truncated, a long paste now shows that same error instead of
+being cut, and the error appears right after a paste on the `input` event without another
+keystroke. The cipher demo input keeps its own `maxlength="12"`, because that demo accepts only
+short A to Z words where a UTF-16 unit and a code point are the same.
+
+`tests/name-count.test.js` was rewritten: `index.html` has no `maxlength` on the three fields;
+24 party emoji in the name are valid and show "24 of 24"; 25 party emoji show the over-limit
+error; four family emoji (28 code points) show "24 of 24" and "The name is 28 characters. The
+limit is 24."; and a pasted 120-character message is kept whole and shows "Your message is 120
+characters. The limit is 80." The old assertions that the inputs carried `maxlength` 24, 80,
+and 24 were removed.
+
+### The copy fallback vanished on Print and full-greeting playback (R20.3)
+
+With the clipboard blocked, pressing Copy shows "Copy this link:" and the read-only link field.
+Pressing "Print this card" or "Hear your full greeting" (or any other non-editing control) then
+hid that fallback, although nothing had been edited. The cause: those controls call
+`updateMakePreview`, which unconditionally called `copyController.invalidate()`, so every
+preview refresh (not only a field edit) dropped the pending copy and hid the fallback.
+
+The fix gives `updateMakePreview` a `fromEdit` option. Only the `input` event listener for the
+name, message, and sender fields passes `fromEdit: true`; the refreshes from Print, the full
+greeting, the copy click, `showMake`, and the font-ready rebuild pass nothing, so they no longer
+invalidate the pending copy. The fallback and its status now stay visible until a later copy
+succeeds, the card fields are edited (the link would be stale, so hiding then is right), or the
+visitor leaves the maker.
+
+`tests/copy-fallback-persists.test.js` (new, with the fake DOM and the real `createCopyController`)
+drives the controller the way `app.js` does and asserts that after a blocked copy, Print and
+full-greeting playback leave the fallback and status visible, an edit hides both, and a later
+successful copy hides the fallback.
+
+### Requirement range
+
+`.kiro/steering/structure.md` still said "EARS acceptance criteria for R1 through R15"; it now
+says R1 through R20. A repo grep (excluding the historical lines inside
+`evidence/development-log.md` and the completed historical task lines in `tasks.md`) found no
+other stale range. The requirements.md intro, KIRO.md, judges.html, and
+`evidence/traceability.md` now quote R1 through R20.
+
+### Counts
+
+- `npm test`: 243 tests, 243 passed, 0 failed (was 236; this session added 3 tests to
+  `tests/name-count.test.js` and 4 tests in the new `tests/copy-fallback-persists.test.js`).
+- `npm test` with PROP_SEED=91 and PROP_SEED=4242: 243 tests, 243 passed, 0 failed each.
+- `npm run test:fast` with PROP_SEED=91 and PROP_SEED=4242: 100 tests, 100 passed, 0 failed each.
+- `node scripts/check-public-copy.mjs`: scanned 27 public files, no violations.
+- Updated the public test-count claim from 236 to 243 in README.md, KIRO.md, judges.html, and
+  docs/devpost-draft.md, added a Session 24 row to the KIRO.md table and a Session 24 sentence to
+  the judges.html session narrative, regenerated `evidence/test-results.txt` from this real run,
+  and added an R20 row to `evidence/traceability.md`.
+
+Session 24 identifier, recorded after the session finished: id added after it finished. This
+line and the matching KIRO.md table cell are filled in by hand after the session, not by Kiro.
+
+Session 24 identifier, recorded after the session finished from `kiro-cli chat --list-sessions`: sess_00c1e5c2-0978-4c32-b249-68e213918965 (updated 2026-12-04T17:20:45Z). This line and the matching KIRO.md table cells were filled in by hand after the session, not by Kiro.

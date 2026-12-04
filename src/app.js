@@ -150,7 +150,8 @@ function setCount(el, value, max) {
   el.textContent = countLabel(value, max).text;
 }
 
-function updateMakePreview() {
+function updateMakePreview(opts) {
+  const fromEdit = !!(opts && opts.fromEdit);
   const fields = readMakeFields();
   const { name, message, sender } = fields;
 
@@ -224,10 +225,14 @@ function updateMakePreview() {
   printBtn.disabled = !printable;
   copyBtn.disabled = !printable;
 
-  // An edit invalidates any in-flight copy and clears the stale copy status and
-  // fallback, so a result the sender has moved past cannot show a stale status
-  // or "Copy this link:" line after an edit (R18.4, R19.2).
-  if (copyController) copyController.invalidate();
+  // Only an edit to the name, message, or sender invalidates a pending copy and
+  // hides the stale copy status and fallback, because after an edit the link
+  // would be stale. A refresh triggered by a non-editing control (Print, Hear
+  // your full greeting, the copy click itself, a font reload) leaves the copy
+  // fallback in place, so a blocked-copy fallback stays visible until a later
+  // copy succeeds, the card is edited, or the visitor leaves the maker
+  // (R18.4, R19.2, R20.3).
+  if (fromEdit && copyController) copyController.invalidate();
 
   // Keep the hidden print card in sync so a browser-menu print (Ctrl+P) prints
   // the current card. When nothing is printable, clear it so the page prints.
@@ -336,7 +341,9 @@ function wireMake() {
   });
 
   for (const id of ['name-input', 'message-input', 'sender-input']) {
-    $(id).addEventListener('input', updateMakePreview);
+    // A field edit refreshes the preview and invalidates any pending copy
+    // (the link would be stale), so the fromEdit flag is set here.
+    $(id).addEventListener('input', () => updateMakePreview({ fromEdit: true }));
   }
 
   // Pressing Enter in the message box must not insert a line break: a line
@@ -367,9 +374,10 @@ function wireMake() {
     if (!printable || !card) return;
     const link = buildLink(card);
     // Start a copy request; its token guards against a later edit or copy
-    // superseding this result (R19.2). updateMakePreview above already called
-    // invalidate() for this click's preview refresh; begin() takes the next
-    // token for this copy so its own settle() is the current one.
+    // superseding this result (R19.2). This preview refresh does not edit the
+    // card, so it does not invalidate the previous copy; begin() bumps the
+    // counter and clears any pending timer, so this copy's settle() is the
+    // current one and an older success timer cannot clear this status.
     const token = copyController.begin();
     let copied = false;
     try {

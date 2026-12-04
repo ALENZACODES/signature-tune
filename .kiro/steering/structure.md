@@ -17,7 +17,7 @@ inclusion: always
     copy.md             Public writing standards (always included).
   specs/
     signature-tune/
-      requirements.md         EARS acceptance criteria for R1 through R15.
+      requirements.md         EARS acceptance criteria for R1 through R20.
       design.md               Architecture, cipher, data model, properties P1 through P12.
       tasks.md                Checkbox tasks by phase, each tied to requirements.
       requirements-analysis.md  Ambiguity and conflict review, Kiro CLI equivalent.
