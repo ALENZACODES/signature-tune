@@ -32,7 +32,7 @@ Demo video: https://youtu.be/3qa7F3RAZX4
 
 ## Try the demo
 
-Open the primary demo card for Michael, from Sarah, and tap Play. The message
+Open the [primary demo card for Michael, from Sarah](https://alenza.dev/signature-tune/?v=1a87b24#v1.WyJNaWNoYWVsIFNtaXRoIiwiSSBsb3ZlIHlvdSBNaWNoYWVsIFNtaXRoLCB5b3UgYXJlIG15IGFsbCIsIlNhcmFoIl0) and press Tap to play. The message
 appears one character at a time in time with the melody. The full arrangement
 runs about 35 seconds.
 
@@ -123,7 +123,7 @@ Build evidence:
 - [`KIRO.md`](KIRO.md): how the build was guided.
 - [`evidence/traceability.md`](evidence/traceability.md): requirement to implementation to proof to session.
 - [`evidence/development-log.md`](evidence/development-log.md): the session-by-session log.
-- [`evidence/hook-runs.log`](evidence/hook-runs.log): the recorded save-hook runs.
+- [`evidence/hook-runs.log`](evidence/hook-runs.log): 551 recorded runs from the two save hooks (391 Public Copy Check, 160 Correctness Check); the turn-end agent review writes no log.
 - [`evidence/test-results.txt`](evidence/test-results.txt): the saved test output.
 - [`.github/workflows/test.yml`](.github/workflows/test.yml): the CI workflow.
 
