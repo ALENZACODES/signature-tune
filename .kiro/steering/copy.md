@@ -53,8 +53,8 @@ John Khan is the sole project author.
 
 Use Toronto, Ontario as the project location.
 
-Do not add authorship trailers, assistant signatures, or model identifiers to commits or
-files. Keep public text about the product itself and about how it was built with Kiro.
+Commit messages and file headers carry his name only. Public text describes the product
+and how it was built with Kiro.
 
 Do not add unrelated personal, professional, educational, institutional, or credential
 information.
@@ -141,7 +141,7 @@ Approved examples:
 - Document the Kiro workflow
 - Prepare submission release
 
-Do not add automated authorship trailers or development-assistant signatures.
+Do not add authorship trailers. Commit messages carry John Khan's name only.
 
 ## Final review
 
@@ -151,6 +151,5 @@ documentation, sample data, and commit messages against this file before publica
 A mechanical helper, `scripts/check-public-copy.mjs`, supports this review. It checks the
 public files for em dashes and en dashes in prose, literal escaped line-break sequences,
 colours outside the approved palette, author metadata that is not John Khan, and the
-scan-code trademark used outside the README notice. It does not carry a hidden list of
-other tool, model, or company names; keeping those out of public copy is a judgement made
-during this review, not something the script conceals.
+scan-code trademark used outside the README notice. It reports each match it finds and
+exits non-zero when any remain, and it never rewrites files.

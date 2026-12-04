@@ -161,7 +161,7 @@ capacity) concrete and testable, and kept later changes honest.
 
 ## Measurable correctness
 
-A fresh run of `npm test` reports 179 tests passing, 0 failing. The suite covers
+A fresh run of `npm test` reports 210 tests passing, 0 failing. The suite covers
 the correctness properties P1 through P12; the serialization, capacity,
 decoding, playback, full-song, and note-decoding properties each run 200 seeded
 cases plus fixed regression cases, and each prints its seed so a run reproduces
@@ -169,6 +169,19 @@ exactly. The song properties (P10, P11, and the full-song part of P12) skip any
 generated input that fails card validation, so their generated-case counts are
 not all assertions on valid cards. The public-copy checker reports no violations.
 These are the real numbers, not estimates.
+
+Fresh-seed property runs found inputs the hand-written unit tests never tried.
+Running the property suites with a fresh seed (Session 14) made the valid-card
+generator build a name of spaces only, an input the fixed unit cases never used,
+which the validator correctly rejects: seed 91 failed P5
+and seeds 121, 171, 181, 201, and 4242 failed P4 with "generated card should
+validate". That was a test-generator bug, not a product bug, and the fix forced
+the generated name to hold at least one non-space code point. The honest
+counter-example is the card-width tests: the Session 15 and Session 18 width
+tests passed while real capitals still overflowed the card column, because they
+used the same assumed per-character widths as the code under test. Session 19
+switched them to real measured Cormorant Garamond widths so the fit is checked
+against the font, not against the code's own guess.
 
 The continuous-integration history is not a clean green line. Until Session 14
 the workflow ran on Node 20 and passed a quoted `tests/**/*.test.js` glob that the

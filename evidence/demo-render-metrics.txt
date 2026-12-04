@@ -1,0 +1,10 @@
+Signature Tune demo render metrics
+Generated: 2026-12-04 (Session 21) by node scripts/measure-render.mjs
+
+Signature Tune demo render metrics
+Card: Michael Smith (from Sarah)
+Sample rate: 44100 Hz
+Duration: 34.75 s
+Peak: -2.55 dBFS
+RMS: -13.65 dBFS
+Clipped samples: 0

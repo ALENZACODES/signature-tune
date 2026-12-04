@@ -1854,3 +1854,117 @@ tasks.md. Each fix was written test-first.
 - Public test counts and the Kiro session table were left unchanged this session, as
   instructed; a later session updates them.
 - The cipher mapping, codec, routing, card text layout, and CI were not changed.
+
+## Session 21: documentation and evidence pass (2026-12-04)
+
+A documentation-only pass. No product code, styles, or tests changed; the one new file is
+`scripts/measure-render.mjs`, a development-tooling metrics script.
+
+### Neutral authorship wording
+
+- `.kiro/steering/copy.md`: rewrote the attribution section as a plain authorship rule
+  (John Khan is the sole author; commit messages and file headers carry his name only;
+  public text describes the product and how it was built with Kiro), with no mention of
+  assistants, signatures, models, or other tools. Reworded the "Commit messages" line
+  "Do not add automated authorship trailers or development-assistant signatures." to
+  "Do not add authorship trailers. Commit messages carry John Khan's name only." Checked
+  the rest of `.kiro/` (steering, hooks, specs): `product.md` and `spec-alignment.json`
+  were already neutral after Session 17; no other "assistant/signature/model" phrasing
+  remained.
+
+### Session tables
+
+- `KIRO.md`: added rows for sessions 17, 19, 20 (run in two parts, 20 and 20b), and this
+  session 21 to the Kiro session table; session 17 through 20 ids were not captured, so
+  they are recorded by date. Sessions 14, 15, 16, and 18 were already present.
+- `judges.html`: extended the "Session by session" summary with sessions 17, 19, 20, and
+  21.
+
+### Current demo metrics
+
+- `scripts/measure-render.mjs` (new): renders the primary demo card with the current
+  arranger and voices and prints duration, peak dBFS, RMS dBFS, and clipped-sample count.
+  Its output is saved to `evidence/demo-render-metrics.txt`.
+- Measured: duration 34.75 s, peak -2.55 dBFS, RMS -13.65 dBFS, 0 clipped samples.
+- Added one sentence beside the historical second-sound-pass figures in `KIRO.md` and
+  `judges.html` giving the current numbers and keeping 36.67 s as the earlier-pass length.
+
+### Property-testing write-up
+
+- Added an honest paragraph to `KIRO.md`, `judges.html`, and the Devpost draft's testing
+  section describing what property testing caught: with a fresh seed the valid-card
+  generator built a space-only name, which `validateCard` rejects, so seed 91 failed P5 and
+  seeds 121, 171, 181, 201, and 4242 failed P4 (Session 14). A test-generator bug, not a
+  product bug. Also noted the honest counter-example: the Session 15 and Session 18 width
+  tests passed while real capitals overflowed because they shared the code's assumed widths,
+  and Session 19 switched them to real measured widths.
+
+### Counts
+
+- `npm test`: 210 tests, 210 passed, 0 failed.
+- `npm run test:fast`: 100 tests, 100 passed, 0 failed.
+- `node scripts/check-public-copy.mjs`: scanned 27 public files, no violations.
+- Updated the public test-count claim from 179 to 210 in README.md, KIRO.md, judges.html,
+  and docs/devpost-draft.md. The requirement range (R1 through R17) and property range
+  (P1 through P12) are unchanged. Hook-count claims are unchanged (the log still shows the
+  recorded run counts).
+- `evidence/test-results.txt` regenerated from this real `npm test` run.
+
+### Phone layout evidence
+
+- Appended a "Live browser measurement (separate check, not run in Kiro)" section to
+  `evidence/phone-layout.txt`: build 7c158c9 on the live site, headless Chrome, name-input
+  top 528 px at 375x667 and 390x844, 564 px at 360x800 and 320x640, no sideways scroll;
+  before the fix the review measured 850 to 880 px.
+
+## Session 21b: documentation follow-up (2026-12-04)
+
+A short documentation-only follow-up to Session 21. No product code, styles, or tests
+changed.
+
+### Session ids filled in
+
+- `KIRO.md`: filled the recorded Kiro CLI session ids and UTC update times into the
+  session table for sessions 14 through 21, and split session 20 into two rows (20 and
+  20b) because it ran in two parts. The ids were read from `kiro-cli chat --list-sessions`
+  after each run. The ids are: session 14 sess_e5add6ac-8435-4f43-a1c0-ac17d2ceea6d,
+  session 15 sess_04d3e446-b8e8-42c9-a2a7-934546b5fac5, session 16
+  sess_287f18b5-2b44-4d72-a35e-d31a8f7254bd, session 17
+  sess_62c957b7-7c10-4cd7-9ac3-050f752a3136, session 18
+  sess_0ca714ae-c998-4629-ac24-32c30138d49b, session 19
+  sess_bf9b9c58-8e49-4cc6-80ef-142627612646, session 20
+  sess_e5df0739-29d8-45ab-b743-601e4ad601a6 (stopped early), session 20b
+  sess_0a6c64ce-5ac4-4dd3-938c-71f3fc775be3, and session 21
+  sess_e2306e00-118b-40c1-bf8b-764e9cac7988. The id for this session 21b is
+  sess_d01f3e45-be1e-4bea-85fa-c5bb1da4942f.
+- Replaced the earlier note that the session 14 and 15 ids were not captured with a line
+  saying the ids for sessions 14 through 21 were read from the CLI and filled into the
+  table.
+- `KIRO.md` session table also gained a session 21b row reading "this follow-up (id
+  recorded in the development log afterwards)", because the id cannot be read from the
+  CLI until the session finishes.
+
+### Copy-checker wording
+
+- `.kiro/steering/copy.md`: replaced the closing sentences of the check-public-copy
+  paragraph with a neutral statement of what the script checks (it reports each match and
+  exits non-zero when any remain, and never rewrites files), with no mention of other
+  tool, model, or company names being kept out.
+- `KIRO.md`: reworded the copy-checker description the same neutral way, removing the
+  sentences about an earlier hashed list of banned names and about concealing other tools.
+- Checked README.md and docs/devpost-draft.md: neither carries a sentence about the
+  checker holding or not holding a list of names, so neither needed a change.
+
+### Property-testing write-up made precise
+
+- `KIRO.md`, `judges.html`, and `docs/devpost-draft.md`: changed the opening of the
+  property-testing write-up from "found a bug that the unit tests never would have" to the
+  precise fact: fresh-seed property runs found inputs the hand-written unit tests never
+  tried (a whitespace-only name), which exposed a test-generator bug, not a product bug.
+  The rest of the facts (the failing seeds, the fix, the card-width counter-example) are
+  unchanged.
+
+### Checks
+
+- `npm test`: 210 tests, 210 passed, 0 failed.
+- `node scripts/check-public-copy.mjs`: scanned 27 public files, no violations.

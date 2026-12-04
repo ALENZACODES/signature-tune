@@ -54,3 +54,18 @@ comfortably within the first screen, with the tightest case (375x667) leaving
 about 160 px of headroom. A browser measurement should be recorded here later to
 confirm; these are hand-computed box sums, not measured pixels, and treat text
 line counts and default line-height as approximations.
+
+Live browser measurement (separate check, not run in Kiro)
+----------------------------------------------------------
+Build 7c158c9 on https://alenza.dev/signature-tune/, headless Chrome,
+4 December 2026 about 9:56 AM ET.
+
+Top of the name input (id name-input):
+  375x667  ->  528 px
+  390x844  ->  528 px
+  360x800  ->  564 px
+  320x640  ->  564 px
+
+No sideways scroll at any of the four sizes.
+
+Before the fix the review measured the name-input top at 850 to 880 px.

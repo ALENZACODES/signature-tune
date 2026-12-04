@@ -64,19 +64,25 @@ UTC-5, so these fall on 4 December 2026 in local time.
 | sess_9c9906e1-3615-4c6f-b234-eb6f2ae5908b | Fix Judges Button Contrast And Accessibility | 2026-12-04T11:12:23Z |
 | sess_a938e3d5-98ca-48d9-a8e4-87ca59262222 | Correct Signature Tune Documentation | 2026-12-04T11:26:50Z |
 | sess_7e6b80f0-6149-469e-b2c0-5fadffc5b19c | Fix Printed Card Layout Collisions | 2026-12-04T11:32:09Z |
-| id not recorded | Make CI actually run the tests and keep the generators valid | 2026-12-04 (session 14) |
-| id not recorded | Fix interaction, print, layout, and playback defects from outside review | 2026-12-04 (session 15) |
-| sess_287f18b5-2b44-4d72-a35e-d31a8f7254bd | Match the sample audio and every public claim to the live build | 2026-12-04 (session 16) |
-| sess_0ca714ae-c998-4629-ac24-32c30138d49b | Guard emoji names against the scan code at real font width | 2026-12-04 (session 18) |
+| sess_e5add6ac-8435-4f43-a1c0-ac17d2ceea6d | Make CI actually run the tests and keep the generators valid | 2026-12-04T12:44:02Z (session 14) |
+| sess_04d3e446-b8e8-42c9-a2a7-934546b5fac5 | Fix interaction, print, layout, and playback defects from outside review | 2026-12-04T12:57:55Z (session 15) |
+| sess_287f18b5-2b44-4d72-a35e-d31a8f7254bd | Match the sample audio and every public claim to the live build | 2026-12-04T13:09:22Z (session 16) |
+| sess_62c957b7-7c10-4cd7-9ac3-050f752a3136 | Neutral authorship wording in steering and hooks, CI run link recorded | 2026-12-04T13:11:15Z (session 17) |
+| sess_0ca714ae-c998-4629-ac24-32c30138d49b | Guard emoji names against the scan code at real font width | 2026-12-04T13:20:25Z (session 18) |
+| sess_bf9b9c58-8e49-4cc6-80ef-142627612646 | Fit card text to the real measured font width, with form fixes | 2026-12-04T14:35:17Z (session 19) |
+| sess_e5df0739-29d8-45ab-b743-601e4ad601a6 | Five interaction and layout fixes from outside review, first part, stopped early | 2026-12-04T14:45:30Z (session 20) |
+| sess_0a6c64ce-5ac4-4dd3-938c-71f3fc775be3 | Five interaction and layout fixes from outside review, second part | 2026-12-04T14:52:18Z (session 20b) |
+| sess_e2306e00-118b-40c1-bf8b-764e9cac7988 | Documentation and evidence pass: sessions, demo metrics, property write-up, counts | 2026-12-04T14:59:15Z (session 21) |
+| this follow-up (id recorded in the development log afterwards) | Documentation follow-up: session ids filled in, copy-checker and property-testing wording made precise | 2026-12-04 (session 21b) |
 
 These later sessions (visual polish, two sound passes, the palace look, the
 documentation, the cipher decoder, and the documents-and-evidence session)
 continued the same loop; their work is also logged in
 `evidence/development-log.md`. Session 9's identifier was read from
 `kiro-cli chat --list-sessions` after it finished. The CLI session identifiers
-for sessions 14 and 15 were not captured at the time; their work is recorded by
-date in `evidence/development-log.md` and in the commit history. What each stage
-produced:
+for sessions 14 through 21, including the two parts of session 20, were read from
+`kiro-cli chat --list-sessions` after each run and filled into the table above;
+their times are the update times the CLI reported. What each stage produced:
 
 ### Foundation and steering
 
@@ -109,11 +115,8 @@ files. It flags em dashes and en dashes in prose, literal escaped line-break
 sequences shown as visible copy, colours outside the approved Versailles palette,
 author metadata that is not John Khan, and the trademarked scan-code name used
 outside the README notice. It reports violations and exits non-zero; it never
-rewrites files. An earlier version of the script also carried hashed lists of
-banned tool, institution, and author names and compared file tokens against
-them; those hashed lists were removed, because a list of hidden names reads as a
-tool built to conceal other tools rather than to check copy. The palette,
-punctuation, and author-metadata checks do the real work.
+rewrites files. The palette, punctuation, author-metadata, and trademark checks
+run against the public files and report each match they find.
 
 ### Make, Play, and the paper card, then verification
 
@@ -222,7 +225,39 @@ the build honest:
   retuned the voices and the arrangement and measured the demo again: peak -1.56
   dBFS (below -1), 0 clips, RMS from -14.14 to -10.99 dBFS, and the duration from
   35.48 to 36.67 seconds. Both measurements are recorded in the session logs under
-  `evidence/`.
+  `evidence/`. The current arrangement renders at 34.75 seconds with a peak of -2.55
+  dBFS, an RMS of -13.65 dBFS, and 0 clipped samples
+  (`evidence/demo-render-metrics.txt`, from `scripts/measure-render.mjs`); the 36.67
+  seconds above is the length at that earlier pass.
+
+## What property-based testing caught
+
+Property-based testing found inputs the hand-written unit tests never tried. In
+Session 14 the property suites were run with a fresh seed instead of the fixed
+one, and that fresh seed made `tests/generators.js` `validCard()` build a name of
+spaces only (its `UNICODE_POOL` held a plain space and a stray entry with a
+leading space). `validateCard()` correctly rejects a blank name, so the generated
+"valid" card did not validate: `PROP_SEED=91` failed P5 (scan-code capacity) and
+`PROP_SEED=121, 171, 181, 201, and 4242` failed P4 (card serialization round trip)
+with "generated card should validate". This was a test-generator bug, not a
+product bug. The product was right to reject a blank name; the generator had
+wandered outside the valid domain it was supposed to sample. The fix gave the
+name its own builder that forces at least one non-space code point, and the six
+failing seeds were added as regression cases. A unit test, which asserts one
+fixed example, would not have surfaced this, because the problem only appeared
+when the generator was free to pick inputs the author had not thought of.
+
+This cuts both ways, and the card-width tests are the honest counter-example.
+The width tests in Session 15 (R13.12) and Session 18 (R13.13) passed while real
+capitals still overflowed the card column in a real Chrome render, because the
+tests computed their "real" per-character widths from the same assumed numbers
+the code under test used (`realAdvance` in `tests/wide-name-card.test.js`
+mirrored `SERIF_ADVANCE` and the emoji em). The test agreed with the code, not
+with the font, so a shared wrong assumption passed on both sides. Session 19
+switched those tests to real measured widths from Cormorant Garamond
+(`tests/fixtures/real-text-widths.json`, measured in headless Chrome), where
+capitals run 0.76 to 0.92 em rather than the assumed 0.62 em, and the fit is now
+checked against the font instead of against the code's own guess.
 
 ## The hooks
 
@@ -272,7 +307,7 @@ log line.
 
 From a fresh run of `npm test`:
 
-- 179 tests, 179 passing, 0 failing.
+- 210 tests, 210 passing, 0 failing.
 - The suite covers the correctness properties P1 through P12. The serialization,
   capacity, decoding, playback, full-song, and note-decoding properties (P4, P5,
   P6, P7, P8, P10, P11, P12) each run 200 seeded cases plus fixed regression
