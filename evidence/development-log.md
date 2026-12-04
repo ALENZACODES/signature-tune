@@ -250,3 +250,140 @@ Captured at 390x844 and 1440x900 into /tmp/signature-tune-shots/polish/.
 - Print: Page.printToPDF for the Nana card gave one landscape page showing only
   the card, crisp, with the message correctly absent and the scan code on clean
   white.
+
+## Session 5: full-card song and a serious first sound pass
+
+The greeting now plays as a short, produced song whose melody still decodes
+losslessly back to the exact name, message, and sender. Sound quality was the
+priority: the plain sine oscillators are gone, replaced by synthesized voices
+rendered in code.
+
+### Spec first
+
+Added R11 (play the greeting as a full-card song) to requirements.md with eight
+acceptance criteria, a Full-card song form section to design.md (song sections,
+melody versus decorative events, deterministic arrangement, voice leading and
+octave placement, the instrument engine, the sing-along, and the offline
+renderer), and properties P10 and P11. Phase 5b was added to tasks.md and its
+tasks were ticked only after they passed.
+
+### Song form
+
+src/arrange.js (new, pure) turns a card into a flat list of events, each tagged
+with a role:
+
+- Melody roles (name, verse, sender) carry the original character and the
+  cipher slot, one melody event per original code point, in order. Read in
+  order, the name events spell the name, the verse events spell the message, and
+  the sender events spell the sender. This is the only text the decoder reads.
+- Decorative roles (intro, bass, chord, pad, perc, counter, refrain, cadence)
+  carry no character. The decoder skips them.
+
+The song is: a two-bar instrumental intro; the name as the opening motif; the
+message as a verse with a short rest between words and a longer rest at commas
+and sentence ends; a soft closing line for the sender when present; the name
+motif returning as a refrain with a counter-melody above it; and a ritardando
+into a held tonic chord. decodeSong recovers the exact name, message, and sender
+from the melody events alone. The bass line, chord per bar (from I, IV, V, vi in
+C major), percussion, counter-melody, cadence, and the per-note micro-detune and
+velocity are all derived deterministically from the card, so a given card always
+produces the same arrangement. Octave placement uses nearest-octave voice
+leading for a smoother contour; this changes only the sounding frequency, not
+the cipher slot, so A to Z reversibility is untouched.
+
+### Sound
+
+src/instruments.js (new, pure DSP) renders a song into a stereo Float32 buffer,
+shared by the browser and the offline renderer so they sound identical:
+
+- Lead: an FM/additive music-box / celesta voice with inharmonic bell partials,
+  a short metallic attack transient, and seeded micro-detune and velocity.
+- Accompaniment: Karplus-Strong plucks for a bass line and baroque chords.
+- A soft pad under the verse, stronger on the refrain.
+- A soft brushed percussion pulse, quieter under the sender line.
+- A counter-melody on the refrain only.
+- A master chain with a code-generated short-hall convolution reverb, a stereo
+  spread, a compressor, and a soft limiter below -1 dBFS.
+
+src/audio.js was rewritten to render the whole song once into an AudioBuffer and
+play it from a single buffer source on the Play gesture, with the audioSession
+attempt kept and a generation-safe stop. src/player.js now builds its schedule
+from the song (buildSong) so the synchronized reveal and the silent reveal
+follow the song timeline; the generation guard is unchanged, so P7 and P8 still
+hold.
+
+### Tests
+
+npm test: 69 tests, 69 passed, 0 failed. New this session:
+
+- P10 full-card song round trip: seed 1343266817, 200 cases + 8 regression
+  (the Michael Smith demo, a single-letter name, punctuation, accents, CJK and
+  emoji, and the maximum field lengths). The melody events recover the exact
+  name, message, and sender, one melody note per code point of each field.
+- P11 decorative events are ignored: seed 1343336449, 200 cases + 8 regression.
+  Every decorative event carries no character; removing all decorative events or
+  injecting extra ones never changes the decoded fields.
+- Two render checks: the demo song renders below -1 dBFS with no clipping, and a
+  card renders identically on repeat (deterministic).
+
+The existing P1 through P9 still pass with their recorded seeds. node
+scripts/check-public-copy.mjs scanned 15 public files with no violations (the
+new arrange.js, instruments.js, and singalong.js included). The schedule-shape
+unit test was updated because the verse no longer starts at a fixed offset; it
+now asserts the song-form invariant (the verse begins after the name motif and
+the signature phase reveals nothing when a message exists).
+
+### Offline renderer and WAV inspection
+
+scripts/render-song.mjs (new) imports the same arrange.js and instruments.js and
+writes 44.1 kHz stereo 16-bit WAV, fully offline, no sample packs. It rendered
+the demo to /tmp/signature-tune-demo.wav and the three samples to
+/tmp/signature-tune-samples/ (kept in /tmp for now).
+
+Objective inspection of /tmp/signature-tune-demo.wav (a throwaway Python script
+in /tmp):
+
+- Duration 35.48 s, stereo, 44.1 kHz.
+- Peak -3.24 dBFS left, -3.87 dBFS right. Zero clipped samples. Below the -1
+  dBFS ceiling with margin to spare.
+- Click check: zero large sample-to-sample jumps (over 0.35 full scale) on
+  either channel. A first render had about 1,500 mid-signal jumps from the
+  Karplus-Strong noise burst and the raw percussion edge; both were given a
+  band-limited excitation and a short click-free attack, which removed them all.
+- Spectral balance (mid-song window): energy sits in the musical band, roughly
+  29% in 200-500 Hz, 16% in 500-1000 Hz, 15% in 1-2 kHz, tapering to about 13%
+  above 8 kHz, so the mix is warm rather than harsh. RMS about -13.7 dBFS.
+
+The AudioEngine buffer path was also verified in Node with a stub AudioContext:
+resume succeeds, renderToBuffer returns a two-channel 35.48 s buffer with peak
+0.689 (about -3.2 dBFS), and playSong starts and connects exactly one buffer
+source that stop() tears down.
+
+### Browser verification note
+
+The shared machine already runs its own Chrome instances (including ones on
+ports in the 9220s bound to a local proxy on 8791), so no separate headless
+Chrome was launched this session and none of those processes was touched. The
+browser-facing behaviour was checked at the module level instead: the audio
+engine render-and-play path above, and the player reveal timeline through P7 and
+P10 with a fake clock.
+
+### Sing it: left off by default
+
+The "Sing it" toggle is present on the Play screen and unchecked by default. It
+uses only window.speechSynthesis, ducked to 0.6 volume, speaking each verse word
+as its phrase begins, and it hides itself when the browser offers no local
+speech. It was left off by default because this headless environment has no
+installed speech voices, so its quality could not be confirmed here. It never
+loads a network voice pack.
+
+### What remains for the next sound pass
+
+- Tune the arrangement musically: smarter chord choice from the sounding melody
+  (currently a fixed I-IV-V-vi cycle), a more varied bass, and dynamics between
+  sections.
+- Shorten or vary the song length; 35 s is on the long side for a greeting.
+- A real device listen for the lead timbre, reverb amount, and stereo width, and
+  a check of speechSynthesis quality on a machine that has voices installed.
+- Consider a lighter-weight reverb (the convolution render is the slow part of
+  the offline and in-browser render).

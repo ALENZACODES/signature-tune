@@ -25,6 +25,7 @@ import { buildCard } from './card.js';
 import { buildFivePartsDiagram, buildTornCard } from './diagrams.js';
 import { AudioEngine } from './audio.js';
 import { Player } from './player.js';
+import { SingAlong } from './singalong.js';
 
 const doc = document;
 
@@ -39,6 +40,7 @@ const screens = {
 
 // ---------- shared audio + player wiring ----------
 const audio = new AudioEngine();
+const singAlong = new SingAlong(); // off by default
 
 function makeTimerDeps() {
   return {
@@ -247,6 +249,7 @@ let playPlayer = null;
 let currentCard = null;
 let playStrip = null;
 let playNoteTick = 0;
+let lastVerseStartMs = Infinity;
 
 function showPlay(card) {
   currentCard = card;
@@ -289,6 +292,11 @@ function ensurePlayPlayer(withAudio) {
       reveal.textContent = revealedSoFar;
     },
     onNote: (ev) => {
+      // Sing-along: speak verse words in time (off by default).
+      if (ev.role === 'verse') {
+        const isLast = ev.startMs >= lastVerseStartMs;
+        singAlong.noteStarted(ev, isLast);
+      }
       if (!playStrip || !playStrip.highlight) return;
       if (ev.phase === 'signature') {
         playStrip.highlight(ev.signatureIndex);
@@ -328,7 +336,10 @@ async function playStart() {
   $('reveal-text').textContent = '';
   ensurePlayPlayer(ready);
   playNoteTick = 0;
-  playPlayer.play(currentCard);
+  singAlong.reset();
+  const schedule = playPlayer.play(currentCard);
+  const verseNotes = schedule.events.filter((e) => e.role === 'verse');
+  lastVerseStartMs = verseNotes.length ? verseNotes[verseNotes.length - 1].startMs : Infinity;
   $('play-replay').hidden = true;
 }
 
@@ -340,7 +351,10 @@ function playSilent() {
   $('reveal-text').textContent = '';
   ensurePlayPlayer(false);
   playNoteTick = 0;
-  playPlayer.play(currentCard);
+  singAlong.reset();
+  const schedule = playPlayer.play(currentCard);
+  const verseNotes = schedule.events.filter((e) => e.role === 'verse');
+  lastVerseStartMs = verseNotes.length ? verseNotes[verseNotes.length - 1].startMs : Infinity;
   $('play-replay').hidden = true;
 }
 
@@ -350,14 +364,28 @@ function wirePlay() {
   $('play-replay').addEventListener('click', playStart);
   $('play-stop').addEventListener('click', () => {
     if (playPlayer) playPlayer.stop();
+    singAlong.cancel();
   });
   $('play-silent').addEventListener('click', playSilent);
   $('play-full').addEventListener('click', () => {
     if (!currentCard) return;
     if (playPlayer) playPlayer.stop();
+    singAlong.cancel();
     const target = currentCard.message.length > 0 ? currentCard.message : currentCard.name;
     $('reveal-text').textContent = target;
   });
+  const singBox = $('play-sing');
+  if (singBox) {
+    // Off by default. Hide the control if the browser offers no local speech.
+    singBox.checked = false;
+    if (!singAlong.isSupported()) {
+      const label = singBox.closest('.sing-toggle');
+      if (label) label.hidden = true;
+    }
+    singBox.addEventListener('change', () => {
+      singAlong.setEnabled(singBox.checked);
+    });
+  }
 }
 
 // ---------- Damaged screen ----------

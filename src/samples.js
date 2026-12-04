@@ -4,14 +4,20 @@
 // the real codec packer, so it passes the same validation as any card made by a
 // sender. All greeting data here is fictional. The cards are:
 //
-//   1. A birthday card for Nana.
-//   2. A thank you from a student to a teacher.
-//   3. A welcome card for a new dog.
+//   1. The primary demo card for Michael, from Sarah.
+//   2. A birthday card for Nana.
+//   3. A thank you from a student to a teacher.
 
 import { validateCard, packFragment, buildLink } from './codec.js';
 
 // Raw fictional card fields.
 const RAW_SAMPLES = [
+  {
+    title: 'For Michael',
+    name: 'Michael Smith',
+    message: 'I love you Michael Smith, you are my all',
+    sender: 'Sarah'
+  },
   {
     title: 'Birthday card',
     name: 'Nana',
@@ -23,12 +29,6 @@ const RAW_SAMPLES = [
     name: 'Mr Okafor',
     message: 'Thank you for a wonderful year. I learned so much from you.',
     sender: 'Alex'
-  },
-  {
-    title: 'Welcome home',
-    name: 'Biscuit',
-    message: 'Welcome home, little one. This house is yours now.',
-    sender: 'The Lees'
   }
 ];
 

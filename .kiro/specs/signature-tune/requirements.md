@@ -273,3 +273,46 @@ asset references.
 
 10.5. THE SYSTEM SHALL keep its version-one decoding contract stable when the hosting
 domain changes.
+
+### R11. Play the greeting as a full-card song
+
+**User story:** As a recipient, I want the whole card to play as a short, finished song
+with accompaniment, so that the greeting sounds produced and beautiful while the melody
+still spells out the exact words.
+
+Acceptance criteria:
+
+11.1. WHEN a card is played, THE SYSTEM SHALL arrange it as a song with a short
+instrumental intro, the name as the opening motif, the message as verse phrases with a
+short rest between words and a longer rest at commas and sentence ends, a soft closing line
+for the sender when one is present, a return of the name motif as a refrain with a
+counter-melody, and a ritardando into a final held tonic cadence.
+
+11.2. THE SYSTEM SHALL carry the exact name, message, and sender in the melody events of
+the song (the name motif, the verse, and the sender line), one melody note event per
+original code point, in the original order, so that decoding the melody events alone
+recovers the exact name, message, and sender.
+
+11.3. THE SYSTEM SHALL treat the intro, accompaniment, bass, chords, pad, percussion,
+refrain repeat, counter-melody, and cadence as decorative events that the melody decoder
+ignores and never reconstructs text from.
+
+11.4. THE SYSTEM SHALL derive the bass line, chord choices, percussion, counter-melody,
+and cadence deterministically from the melody, so the same card always produces the same
+arrangement.
+
+11.5. THE SYSTEM SHALL keep every sounding melody pitch within one pleasant key and apply
+voice leading so adjacent melody notes avoid harsh octave leaps, without changing the slot
+identity that makes the A to Z cipher reversible.
+
+11.6. THE SYSTEM SHALL synthesize all song audio locally in the browser with no network
+request, no recorded samples, and no external service, using a music-box or celesta lead
+voice, a plucked or harpsichord accompaniment, a pad, a soft percussion pulse, and a
+code-generated reverb, with the final mix peak kept below minus one decibel full scale and
+no clipping.
+
+11.7. THE SYSTEM SHALL keep the synchronized reveal and the silent reveal working against
+the song timeline, revealing each message code point in time with its own melody note.
+
+11.8. WHEN a sing-along option is provided, THE SYSTEM SHALL keep it off by default, use
+only the local browser speech facility when enabled, and require no network voice pack.

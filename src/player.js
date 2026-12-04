@@ -5,91 +5,83 @@
 // A generation identifier cancels a stopped session: once a new Play, Stop, or
 // Replay happens, callbacks from the old generation do nothing (P7 and P8).
 //
-// The audio engine is injected, so this module stays testable with a fake
-// clock and a fake audio sink.
+// The card now plays as a full song (see arrange.js): a short intro, the name
+// as the opening motif, the message as a verse, a soft closing line for the
+// sender, the name motif as a refrain with a counter-melody, and a ritardando
+// into a held tonic cadence. The reveal timeline is derived from the melody
+// events of that song: each message code point is revealed in time with its own
+// melody note. Decorative events (intro, bass, chords, pad, percussion, refrain
+// repeat, counter-melody, cadence) are never revealed.
+//
+// The audio engine is injected, so this module stays testable with a fake clock
+// and a fake audio sink. In the browser the whole song is rendered once into an
+// audio buffer; in tests the injected sink receives per-melody-note calls so the
+// ordering and cancellation properties can be checked without a browser.
 
-import { encode } from './cipher.js';
+import { buildSong } from './arrange.js';
 
-// A small gap after the signature melody before the message reveal begins.
-export const GAP_MS = 300;
+// A small gap after the signature melody before the message reveal begins. Kept
+// for compatibility; the song already spaces sections, so this is 0 here.
+export const GAP_MS = 0;
 
 /**
- * Build the full playback schedule for a card.
+ * Build the playback schedule for a card from its full song. Returns the melody
+ * events in time order with the fields the reveal and the tune strip need, plus
+ * the song itself so the audio engine can render the complete arrangement.
  *
- * The signature melody is the encoding of the name. When a message exists, the
- * reveal phase uses the encoding of the message, one revealed code point per
- * note event, in order. When the message is empty, the name itself is revealed
- * during the signature melody (R6.5).
+ * Schedule events carry:
+ *   startMs, durationMs, pitch (canonical cipher pitch), phase
+ *   ('signature' for the name motif, 'message' for the verse, 'sender' for the
+ *   closing line), reveals, char, revealedSoFar, signatureIndex.
  *
- * Every entry carries an absolute start time in milliseconds from the Play
- * gesture, the note (pitch and duration), the phase, and, when it reveals text,
- * the code point to reveal and the running revealed-so-far string.
+ * Only melody events appear here; decorative events drive audio only.
  *
  * @param {{name: string, message: string, sender: string}} card
  * @returns {{
- *   events: Array<{
- *     startMs: number,
- *     durationMs: number,
- *     pitch: number,
- *     phase: 'signature' | 'message',
- *     reveals: boolean,
- *     char: string | null,
- *     revealedSoFar: string
- *   }>,
+ *   events: Array<object>,
  *   totalMs: number,
- *   revealTarget: string
+ *   revealTarget: string,
+ *   song: ReturnType<typeof buildSong>
  * }}
  */
 export function buildSchedule(card) {
-  const nameEvents = encode(card.name);
+  const song = buildSong(card);
+  const roles = new Set(['name', 'verse', 'sender']);
+
+  const melody = song.events
+    .filter((e) => roles.has(e.role) && e.char !== null)
+    .slice()
+    .sort((a, b) => a.startMs - b.startMs);
+
   const hasMessage = card.message.length > 0;
-  const messageEvents = hasMessage ? encode(card.message) : [];
 
-  const events = [];
-  let timeMs = 0;
-
-  // Phase 1: signature melody (the name's tune).
-  // If there is no message, the name is revealed here, one char per note.
+  // Rebuild revealedSoFar for the reveal target (the message, or the name when
+  // there is no message), in melody order.
   let revealed = '';
-  for (let i = 0; i < nameEvents.length; i++) {
-    const ev = nameEvents[i];
-    const revealsHere = !hasMessage;
-    if (revealsHere) revealed += ev.char;
-    events.push({
-      startMs: timeMs,
-      durationMs: ev.duration,
-      pitch: ev.pitch,
-      phase: 'signature',
-      signatureIndex: i,
-      reveals: revealsHere,
-      char: revealsHere ? ev.char : null,
-      revealedSoFar: revealed
-    });
-    timeMs += ev.duration;
-  }
-
-  // Phase 2: message reveal, one char per note, in order.
-  if (hasMessage) {
-    timeMs += GAP_MS;
-    revealed = '';
-    for (const ev of messageEvents) {
-      revealed += ev.char;
-      events.push({
-        startMs: timeMs,
-        durationMs: ev.duration,
-        pitch: ev.pitch,
-        phase: 'message',
-        signatureIndex: -1,
-        reveals: true,
-        char: ev.char,
-        revealedSoFar: revealed
-      });
-      timeMs += ev.duration;
-    }
-  }
+  let signatureIndex = 0;
+  const events = melody.map((e) => {
+    const phase = e.role === 'name' ? 'signature'
+      : e.role === 'verse' ? 'message'
+      : 'sender';
+    const reveals = hasMessage ? e.role === 'verse' : e.role === 'name';
+    if (reveals) revealed += e.char;
+    const sigIdx = e.role === 'name' ? signatureIndex++ : -1;
+    return {
+      startMs: e.startMs,
+      durationMs: e.durationMs,
+      pitch: e.pitch,
+      soundingMidi: e.soundingMidi,
+      phase,
+      role: e.role,
+      signatureIndex: sigIdx,
+      reveals,
+      char: reveals ? e.char : null,
+      revealedSoFar: reveals ? revealed : revealed
+    };
+  });
 
   const revealTarget = hasMessage ? card.message : card.name;
-  return { events, totalMs: timeMs, revealTarget };
+  return { events, totalMs: song.totalMs, revealTarget, song };
 }
 
 /**
@@ -118,7 +110,7 @@ export class Player {
    * @param {object} deps
    * @param {(cb: () => void, delayMs: number) => number} deps.setTimer schedule a callback
    * @param {(id: number) => void} deps.clearTimer cancel a scheduled callback
-   * @param {{playNote?: (pitch: number, durationMs: number, startDelayMs: number) => void, stop?: () => void}} [deps.audio] optional audio sink
+   * @param {{playSong?: (song: object) => void, playNote?: (pitch: number, durationMs: number, startDelayMs: number) => void, stop?: () => void}} [deps.audio] optional audio sink
    * @param {(revealedSoFar: string, event: object) => void} [deps.onReveal] called when a char is revealed
    * @param {() => void} [deps.onDone] called when playback completes
    * @param {(active: boolean) => void} [deps.onStateChange] called when playing state changes
@@ -154,16 +146,19 @@ export class Player {
 
     const schedule = buildSchedule(card);
 
-    for (const ev of schedule.events) {
-      if (this.audio && typeof this.audio.playNote === 'function') {
-        // Audio scheduling is relative to "now"; the sink places it on its
-        // own clock. A stale generation must not sound, so this is only
-        // issued for the active generation at call time.
+    // Audio: prefer rendering the whole song once; fall back to per-note for
+    // test sinks that only implement playNote.
+    if (this.audio && typeof this.audio.playSong === 'function') {
+      this.audio.playSong(schedule.song);
+    } else if (this.audio && typeof this.audio.playNote === 'function') {
+      for (const ev of schedule.events) {
         this.audio.playNote(ev.pitch, ev.durationMs, ev.startMs);
       }
+    }
+
+    for (const ev of schedule.events) {
       if (ev.reveals) {
         const id = this.setTimer(() => {
-          // Guard: only the active generation may reveal.
           if (generation !== this.generation) return;
           if (this.onReveal) this.onReveal(ev.revealedSoFar, ev);
         }, ev.startMs);

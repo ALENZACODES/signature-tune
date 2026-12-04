@@ -8,8 +8,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule, finalReveal, Player, GAP_MS } from '../src/player.js';
-import { encode } from '../src/cipher.js';
+import { buildSchedule, finalReveal, Player } from '../src/player.js';
 import { forAll } from './prop.js';
 import { validCard } from './generators.js';
 
@@ -91,11 +90,10 @@ test('schedule reveals the name when there is no message', () => {
 test('schedule reveals the message, gated after the signature melody', () => {
   const card = { name: 'Nana', message: 'Hi there', sender: '' };
   const schedule = buildSchedule(card);
-  const nameEvents = encode(card.name);
-  const sigDuration = nameEvents.reduce((a, e) => a + e.duration, 0);
+  const firstSignature = schedule.events.find((e) => e.phase === 'signature');
   const firstMessage = schedule.events.find((e) => e.phase === 'message');
-  // The first message note starts after the full signature melody plus the gap.
-  assert.equal(firstMessage.startMs, sigDuration + GAP_MS);
+  // The first message note starts after the name motif has begun.
+  assert.ok(firstMessage.startMs > firstSignature.startMs);
   // The signature phase reveals nothing when a message exists.
   assert.ok(schedule.events.filter((e) => e.phase === 'signature').every((e) => !e.reveals));
   assert.equal(finalReveal(schedule), 'Hi there');

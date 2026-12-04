@@ -81,6 +81,9 @@
           <h3>How a name becomes a tune</h3>
           <p>Each letter gets its own note. There are ten notes and three note lengths, which makes thirty slots in all. A goes to the first slot, B to the next, and so on through Z. Spaces and a few marks fill the last slots.</p>
           <p>Because the letters always map to the same notes, the same name always makes the same little tune. Type a name twice and you hear the same melody both times.</p>
+          <h3>How the card plays as a song</h3>
+          <p>The card plays as a short song. The name is the opening tune. The message becomes the verse, one note for each letter. If you added a sender, "from" that sender plays as a soft closing line. Then the name comes back at the end to finish the song.</p>
+          <p>The letters are the melody you follow. The other instruments, like the soft chords and the gentle beat, are just accompaniment that fills out the song. Only the melody carries the words.</p>
           <h3>Letters from other alphabets and emoji</h3>
           <p>Letters from other writing systems and emoji still get a note each, so every name has a tune. Only A to Z can be read back from the notes alone. The real text is always kept safe in the card link, so nothing is lost.</p>
           <h3>How the card carries the message</h3>
@@ -113,6 +116,10 @@
             <button type="button" id="play-silent" class="btn btn-secondary">Reveal without sound</button>
             <button type="button" id="play-full" class="btn btn-secondary">Read message</button>
           </div>
+          <label class="sing-toggle" for="play-sing">
+            <input type="checkbox" id="play-sing">
+            <span>Sing it (speak the words in time, off by default)</span>
+          </label>
         </div>
 
         <p id="play-sender" class="play-sender" hidden></p>

@@ -276,6 +276,71 @@ are in /tmp/signature-tune-shots/polish/ at 390x844 and 1440x900.
   - _Done: 65 tests pass (includes P7 and P8); check-public-copy scans 12 files with no
     violations._
 
+## Phase 5b: Full-card song and serious sound (session 5)
+
+The greeting plays as a short, produced song whose melody still decodes losslessly. Each
+task is ticked only after it passes.
+
+- [x] 5b.1 Update the spec: add R11 (full-card song form, decorative accompaniment,
+  lossless melody, local synthesis) and matching design (song sections, melody vs
+  decorative events, voice leading, instrument engine) and properties P10 and P11.
+  - _Requirements: R11_
+- [x] 5b.2 Implement src/arrange.js (pure): buildSong(card) produces intro, name motif,
+  verse with word and punctuation rests, sender line, refrain with counter-melody, and a
+  ritardando cadence, tagging each event with a role; melody events carry the exact
+  characters and slots, decorative events carry none. Add decodeSong that recovers name,
+  message, and sender from the melody events alone.
+  - _Requirements: R11.1, R11.2, R11.3, R11.4, R11.5_
+- [x] 5b.3 Implement src/instruments.js (pure DSP): music-box/celesta FM lead with
+  inharmonic partials and seeded humanization, Karplus-Strong pluck for bass and chords,
+  pad, soft percussion, code-generated convolution reverb, stereo spread, master
+  compressor and limiter; renderSong renders a card's song to a stereo Float32 buffer with
+  peak below -1 dBFS and no clipping.
+  - _Requirements: R11.6_
+- [x] 5b.4 Rewire src/player.js buildSchedule onto buildSong so the reveal and silent
+  reveal follow the song timeline, revealing each message code point with its melody note;
+  keep the generation guard (P7, P8 unchanged).
+  - _Requirements: R11.1, R11.7_
+- [x] 5b.5 Rewrite src/audio.js to render the song once through renderSong into an
+  AudioBuffer and play it from one buffer source on the Play gesture, with a safe
+  audioSession attempt and generation-safe stop.
+  - _Requirements: R11.6, R6.2, R6.7, R8.6, R8.7_
+- [x] 5b.6 Add the Michael Smith / Sarah demo card as the first sample in src/samples.js.
+  - _Requirements: R9.3_
+- [x] 5b.7 Property test P10 (full-card song round trip): 200 seeded cases plus boundary
+  cases; the melody events of the song recover the exact name, message, and sender.
+  - _Requirements: R11.1, R11.2, R11.7_
+  - _Property: P10_
+- [x] 5b.8 Property test P11 (decorative events ignored): 200 seeded cases; decorative
+  events carry no character and adding or removing them never changes the decode.
+  - _Requirements: R11.3, R11.4_
+  - _Property: P11_
+- [x] 5b.9 Add scripts/render-song.mjs: offline Node renderer sharing arrange.js and
+  instruments.js, writing 44.1 kHz stereo WAV. Render the demo to
+  /tmp/signature-tune-demo.wav and the other samples to /tmp/signature-tune-samples/.
+  - _Requirements: R11.6_
+- [x] 5b.10 Add the "Sing it" toggle (off by default) using local speechSynthesis only;
+  if it cannot sound decent in a headless check, leave it off and record that.
+  - _Requirements: R11.8_
+  - _Note (session 5): the toggle is present and unchecked by default. It uses only
+    window.speechSynthesis, ducked to 0.6 volume, and hides itself when the browser offers
+    no local speech. It was left off by default: a headless check has no installed speech
+    voices, so its quality could not be confirmed here._
+- [x] 5b.11 Update the How it works panel for the song form (name is the opening tune,
+  message is the verse, sender is a soft closing line, name returns at the end; letters are
+  the melody, other instruments are accompaniment).
+  - _Requirements: R9.5_
+- [x] 5b.12 Light-touch visual playback: highlight the current word on the music-box strip
+  as the song plays.
+  - _Requirements: R6.4_
+- [x] 5b.13 Run npm test and the public-copy check; inspect the demo WAV (duration, peak
+  dBFS, clipping, click count, spectral note); append a Session 5 section to the log.
+  - _Requirements: R9.6, R11.6_
+  - _Note (session 5): 69 tests pass (adds P10, P11, and two render checks); copy check
+    scans 15 public files with no violations. The demo WAV is 35.48 s stereo 44.1 kHz,
+    peak -3.24 dBFS, zero clipped samples, zero large sample-to-sample jumps after fixing
+    the pluck and percussion attacks._
+
 ## Phase 5: Documentation and submission preparation
 
 - [ ] 5.1 Write README.md: overview, project identity, privacy note, actual test results,

@@ -241,7 +241,114 @@ as navigation targets.
 - Print CSS shows only the finished card at its intended dimensions and hides navigation,
   buttons, and form controls.
 
-## Screens
+## Full-card song form (R11)
+
+The player no longer plays the bare note sequence. It arranges each card into a short,
+finished song, while the melody notes that carry letters still decode losslessly.
+
+### Song sections, in order
+
+1. **Intro.** One or two bars of accompaniment only (bass and chord), no melody. Purely
+   decorative.
+2. **Name motif.** The name, encoded note by note, as the opening theme. These are melody
+   events carrying the name's characters.
+3. **Verse.** The message, encoded note by note. Each word is a melodic phrase. A short
+   rest sits between words; a longer rest follows a comma or a sentence end (`.`, `!`,
+   `?`). The verse notes carry the message's characters, one melody event per code point,
+   in order, including the space and punctuation code points.
+4. **Sender line.** When a sender is present, a soft closing line encodes the sender's
+   characters as melody events. When there is no sender, this section is empty.
+5. **Refrain.** The name motif returns, with a deterministic counter-melody above it. The
+   refrain repeat and the counter-melody are decorative; the decoder reads the name only
+   once, from the opening motif.
+6. **Cadence.** A ritardando (the last few notes lengthen) into a final held tonic chord.
+   Decorative.
+
+Under the verse, refrain, and sender line run decorative accompaniment voices: a bass
+line, a chord per bar, a pad (stronger on the refrain), and a soft percussion pulse
+(quieter under the sender line).
+
+### Melody events versus decorative events
+
+Every scheduled event carries a `role`:
+
+- Melody roles: `name`, `verse`, `sender`. These carry a `char` (the original code point)
+  and a cipher `slot`. Read in order, the `name` events spell the name, the `verse` events
+  spell the message, and the `sender` events spell the sender. This is the only text the
+  decoder ever reads.
+- Decorative roles: `intro`, `bass`, `chord`, `pad`, `perc`, `counter`, `cadence`,
+  `refrain`. These never carry a decodable `char`. The decoder skips them.
+
+So the song round-trips: `decodeSong(events, {nameLen, messageLen, senderLen})` collects
+the `char` of the melody events in order and splits them by the three field lengths to
+recover the exact name, message, and sender. Because only melody events carry characters,
+the intro, accompaniment, refrain repeat, counter-melody, pad, bass, percussion, and
+cadence can be any decorative pitches without affecting reversibility.
+
+### Deterministic arrangement
+
+The bass line, chord per bar, percussion pattern, counter-melody, and cadence are all
+derived from the melody with fixed rules and the fixed FNV-1a hash of the card fields, so
+the same card always produces the same arrangement. No randomness that varies between
+runs. The only per-note humanization (micro-detune and small velocity variation) is
+derived from a seed computed from the card, so a given card sounds identical every time,
+yet notes are not mechanically identical to each other.
+
+### Voice leading and octave placement
+
+The 30-slot cipher is unchanged: `slot = floor(pitchIndex)` and duration are exactly as in
+the cipher tables, and the A to Z inverse still maps slot `s` (0..25) to its letter. For a
+pleasant melodic contour the player may place a melody note in a nearer octave of the same
+pitch class before sounding it, choosing the octave that minimises the leap from the
+previous melody note. This octave choice changes only the sounding frequency; it does
+**not** change the slot, so decoding is unaffected. The cipher's `pitch` (the canonical
+MIDI number) remains the identity used by the decoder and the tune strip. The scale is the
+C major pentatonic already used by the cipher, so all melody and accompaniment pitches stay
+in one key.
+
+### Audio engine (R11.6)
+
+All synthesis is sample-accurate and generated in code; there are no recorded samples and
+no network. The synthesis math lives in `src/instruments.js` as pure functions that render
+into stereo `Float32Array` buffers at a given sample rate, so the browser and the offline
+Node renderer share the exact same arrangement and voices.
+
+- **Lead (music box / celesta):** FM/additive synthesis with inharmonic bell partials, a
+  short metallic attack transient, per-note micro-detune and velocity humanization (seeded
+  from the card). This is the Versailles music-box character and stays the lead.
+- **Accompaniment (plucked string / harpsichord):** Karplus-Strong pluck for a bass line
+  and baroque or hymn-like chords, chosen per bar from I, IV, V, vi in the key to fit the
+  sounding melody notes.
+- **Pad:** a soft layered pad under the verse, slightly stronger on the refrain.
+- **Percussion:** a soft synthesized brushed tick or shaker, steady tempo, quieter under
+  the sender line.
+- **Counter-melody:** on the refrain only, derived deterministically, never read by the
+  decoder.
+- **Master chain:** a code-generated convolution reverb (a small hall impulse response
+  synthesized from decaying filtered noise), a stereo spread, a master compressor and a
+  limiter. Peak stays below minus one decibel full scale and nothing clips.
+
+The browser renders the whole song once into an `AudioBuffer` through these shared
+functions and plays it from a single buffer source started on the Play gesture. Stop and
+Replay bump the playback generation, so a stale buffer source is disconnected and cannot
+sound. The silent reveal path uses the same timeline with a monotonic clock and schedules
+no audio.
+
+### Sing-along (R11.8)
+
+An optional "Sing it" toggle, off by default. When enabled it uses the browser
+`speechSynthesis` API to speak words in rhythm with the melody, ducked under the music. It
+never loads a network voice pack. If it cannot be made to sound decent in a headless check,
+it stays off by default, which is recorded in the development log.
+
+### Offline renderer
+
+`scripts/render-song.mjs` is a Node script that imports the same `arrange.js` and
+`instruments.js` modules and writes 44.1 kHz stereo WAV files. It runs offline with no
+network and no large sample packs. It is development tooling only and never becomes a
+browser runtime dependency.
+
+
 
 Make screen (`index.html`, no fragment):
 
@@ -283,6 +390,9 @@ with no jargon. It explains, in short sentences:
 
 - How a name becomes a tune: each letter is given its own note, built from ten pitches and
   three note lengths, so the same name always makes the same little melody.
+- How the card plays as a song: the name is the opening tune, the message becomes the
+  verse, the sender becomes a soft closing line, and the name comes back at the end. The
+  letters are the melody; the other instruments are accompaniment that fills out the song.
 - How the card carries the message: the greeting is packed into the card link itself and
   turned into a scan code on the paper, so when someone scans the card their phone opens
   the player and plays the song. There is no message database; the card carries its own
@@ -360,6 +470,23 @@ Validates **R6** (6.7).
 For any two valid cards with the same name but different messages or senders, their
 signature melodies are identical.
 Validates **R1** (1.1, 1.2) and **R6** (6.3).
+
+### P10. Full-card song round trip
+
+For every accepted card, arranging it into the full song and then reading only the melody
+events (the name motif, the verse, and the sender line) recovers the exact name, message,
+and sender, in order, including spaces, punctuation, accented characters, emoji fallbacks,
+and the length-limit boundaries. One melody note event per original code point of each
+field.
+Validates **R11** (11.1, 11.2, 11.7).
+
+### P11. Decorative events are ignored
+
+For every accepted card, the decorative events (intro, bass, chord, pad, percussion,
+counter-melody, refrain repeat, cadence) carry no decodable character, and removing them or
+adding more of them does not change the decoded name, message, or sender. The melody is
+lossless regardless of the accompaniment.
+Validates **R11** (11.3, 11.4).
 
 ## Testing strategy
 
