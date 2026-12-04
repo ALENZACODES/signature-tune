@@ -242,7 +242,7 @@ Acceptance criteria:
 
 9.1. THE SYSTEM SHALL provide a judges page that describes the five combined mechanisms.
 
-9.2. THE SYSTEM SHALL visually connect the five mechanisms using dashed red seams.
+9.2. THE SYSTEM SHALL visually connect the five mechanisms using a gilded thread join.
 
 9.3. THE SYSTEM SHALL provide three working sample cards generated through the real card
 encoder, not hardcoded links that bypass validation.

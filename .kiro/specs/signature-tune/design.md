@@ -232,7 +232,7 @@ as navigation targets.
 
 - SVG, roughly 150 mm by 100 mm, landscape.
 - Contents: the Signature Tune wordmark, the recipient name, a compact melody strip, a
-  dashed red decorative seam, the scan code, the instruction "Scan to play your song.",
+  rococo gold frame and a wax seal, the scan code, the instruction "Scan to play your song.",
   and an optional sender line.
 - Explicit SVG fills and strokes, never CSS backgrounds, so it prints without
   background-graphics settings.
@@ -377,7 +377,7 @@ Damaged-card screen (`index.html` with an invalid fragment):
 Judges screen (`judges.html`):
 
 - Product explanation.
-- The five-part stitched architecture diagram with dashed red seams.
+- The five-part architecture diagram, its parts joined by a gilded thread.
 - Three sample cards built through the real encoder.
 - Kiro workflow evidence.
 - Repository link.

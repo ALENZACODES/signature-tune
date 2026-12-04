@@ -663,3 +663,110 @@ shot and the print PDF.
 Ivory #FBF6EC, white #FFFFFF, navy #1A2238, muted navy #4A5270, gold #8A6D1D,
 bright gilt #C9A227, deep gilt #B08D33, burgundy #6E1423, rose #E8C8C8, powder
 blue #C9D8E4, sage #BFC9A8.
+
+## Session 7: documentation and finishing
+
+Wrote the public documentation, brought the spec into line with the palace look,
+cleaned up a duplicated section on the Make page, and offered the pre-rendered
+arrangements on the judges page. Ran the test suite and the copy checker to a
+clean pass.
+
+### Spec brought into line with the gilded-thread join
+
+The brand is now a gilded thread join, not red stitches, but one requirement and
+a few spec lines still described "dashed red seams":
+
+- requirements.md R9.2 now reads "visually connect the five mechanisms using a
+  gilded thread join" instead of "dashed red seams".
+- design.md: the printed-card contents line now lists the rococo gold frame and
+  the wax seal instead of a "dashed red decorative seam"; the judges-screen list
+  now says the five-part diagram's parts are "joined by a gilded thread".
+- tasks.md task 5.2 (judges.html, done this session) now says the diagram's parts
+  are joined by a gilded thread.
+
+The historical Phase 4b task notes, which record what earlier sessions did when
+the brand was still Ink Blue and Seam Red, were left as they were: they are a
+record of past work, not a description of current behaviour. The diagram code in
+src/diagrams.js already draws the gilded thread. The old red-seam rule was not
+reintroduced anywhere. The spec-alignment hook prompt, which still named the old
+palette, was updated to the Versailles palette so the review runs against the
+current rules.
+
+### Duplicated "Five parts, one song" section fixed
+
+The Make page showed the polished SVG diagram and, below it, a leftover row of
+chips (an ordered list styled as boxes joined by a dashed gold thread) that
+duplicated the same five labels. The chips were removed from index.html and the
+now-unused .parts-list and .part CSS was deleted, so the section shows the
+diagram only. The diagram's aria-hidden was dropped so its SVG title is
+announced, since it is now the single illustration for the section.
+
+### Documentation written
+
+- README.md: product overview and identity (John Khan, Toronto, Ontario), the
+  privacy note (no server, no account, the greeting lives in the card link, and
+  the honest "not encryption" language), how to open the app, how to run the
+  tests, the live URL and the repository link, the MIT licence, and the
+  third-party notices. The scan-code trademark notice appears here and nowhere
+  else in authored public copy.
+- judges.html and src/judges.js: the judges page. It describes the five
+  mechanisms and draws them joined by a gilded thread; shows the three sample
+  cards built through the real codec, each with an "Open and play this card" link
+  (generated only from the validated sample link) and a "Hear the full
+  arrangement" player for the pre-rendered media/ files; presents the correctness
+  table with the real seeds; walks the Kiro workflow with the real session ids and
+  dates; states the privacy position; and links to the live site and the
+  repository. The page has its own Content-Security-Policy with media-src 'self'
+  so the same-origin arrangement files can play, and no other network access.
+- KIRO.md: the honest build log. Steering-first, spec-driven loop; the note that
+  the IDE Analyze Requirements button was not used and requirements-analysis.md is
+  the CLI equivalent; the recorded sessions and what each produced; the three
+  hooks and hook-runs.log (including the honest exit-1 lines from the palette
+  rework); and the real test results. No invented counts.
+- docs/devpost-draft.md: a working Devpost draft for the Frankenstein category.
+  Not submitted. It names the open-source parts with their licences (the MIT
+  scan-code generator with the trademark note, Cormorant Garamond under the OFL)
+  and describes the sample arrangements as produced by this project's own offline
+  renderer with the same song engine as the browser. Kiro is the only development
+  tool named.
+
+### "Hear the full arrangement"
+
+The three media/ files (01-for-michael.mp3, 02-birthday-card.mp3,
+03-thank-you-note.mp3) are offered on the judges page, one per sample card,
+through a standard audio element with preload none and a same-origin src. They
+are described as arrangements produced offline by scripts/render-song.mjs, which
+imports the same arrange.js and instruments.js the browser uses, so they sound
+the same as playing the card. ffprobe confirms the demo at 36.70 s, 128 kbps.
+No music-generation service or any other AI tool is named.
+
+### Headless sanity check
+
+Using the test fake DOM, buildFivePartsDiagram and buildMusicBox return svg
+nodes and buildCard returns ok for all three samples, so the modules judges.js
+imports all build without a browser. The sample links use the canonical base and
+the v1 fragment.
+
+### Results
+
+- npm test: 69 tests, 69 passed, 0 failed, covering P1 through P11. The seeded
+  properties (P4, P5, P6, P7, P8, P10, P11) each run 200 cases plus regression;
+  the recorded seeds (for example P10 seed 1343266817, P11 seed 1343336449) are
+  printed on each run and kept in this log.
+- node scripts/check-public-copy.mjs: scanned 20 public files (README.md,
+  KIRO.md, judges.html, and src/judges.js added), no violations.
+
+### Task ticks
+
+Phase 5 documentation tasks 5.1, 5.2, 5.3, and 5.5 are ticked, after the files
+existed and both checks passed. Task 5.4 is marked in progress: the repository,
+the MIT LICENSE, the visible .kiro directory, and .nojekyll are present, but
+confirming the live GitHub Pages deployment needs a push and is left for John.
+
+### Left for John (need real hardware or a live deployment)
+
+- 2.13 deploy to GitHub Pages and check Make and Play on a phone.
+- 3.6 print and scan a card on two phones.
+- 4.2 supported iPhone playback in silent mode and the audioSession fallback.
+- On-paper print review (part of 4.5).
+- 5.4 confirm the live deployment at https://alenza.dev/signature-tune/.

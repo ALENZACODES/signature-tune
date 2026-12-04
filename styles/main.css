@@ -585,35 +585,6 @@ textarea:focus {
   height: auto;
   display: block;
 }
-.parts-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0;
-}
-.part {
-  border: 1px solid var(--gold);
-  border-radius: var(--radius);
-  padding: 0.6rem 1rem;
-  background: var(--white);
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 1.15rem;
-  color: var(--navy);
-}
-/* A gilded thread joining the parts, with a small knot. */
-.part:not(:last-child)::after {
-  content: "";
-  display: inline-block;
-  width: 1.75rem;
-  height: 0;
-  margin: 0 0.3rem;
-  border-top: 2px dashed var(--gold);
-  vertical-align: middle;
-}
 
 /* Footer */
 .site-footer {
@@ -718,4 +689,162 @@ textarea:focus {
     size: landscape;
     margin: 12mm;
   }
+}
+
+/* ---------- Judges page ---------- */
+.judges {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 0;
+}
+.judges-lede {
+  margin: 0 0 2rem;
+}
+.judges-section {
+  margin: 0 0 2.5rem;
+  padding-top: 1.75rem;
+  border-top: 2px solid transparent;
+  border-image: var(--gilt-grad) 1;
+}
+.judges-section > p {
+  max-width: 68ch;
+  color: var(--navy);
+}
+.section-heading {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.9rem;
+  color: var(--navy);
+  margin: 0 0 0.75rem;
+}
+.judges-parts {
+  margin: 1.25rem 0 0;
+  padding-left: 1.4rem;
+  max-width: 72ch;
+}
+.judges-parts li {
+  margin: 0 0 0.75rem;
+  color: var(--navy);
+}
+
+/* Sample cards */
+.samples-host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+}
+.sample-card {
+  margin: 0;
+  padding: 1.25rem;
+  background: var(--white);
+  border: var(--gold-rule);
+  border-radius: var(--radius);
+  box-shadow: var(--paper-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.sample-preview svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.sample-caption {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.sample-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.4rem;
+  color: var(--navy);
+  margin: 0;
+}
+.sample-note {
+  margin: 0;
+  color: var(--muted-navy);
+}
+.sample-audio {
+  margin-top: 0.3rem;
+}
+.sample-audio-label {
+  margin: 0 0 0.35rem;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  color: var(--muted-navy);
+}
+.sample-audio audio {
+  width: 100%;
+}
+.sample-honest,
+.props-honest,
+.kiro-honest,
+.sample-card .sample-note {
+  color: var(--muted-navy);
+}
+.sample-honest {
+  max-width: 68ch;
+}
+
+/* Properties table */
+.props-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-family: var(--sans);
+  font-size: 1rem;
+  color: var(--navy);
+}
+.props-table caption {
+  text-align: left;
+  color: var(--muted-navy);
+  margin-bottom: 0.6rem;
+}
+.props-table th,
+.props-table td {
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border-bottom: var(--gold-rule);
+  vertical-align: top;
+}
+.props-table th[scope="col"] {
+  font-weight: 600;
+  color: var(--navy);
+}
+.props-table th[scope="row"] {
+  font-weight: 600;
+}
+
+.kiro-list {
+  margin: 1rem 0;
+  padding-left: 1.4rem;
+  max-width: 72ch;
+}
+.kiro-list li {
+  margin: 0 0 0.75rem;
+  color: var(--navy);
+}
+.links-list {
+  margin: 0.5rem 0;
+  padding-left: 1.4rem;
+}
+.links-list li {
+  margin: 0 0 0.5rem;
+}
+.judges a {
+  color: var(--burgundy);
+}
+.judges a:focus-visible {
+  outline: 3px solid var(--burgundy);
+  outline-offset: 2px;
+}
+.props-table code,
+.kiro-list code,
+.kiro-honest code,
+.sample-honest code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.95em;
 }

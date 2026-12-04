@@ -343,18 +343,36 @@ task is ticked only after it passes.
 
 ## Phase 5: Documentation and submission preparation
 
-- [ ] 5.1 Write README.md: overview, project identity, privacy note, actual test results,
+- [x] 5.1 Write README.md: overview, project identity, privacy note, actual test results,
   and the scan-code trademark notice (only here among authored public copy).
   - _Requirements: R9.4, R9.6, R10.3_
-- [ ] 5.2 Build judges.html: product explanation, the five-part stitched diagram with
-  dashed red seams, three working sample cards, the repository link, and the project
-  credit.
+  - _Session 7: README.md written. Overview, John Khan / Toronto, Ontario, privacy note,
+    how to open the app and run the tests, the live URL and repository link, and the
+    scan-code trademark notice (the only place it appears). Copy checker passes._
+- [x] 5.2 Build judges.html: product explanation, the five-part diagram with its parts
+  joined by a gilded thread, three working sample cards, the repository link, and the
+  project credit.
   - _Requirements: R9.1, R9.2, R9.3, R9.4_
-- [ ] 5.3 Write KIRO.md: how requirements, design, correctness properties, steering, and
+  - _Session 7: judges.html and src/judges.js written. The five mechanisms described and
+    drawn joined by a gilded thread; three sample cards built through the real codec, each
+    with an "Open and play this card" link and a "Hear the full arrangement" player for the
+    pre-rendered media/ files; the correctness table with real seeds; the Kiro workflow with
+    real session ids and dates; privacy; and the repository and live links._
+- [x] 5.3 Write KIRO.md: how requirements, design, correctness properties, steering, and
   hooks guided the build, reporting only actual results.
   - _Requirements: R9.5, R9.6_
-- [ ] 5.4 Verify the repository, deployment, licence, and visible .kiro directory.
+  - _Session 7: KIRO.md written. Steering-first, spec-driven loop; the real recorded
+    sessions and what each produced; the Analyze Requirements note (not used in the CLI;
+    requirements-analysis.md is the equivalent); the three hooks and hook-runs.log; and the
+    real test results (69 passing). No invented counts._
+- [~] 5.4 Verify the repository, deployment, licence, and visible .kiro directory.
   - _Requirements: R10.1, R10.4_
-- [ ] 5.5 Run the complete test suite and record the actual seed, case counts, and pass or
+  - _Session 7: repository present with git remote ALENZACODES/signature-tune, LICENSE (MIT,
+    John Khan) present, .kiro directory visible and not git-ignored, .nojekyll present.
+    Left for John: confirm the live GitHub Pages deployment at the canonical URL after push._
+- [x] 5.5 Run the complete test suite and record the actual seed, case counts, and pass or
   fail results for P1 through P9.
   - _Requirements: R9.6_
+  - _Session 7: npm test reports 69 tests passing, 0 failing, covering P1 through P11. The
+    seeded properties (P4, P5, P6, P7, P8, P10, P11) each run 200 cases plus regression; the
+    recorded seeds are in evidence/development-log.md and printed on each run._

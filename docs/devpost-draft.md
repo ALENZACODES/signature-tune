@@ -1,0 +1,141 @@
+# Signature Tune: Devpost draft
+
+A draft for the Kiroween 2026 submission, Frankenstein category. This is working
+copy, not a submission. Nothing here is submitted automatically.
+
+Live site: https://alenza.dev/signature-tune/
+Repository: https://github.com/ALENZACODES/signature-tune
+
+## Tagline
+
+Every name has a tune. Paper that carries its own song.
+
+## Elevator pitch (short)
+
+Signature Tune turns an ordinary piece of paper into a musical greeting. Type a
+name and hear its melody. Add a message, print a card, and the card carries a
+scan code. The recipient scans it, taps Play, and the message appears one
+character at a time, each with its own note. The whole greeting travels inside
+the card link, so there is no account and no message database.
+
+## Inspiration
+
+Every name already has a rhythm when you say it. We wanted to turn that into
+something you could hold: a card that looks like a royal invitation and plays its
+own short song when someone opens it. The fun part was never just turning a name
+into notes; it was giving that melody a physical form that another person can
+pick up, scan, and play.
+
+## What it does
+
+- A sender types a name and hears the melody that belongs to it.
+- They add an optional message and a sender line.
+- They print a card: a gold-framed invitation with a wax seal and a scan code.
+- The recipient scans the card, the player opens in the browser, and they tap
+  Play.
+- They hear the signature melody, and then the message appears one character at
+  a time, each character landing with its own note.
+- There is no account, no installation, and no message database. The greeting
+  lives in the card link.
+
+## The Frankenstein idea
+
+Signature Tune joins five small machines into one working object:
+
+1. A reversible letter-to-note cipher.
+2. A browser-based music box.
+3. A printable stationery card.
+4. A machine-readable scan code.
+5. A web link that carries the card data.
+
+Turning a name into a melody is not claimed as a new invention on its own. The
+invention is the combination: five familiar parts sewn into one piece of paper
+that plays its own song. On the judges page the five parts are shown joined by a
+gilded thread, which is the Frankenstein join in the palace look.
+
+## How we built it
+
+- A static website, no backend and no build step. Plain HTML, plain CSS, and
+  native ES modules. SVG for the card, the melody strip, and the diagrams. The
+  Web Audio API for sound.
+- The letter-to-note cipher and the card codec are pure modules with no DOM, no
+  audio, and no network, so they carry the correctness properties and are the
+  main target of the property tests.
+- The song is synthesized from code. A pure arranger turns a card into a short
+  song (an intro, the name as a motif, the message as a verse, a soft sender
+  line, a refrain, and a cadence), and a pure synthesis module renders it. Only
+  the melody carries the words; the chords and the gentle beat are accompaniment.
+- The same arranger and voices are used by an offline Node renderer, so the
+  pre-rendered sample arrangements sound exactly like playing the card in the
+  browser. There are no recorded samples and no sample packs.
+- The whole thing was built with Kiro, steering first and spec driven, with save
+  hooks running the tests and the copy checker, and a turn-end hook reviewing
+  each change against the spec and the steering.
+
+## Open-source parts and their licences
+
+- Scan-code generator: an MIT-licensed JavaScript scan-code generator by
+  Kazuhiko Arase, vendored under `vendor/` with its copyright and licence intact.
+  Its trademark attribution is kept in the README.
+- Display font: Cormorant Garamond, used under the SIL Open Font Licence 1.1,
+  self-hosted as small WOFF2 subsets with the licence kept beside them. No font
+  is loaded over the network.
+- All audio is synthesized from code; there is no third-party audio library and
+  no recorded sample.
+
+## Privacy
+
+A card holds only a name, an optional message, and an optional sender. Everything
+happens in the browser. The app makes no network requests of its own at runtime
+and loads only its own files. The greeting is stored in the card link, after the
+"#", which an ordinary page request does not send to a web server. That is not
+encryption: anyone with the link can open it, so the app tells senders not to
+include sensitive information.
+
+## Challenges we ran into
+
+- Keeping the melody losslessly reversible for A to Z while still letting other
+  writing systems and emoji produce a melody. The original text is always kept
+  safe in the card link, so nothing is lost even when the notes alone cannot be
+  read back.
+- Making the song sound finished without recorded samples. Two sound passes used
+  objective measurements of the render (peak level, clipping, clicks, spectrum,
+  and section dynamics) to retune the synthesized voices and the arrangement.
+- Fitting a full greeting into a scan code with room to spare, and rejecting
+  anything too long with a friendly message before a card is ever drawn.
+
+## Accomplishments we are proud of
+
+- A piece of paper that plays its own song, start to finish, with no server.
+- Measurable correctness: numbered properties with seeded, reproducible tests.
+- A warm, uncluttered look that reads as a royal invitation and a music box, not
+  an arcade cabinet.
+
+## What we learned
+
+Writing the correctness properties before the code made the hard parts
+(reversibility, safe decoding of untrusted links, and the gate on scan-code
+capacity) concrete and testable, and kept later changes honest.
+
+## What's next
+
+- A phone-and-paper pass: deploy, print a card, and scan it on two phones.
+- Confirm playback on a supported iPhone in silent mode.
+
+## Measurable correctness
+
+A fresh run of `npm test` reports 69 tests passing, 0 failing. The suite covers
+the correctness properties P1 through P11; the serialization, capacity,
+decoding, playback, and full-song properties each run 200 seeded cases plus
+fixed regression cases, and each prints its seed so a run reproduces exactly. The
+public-copy checker reports no violations. These are the real numbers, not
+estimates.
+
+## Built with
+
+Kiro, a static browser app, the Web Audio API, SVG, and the Node built-in test
+runner. Kiro is the only development tool named in this project.
+
+## Credit
+
+John Khan. Toronto, Ontario. Built with Kiro.
