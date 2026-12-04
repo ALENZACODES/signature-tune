@@ -16,10 +16,39 @@ import {
   MAX_URL_BYTES
 } from '../src/codec.js';
 import { checkCapacity, MAX_MODULE_COUNT } from '../src/scan-code.js';
-import { forAll } from './prop.js';
+import { forAll, Rng } from './prop.js';
 import { validCard, malformedFragment, unicodeString } from './generators.js';
 
 const CASES = 200;
+
+// Seeds an outside review found failing because the generator could build a
+// blank (space-only) name. They must now produce only valid cards. The mixing
+// here mirrors forAll(): effectiveSeed = (regressionSeed ^ propertySeed).
+const REGRESSION_SEEDS = [91, 121, 171, 181, 201, 4242];
+
+/**
+ * Replay validCard over a property's seed space for the fixed regression seeds
+ * and assert every generated card validates and round-trips.
+ * @param {number} propertySeed the property's fixed base seed
+ */
+function assertRegressionSeedsValidate(propertySeed) {
+  for (const base of REGRESSION_SEEDS) {
+    const effectiveSeed = ((base >>> 0) ^ (propertySeed >>> 0)) >>> 0;
+    const rng = new Rng(effectiveSeed);
+    for (let i = 0; i < CASES; i++) {
+      const card = validCard(rng);
+      const v = validateCard(card.name, card.message, card.sender);
+      assert.ok(
+        v.ok,
+        `regression seed ${base} case ${i} should validate: ` +
+          `name=${JSON.stringify(card.name)}`
+      );
+      const r = unpackFragment(packFragment(v.card));
+      assert.ok(r.ok, `regression seed ${base} case ${i} should round trip`);
+      assert.deepEqual(r.card, v.card);
+    }
+  }
+}
 
 // P4. Card serialization round trip.
 test('P4 card serialization round trip', () => {
@@ -52,6 +81,8 @@ test('P4 card serialization round trip', () => {
     assert.ok(r.ok);
     assert.deepEqual(r.card, v.card);
   }
+  // Regression: seeds an outside review found producing a blank name under P4.
+  assertRegressionSeedsValidate(0x50345034);
   console.log(`P4 passed: seed=${seed} cases=${cases} + ${fixtures.length} regression`);
 });
 
@@ -103,6 +134,8 @@ test('P5 scan-code capacity', () => {
   const vOver = validateCard(overflow.name, overflow.message, overflow.sender);
   assert.ok(vOver.ok, 'field lengths within limits');
   assert.ok(!fitsUrlBudget(vOver.card), 'multibyte overflow exceeds the byte budget');
+  // Regression: seeds an outside review found producing a blank name under P5.
+  assertRegressionSeedsValidate(0x50355035);
   console.log(`P5 passed: seed=${seed} cases=${cases} + boundary and overflow`);
 });
 

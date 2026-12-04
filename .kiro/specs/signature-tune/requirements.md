@@ -564,3 +564,36 @@ while keeping it in How it works and on the judges page.
 
 15.16. THE SYSTEM SHALL use "no backend" rather than "no server" in public copy, because a
 printed card still needs the host to serve the page.
+
+### R16. Run the tests in continuous integration and keep the generators inside the valid domain
+
+**User story:** As the author and a judge, I want continuous integration to actually run
+every test and fail when a test fails, and I want the property-test generators to produce
+only cards the product accepts, so that a green run is real evidence and a fresh seed never
+produces a false failure.
+
+Acceptance criteria:
+
+16.1. THE SYSTEM SHALL run continuous integration on Node 22 LTS.
+
+16.2. WHEN continuous integration runs, THE SYSTEM SHALL execute every test file under
+`tests/` by passing the files explicitly rather than relying on a quoted glob the Node test
+runner might not expand.
+
+16.3. WHEN any test fails, THE SYSTEM SHALL fail the continuous-integration job, including
+when a test fails inside a command whose output is piped (the pipeline SHALL use
+`set -o pipefail` or an equivalent so a failing test is not hidden by a later `tee`).
+
+16.4. IF no test files are found or the run reports zero tests (pass plus fail equal to
+zero), THEN THE SYSTEM SHALL fail the continuous-integration job rather than report success.
+
+16.5. THE SYSTEM SHALL keep the `npm test` script runnable on Node 20 and later, without
+depending on a quoted `**` glob that only the Node 21-and-later test runner expands.
+
+16.6. THE SYSTEM SHALL build every generated "valid card" so that `validateCard` accepts it:
+the name SHALL contain at least one non-space character and SHALL stay within the name
+length and character limits, and the message and sender SHALL stay within their length and
+character limits, so that the P4 and P5 property assertions on validity hold for any seed.
+
+16.7. THE SYSTEM SHALL keep a fresh property-test seed per continuous-integration run while
+the property tests pass for every seed.

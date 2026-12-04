@@ -1,0 +1,28 @@
+Property-test seed sweep (Session 14)
+=====================================
+
+Command (run per seed):
+  PROP_SEED=<seed> node --test tests/property.*.test.js
+
+Property suites covered:
+  tests/property.cipher.test.js
+  tests/property.codec.test.js
+  tests/property.notes.test.js
+  tests/property.player.test.js
+  tests/property.song.test.js
+
+Seeds swept: 1 through 300, and 4242 (301 seeds total).
+
+Result:
+  Passed: 301
+  Failed: 0
+
+Before this session, the same sweep failed for PROP_SEED 91 (P5 scan-code
+capacity) and 121, 171, 181, 201, 4242 (P4 card serialization round trip), all
+with "generated card should validate". Cause: tests/generators.js validCard()
+could build a name made only of spaces (UNICODE_POOL held ' ' and a stray ' å'
+with a leading space), and validateCard() correctly rejects a blank name. That
+was a test-generator bug, not a product bug. The generator now removes the stray
+' å' entry and forces the name to carry at least one non-space code point, so
+every generated "valid card" is inside the spec'd valid domain. No property
+assertion was skipped, weakened, or deleted.

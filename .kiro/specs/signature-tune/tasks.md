@@ -697,3 +697,44 @@ while card.js computeFlourishRegions() and the layout test assumed FLOURISH_SCAL
   append a dated Session 13 entry to the development log explaining why session 11's test passed
   while the real render still collided.
   - _Requirements: R9.6, R13.6_
+
+## Phase 14: Make CI actually run the tests and keep the generators valid (session 14)
+
+An outside review found that CI had never run a single test. `.github/workflows/test.yml`
+ran `node --test ... "tests/**/*.test.js" | tee test-results.txt` on Node 20. Node 20's test
+runner does not expand the quoted `**` glob, so it printed "Could not find .../tests/**/*.test.js"
+and exited non-zero, but the pipe into `tee` without `pipefail` made the step exit 0. All seven
+CI runs so far were green without running any test. `package.json`'s `npm test` used the same
+quoted glob, which only works on Node 21 and later. Separately, with fresh seeds the property
+tests fail: tests/generators.js validCard() can build a name made only of spaces (UNICODE_POOL
+contains ' ' and a stray ' å'), and validateCard() correctly rejects a blank name. This is a
+test-generator bug, not a product bug.
+
+- [x] 14.1 Add acceptance criteria R16.1 through R16.7: CI runs on Node 22 LTS; CI runs every
+  test file explicitly and fails the job when any test fails or when zero tests are found;
+  `npm test` runs on Node 20 and later without a quoted `**` glob; validCard produces only cards
+  validateCard accepts (name with at least one non-space character, within all length and
+  character limits); the property tests pass for any seed with a fresh seed per CI run. Add this
+  Phase 14 to tasks.md.
+  - _Requirements: R16.1, R16.2, R16.3, R16.4, R16.5, R16.6, R16.7_
+- [x] 14.2 Write failing tests first. tests/ci-workflow.test.js reads .github/workflows/test.yml
+  and asserts node-version is "22", the test step sets pipefail before any pipe, the test command
+  lists files explicitly (not a quoted glob), and the step guards against zero tests; it also
+  asserts package.json's `test` script does not depend on a quoted `**` glob. A generator test
+  runs validCard over 2000 cards across several seeds and asserts validateCard(...).ok, and adds
+  regression seeds 91, 121, 171, 181, 201, 4242. Confirm both fail on current code.
+  - _Requirements: R16.1, R16.2, R16.3, R16.4, R16.5, R16.6_
+- [x] 14.3 Fix tests/generators.js (remove the stray ' å' entry, guarantee a non-space character
+  in the name, keep message and sender valid); update .github/workflows/test.yml to Node 22,
+  `set -o pipefail`, an explicit file list, and a zero-test guard; update the package.json `test`
+  script the same way while keeping it `npm test`. Keep the fresh PROP_SEED per run.
+  - _Requirements: R16.1, R16.2, R16.3, R16.4, R16.5, R16.6, R16.7_
+- [x] 14.4 Sweep PROP_SEED 1 through 300 and 4242 over the property test files, recording pass or
+  fail per seed. Every seed must pass; fix any real cause without weakening assertions. Save the
+  summary to evidence/seed-sweep.txt.
+  - _Requirements: R16.7_
+- [x] 14.5 Run `npm test` and the public-copy check, regenerate evidence/test-results.txt from a
+  real run, and append a dated Session 14 entry to the development log stating plainly that CI had
+  never executed a test before this session, what changed, and the seed-sweep result. Do not update
+  public test counts yet.
+  - _Requirements: R9.6, R16.1, R16.2, R16.3, R16.4_

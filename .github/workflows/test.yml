@@ -11,19 +11,33 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Run the test suite
+        shell: bash
         env:
           # A fresh seed per CI run, so the property tests explore new inputs on
           # every run. Local runs leave PROP_SEED unset and stay reproducible.
           PROP_SEED: ${{ github.run_number }}${{ github.run_attempt }}
         run: |
+          set -o pipefail
           echo "Property tests running with PROP_SEED=$PROP_SEED"
-          node --test --test-reporter=spec "tests/**/*.test.js" | tee test-results.txt
+          # List test files explicitly: the Node test runner does not expand a
+          # quoted recursive glob, and set -o pipefail makes a failing test fail
+          # the step even though the output is piped into tee.
+          files=$(node scripts/list-tests.mjs)
+          node --test --test-reporter=spec $files | tee test-results.txt
+          # Guard against a zero-test run: fail if the reporter reports no tests.
+          # Match the reporter's own "tests" count line, not a test name.
+          total=$(grep -E '(# tests [0-9]+|tests [0-9]+$)' test-results.txt | grep -oE '[0-9]+' | tail -1)
+          echo "Reporter reported ${total:-0} tests"
+          if [ -z "$total" ] || [ "$total" -eq 0 ]; then
+            echo "No tests ran. Failing the job." >&2
+            exit 1
+          fi
 
       - name: Check public copy
         run: node scripts/check-public-copy.mjs

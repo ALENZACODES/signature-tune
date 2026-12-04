@@ -1334,3 +1334,81 @@ measured. The test and the drawing disagreed about the size of the same object.
   `KIRO.md`, `judges.html`, and `docs/devpost-draft.md`; the historical per-session
   counts in `KIRO.md` were left as recorded. `evidence/traceability.md` gained the
   new test name and `src/ornament.js` on the R13 row.
+
+## Session 14: continuous integration had never run a test (2026-12-04)
+
+An outside review found that continuous integration had never executed a single
+test. Every one of the seven CI runs so far was green without running anything.
+
+### The root cause
+
+`.github/workflows/test.yml` ran, on Node 20:
+
+    node --test --test-reporter=spec "tests/**/*.test.js" | tee test-results.txt
+
+Node 20's test runner does not expand the quoted `**` glob, so it looked for a
+literal path and printed "Could not find '.../tests/**/*.test.js'", exiting
+non-zero. The pipe into `tee` without `set -o pipefail` meant the step took
+`tee`'s exit code (0) instead, so the job passed. No test ran, and the green
+check was meaningless. `package.json`'s `npm test` used the same quoted glob,
+which only the Node 21-and-later runner expands.
+
+Separately, with a fresh seed the property tests failed. `tests/generators.js`
+`validCard()` could build a name made only of spaces: `UNICODE_POOL` held a plain
+space `' '` and a stray `' å'` entry with a leading space, and `validateCard()`
+correctly rejects a blank name. PROP_SEED=91 failed P5 (scan-code capacity) and
+PROP_SEED=121, 171, 181, 201, and 4242 failed P4 (card serialization round trip)
+with "generated card should validate". This was a test-generator bug, not a
+product bug: the product was right to reject a blank name.
+
+### Spec and failing tests first
+
+- Added acceptance criteria R16.1 through R16.7 to `requirements.md`: CI runs on
+  Node 22 LTS; CI runs every test file explicitly (no quoted `**` glob) and fails
+  the job when any test fails (pipefail) or when zero tests run; `npm test` runs
+  on Node 20 and later; `validCard` only produces cards `validateCard` accepts
+  (name with at least one non-space character, within all limits); the property
+  tests pass for every seed with a fresh seed per CI run. Added Phase 14 to
+  `tasks.md`.
+- Wrote `tests/ci-workflow.test.js` first: it reads the workflow and
+  `package.json` as text and asserts Node 22, pipefail before any pipe, an
+  explicit file list rather than a quoted glob, a zero-test guard, and that
+  `npm test` carries no `**` glob. On the old files it failed.
+- Wrote `tests/generators.test.js` first: 2000 cards per seed across eleven
+  seeds (including 91, 121, 171, 181, 201, 4242) must all pass `validateCard`.
+  On the old generator it failed at seed 1 case 1523 with a space-only name.
+- Added regression seeds 91, 121, 171, 181, 201, 4242 to the P4 and P5 tests in
+  `tests/property.codec.test.js`, replaying `validCard` over each seed's space
+  (mixed the same way `forAll` mixes PROP_SEED) and asserting validity and round
+  trip. On the old generator these failed.
+
+### Fix
+
+- `tests/generators.js`: removed the stray `' å'` pool entry and gave the name
+  its own builder (`unicodeName`) that forces at least one non-space code point,
+  so a generated name is never blank. Message and sender are unchanged and may be
+  empty or contain spaces, which `validateCard` accepts.
+- `.github/workflows/test.yml`: Node 22, `shell: bash`, `set -o pipefail` before
+  the pipe, an explicit file list from a new `scripts/list-tests.mjs`, and a guard
+  that reads the reporter's test count and fails the job when it is zero.
+- `package.json`: the `test` script is now `node --test $(node
+  scripts/list-tests.mjs)`, still invoked as `npm test`, with no `**` glob, so it
+  runs on Node 20 and later.
+- `scripts/list-tests.mjs`: lists every `tests/*.test.js` file and exits non-zero
+  if none are found. The fresh per-run PROP_SEED in CI is unchanged.
+
+### Seed sweep
+
+Swept PROP_SEED 1 through 300 and 4242 (301 seeds) over
+`tests/property.*.test.js`. All 301 passed; none failed. No property assertion
+was skipped, weakened, or deleted. Summary saved to `evidence/seed-sweep.txt`.
+
+### Checks
+
+- npm test: 156 tests, 156 passed, 0 failed (two test files added this session:
+  `ci-workflow.test.js` and `generators.test.js`; regression cases added to
+  `property.codec.test.js`).
+- node scripts/check-public-copy.mjs: scanned 23 public files, no violations.
+- evidence/test-results.txt was regenerated from a real `npm test` run.
+- Public test-count claims in README.md, KIRO.md, judges.html, and the devpost
+  draft were left unchanged; a later session updates those.
