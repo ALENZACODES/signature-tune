@@ -39,8 +39,8 @@ Signature Tune combines five distinct mechanisms into one object:
 
 The combination is the invention. Turning a name into a melody is not claimed as new on
 its own. The interesting part is giving that melody a physical form that someone else
-can open and play. The five parts are shown as separate pieces joined by dashed red
-stitching.
+can open and play. The five parts are shown as separate pieces joined by a gilded thread
+(see the scope note below; this replaced the earlier dashed red stitching).
 
 ## What success looks like
 
@@ -65,8 +65,25 @@ Protect these above every optional feature:
 ## Out of scope
 
 No accounts, cloud storage, payments, custom audio uploads, social feeds, native mobile
-app, multiple instruments, speech synthesis, an in-app scan camera, or a custom domain
-migration before submission.
+app, an in-app scan camera, or a custom domain migration before submission.
+
+## Scope note (December 4, 2026)
+
+The build grew past two items this file first listed as out of scope, and the Frankenstein
+join changed look. The current rules:
+
+- The song is now a synthesized multi-voice arrangement: a music-box lead over a soft
+  accompaniment (several synthesized voices), rendered in the browser from code in
+  `src/instruments.js` and `src/arrange.js`. Only the melody carries the encoded words; the
+  accompaniment adds richness without changing the greeting. There are still no recorded
+  samples, no sample packs, and no third-party audio library.
+- An optional "Sing it" feature (`src/singalong.js`) can speak the greeting words in rhythm
+  using the browser's own local `speechSynthesis`. It is off by default, local-only, and
+  makes no network request; it does nothing when speech is unavailable. This is a limited,
+  opt-in use of speech synthesis, not the general text-to-speech this file first ruled out.
+- The Frankenstein join is drawn as a gilded thread with a small gold-and-burgundy knot, to
+  match the royal French invitation and music-box look in `brand.md`, replacing the earlier
+  dashed red stitching. The meaning is the same: five separate parts sewn into one object.
 
 ## Identity and credit
 

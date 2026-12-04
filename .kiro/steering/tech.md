@@ -25,8 +25,19 @@ vendored, MIT-licensed scan-code encoder placed under `vendor/`. Its original co
 and licence notice are kept with it.
 
 Do not introduce remote fonts, remote audio, external runtime libraries, analytics, or
-tracking. All application assets load from the same origin. Use locally available system
-fonts only.
+tracking. All application assets load from the same origin. The display face is a
+self-hosted serif (see the scope note below); interface controls use locally available
+system fonts.
+
+## Scope note (December 4, 2026)
+
+This file first said "use locally available system fonts only". That changed during the
+palace rework. The display face for the wordmark, headings, large names, the tagline, and
+the reveal is now Cormorant Garamond, licensed under the SIL Open Font Licence and vendored
+under `fonts/` as small WOFF2 subsets with the OFL text kept beside them. It is self-hosted
+and loaded from the same origin; no font is ever loaded over the network. Interface controls
+(form fields, counts, instructions) still use locally available system sans-serif fonts, so
+the "same origin, no remote fonts" rule above holds in full.
 
 ## No build step
 

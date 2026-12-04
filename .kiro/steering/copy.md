@@ -149,3 +149,10 @@ Do not add automated authorship trailers or development-assistant signatures.
 
 Review all public text, page metadata, image descriptions, error messages,
 documentation, sample data, and commit messages against this file before publication.
+
+A mechanical helper, `scripts/check-public-copy.mjs`, supports this review. It checks the
+public files for em dashes and en dashes in prose, literal escaped line-break sequences,
+colours outside the approved palette, author metadata that is not John Khan, and the
+scan-code trademark used outside the README notice. It does not carry a hidden list of
+other tool, model, or company names; keeping those out of public copy is a judgement made
+during this review, not something the script conceals.

@@ -351,6 +351,7 @@ textarea:focus {
   align-items: center;
   justify-content: center;
   text-decoration: none;
+  cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 .btn-primary {
@@ -378,6 +379,7 @@ textarea:focus {
 }
 .btn:disabled {
   opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .playback-controls,
@@ -448,6 +450,7 @@ textarea:focus {
   font-size: 1.4rem;
   padding: 0.6rem 0;
   color: var(--navy);
+  cursor: pointer;
 }
 .how-body h3 {
   font-family: var(--serif);

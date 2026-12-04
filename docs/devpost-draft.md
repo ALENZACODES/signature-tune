@@ -159,7 +159,7 @@ capacity) concrete and testable, and kept later changes honest.
 
 ## Measurable correctness
 
-A fresh run of `npm test` reports 103 tests passing, 0 failing. The suite covers
+A fresh run of `npm test` reports 149 tests passing, 0 failing. The suite covers
 the correctness properties P1 through P12; the serialization, capacity,
 decoding, playback, full-song, and note-decoding properties each run 200 seeded
 cases plus fixed regression cases, and each prints its seed so a run reproduces
@@ -171,7 +171,11 @@ These are the real numbers, not estimates.
 ## Built with
 
 Kiro, a static browser app, the Web Audio API, SVG, and the Node built-in test
-runner. Kiro is the only development tool named in this project.
+runner. The application code, the spec, the steering, the hooks, and the tests
+were written in recorded Kiro CLI sessions. Screenshots, the git commits and
+pushes, and a few small wording edits noted in `KIRO.md` were done outside Kiro,
+and the later phases respond to written outside-review notes. Kiro is the only
+development assistant named in this project.
 
 ## Credit
 

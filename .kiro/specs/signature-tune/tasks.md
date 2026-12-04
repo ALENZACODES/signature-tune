@@ -6,6 +6,11 @@ written in the foundation phase; later sessions do the implementation.
 
 ## Phase 0: Foundation (this session)
 
+The Phase 0 tasks below record the original scope as written in the foundation session:
+requirements R1 to R10 and properties P1 to P9. The spec later grew to R1 through R15 and
+P1 through P12 across the sessions in Phases 2 and up; those later ranges are the current
+ones. The Phase 0 ranges are kept here as history, not as the current counts.
+
 - [x] 0.1 Write the three foundation steering files: product.md, tech.md, structure.md.
   - _Requirements: R10_
 - [x] 0.2 Write brand.md, privacy.md, copy.md with always inclusion.
@@ -376,7 +381,7 @@ task is ticked only after it passes.
     /.kiro/steering/brand.md. The GitHub Pages API reports status "built" and the repository
     metadata shows the MIT licence in GitHub About._
 - [x] 5.5 Run the complete test suite and record the actual seed, case counts, and pass or
-  fail results for P1 through P9.
+  fail results for P1 through P12.
   - _Requirements: R9.6_
   - _Session 7: npm test reports 69 tests passing, 0 failing, covering P1 through P11. The
     seeded properties (P4, P5, P6, P7, P8, P10, P11) each run 200 cases plus regression; the
@@ -445,6 +450,19 @@ after its check passes.
 A reviewer's free fixes: keep the card ornament off the text, state the purpose and the
 precise cipher wording everywhere, and build an honest evidence package on the judges page
 and in the documents. Each task is ticked only after its check passes.
+
+The outside-review items cited below as A1 to A5 are that reviewer's notes:
+
+- A1: outside review item: state the product's purpose and who it is for in plain words,
+  with no claims about tested reactions or ages.
+- A2: outside review item: make the evidence honest and traceable (a traceability table,
+  a property table with real seeds and counts, and real examples drawn only from the logs).
+- A3: outside review item: replace any lossless or sound-decodable whole-song claim with
+  the precise cipher wording (P12 note decoding, P10 exact preservation, P11 accompaniment).
+- A4: outside review item: keep the printed card legible, with the gold flourishes clear of
+  the text and the scan-code quiet zone.
+- A5: outside review item: build the judges-page evidence package (a primary demo, sample
+  cards, screenshots, arrangement links, and links to the documents, spec, and CI).
 
 - [x] 9.1 Fix the printed card layout in src/card.js so the gold corner flourishes stay
   clear of every text element (wordmark, tagline, name, sender line, scan instruction) and
@@ -583,4 +601,62 @@ after its check passes.
 - [x] 11.6 Run npm test and the public-copy check until both pass, regenerate
   evidence/test-results.txt from a fresh run, and append a Session 11 entry to the
   development log with real counts.
+  - _Requirements: R9.6_
+
+## Phase 12: Evidence and documentation correction from outside review (session 12)
+
+An outside review found evidence and documentation that did not match the repository. This
+phase corrects the claims to what the repository shows, and fixes the few mechanisms behind
+them. No evidence is invented; where evidence was missing, the claim is changed. Each task
+is ticked only after its check passes.
+
+- [x] 12.1 Fix every stale range so it matches the current spec and tests: requirements.md
+  intro to R1 through R15, design.md to P1 through P12, judges.html to R1 through R15,
+  KIRO.md to R1 through R15; mark the Phase 0 ranges in tasks.md as original scope. Rewrite
+  structure.md to list the real hook JSON files and the real src/, tests/, scripts/, and
+  fonts/ entries. Grep the repo for the stale patterns and fix each current one.
+  - _Requirements: R13.6, R9.6, A2_
+- [x] 12.2 Correct the "each session left a log" claim. Add reconstructed Session 1 and
+  palette-rename entries to development-log.md, clearly labelled as rebuilt from the commit
+  history and the KIRO.md table, and change judges.html and KIRO.md to "most sessions".
+  - _Requirements: R13.9, R9.6, A2_
+- [x] 12.3 Fix the Correctness Check hook matcher to (^|/)(src|tests)/ and point it at the
+  fast test subset (npm run test:fast) through scripts/hook-run.sh. Rewrite the hook claims
+  in judges.html and KIRO.md to the real per-hook counts, saying plainly that the test hook
+  fired rarely before the fix. Do not hand-write any hook-runs.log line.
+  - _Requirements: R13.7, R9.5, A2_
+- [x] 12.4 Describe the turn-end Spec Alignment Review honestly wherever it appears: it has
+  no recorded output in the hook log and no session log reproduces one of its reviews.
+  - _Requirements: R9.5, A2_
+- [x] 12.5 Add a dated scope note (December 4, 2026) to product.md and tech.md: the
+  synthesized multi-voice arrangement, the opt-in local sing-along (speech synthesis), the
+  gilded-thread Versailles join, and the self-hosted serif font in fonts/. Update the
+  current rules to match the code.
+  - _Requirements: R11, R14, A3_
+- [x] 12.6 Give evidence/traceability.md a row for every requirement R1 through R15 with
+  implementation files, real test names, and status, marking hardware-dependent criteria as
+  not yet verified. Define the A1 to A5 outside-review items in one line each in tasks.md.
+  - _Requirements: R13.5, A2_
+- [x] 12.7 Remove the hashed tool, institution, and author name lists from
+  scripts/check-public-copy.mjs, keeping the em dash, en dash, backslash-n, palette, and
+  author-metadata checks and the trademark check in plain form (README-only). Update the
+  script header, copy.md, KIRO.md, and the public-copy hook description. Restore
+  cursor: pointer on clickable controls in styles/main.css. Rewrite the copy-hook example in
+  judges.html and KIRO.md to lead with the off-palette colour catch and drop the banned-word
+  part.
+  - _Requirements: R13.7, R10, A2_
+- [x] 12.8 Replace the "Kiro is the only development tool named in this project" line in
+  judges.html and docs/devpost-draft.md with a true sentence about how the repo was
+  produced. Add a "Done outside Kiro" section and a Devpost Kiro-prompt section to KIRO.md.
+  - _Requirements: R9.5, R13.9, A2_
+- [x] 12.9 Make the CI property tests run with a fresh seed each run: set PROP_SEED from the
+  run number in .github/workflows/test.yml and print it; have tests/prop.js read PROP_SEED,
+  mix it with each fixed seed, and print the seed used. Keep local runs reproducible.
+  - _Requirements: R9.6_
+- [x] 12.10 Confirm R12.8 matches the code (one error under the field, neutral preview
+  line); align the criterion wording to the code and R15.4.
+  - _Requirements: R12.8, R15.4_
+- [x] 12.11 Run npm test and the public-copy check, update the test count everywhere it
+  appears to the real number, regenerate evidence/test-results.txt from a real run, and
+  append a Session 12 entry to the development log.
   - _Requirements: R9.6_

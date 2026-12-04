@@ -1,5 +1,41 @@
 # Development log
 
+This log began at Session 2. The two entries below (Session 1 and the palette-rename
+session) were reconstructed on December 4, 2026 from the commit history and the KIRO.md
+session table, because those sessions did not write a live log entry. They are marked as
+reconstructed so a reader can tell them apart from the sessions that logged as they ran.
+
+## Session 1: foundation and steering (reconstructed from commit history)
+
+Reconstructed from commit `c0614e4` ("Kiro foundation: steering, signature-tune spec,
+hooks and licence", committed 2026-12-04 01:35 local) and the KIRO.md session table entry
+`sess_5052101c-e9c3-4415-aee2-621cd4e2a014` ("Signature Tune Foundation And Steering Docs").
+
+This session wrote the contract before any application code. What the commit added:
+
+- The six steering files under `.kiro/steering/`: `product.md`, `tech.md`, `structure.md`,
+  `brand.md`, `privacy.md`, and `copy.md`.
+- The spec under `.kiro/specs/signature-tune/`: `requirements.md` (EARS acceptance
+  criteria), `design.md` (the cipher, data model, and the numbered correctness properties),
+  `tasks.md` (the checkbox task list), and `requirements-analysis.md` (the CLI equivalent of
+  Analyze Requirements).
+- The three hooks under `.kiro/hooks/`: `correctness-check.json`, `public-copy-check.json`,
+  and `spec-alignment.json`.
+- `LICENSE` (MIT, John Khan), `.gitignore`, and `.nojekyll`.
+
+No application code was written in this session. This entry was not captured live; it is
+rebuilt from the commit above and the task ticks in `tasks.md` Phase 0.
+
+## Session 1b: rename palette colours (reconstructed from commit history)
+
+Reconstructed from the KIRO.md session table entry
+`sess_66e605a3-4cdd-4cbb-a804-79451e96715b` ("Rename palette colours", 2026-12-04 06:34 UTC).
+This short session renamed the interface colours to their brand names in the steering text
+(the palette naming now in `brand.md` and `copy.md`). It left no distinct commit of its own;
+its wording is folded into the steering files carried by the foundation commit and the later
+documentation commits. No application code changed. This entry is rebuilt from the session
+table because the session did not write a live log entry.
+
 ## Session 2: core engine and its tests
 
 Built the pure engine modules and their tests for the foundation and core
@@ -1156,3 +1192,82 @@ results section was updated to the real current count.
   replaced the card anchor-point test with the bounding-box test).
 - node scripts/check-public-copy.mjs: scanned 23 public files, no violations.
 - evidence/test-results.txt was regenerated from a real `node --test` run.
+
+## Session 12: evidence and documentation correction from outside review (2026-12-04)
+
+An outside review found evidence and documentation that did not match the
+repository. This session corrected the claims and the few mechanisms behind
+them, keeping strictly to what the repository shows. No evidence was invented;
+where evidence was missing, the claim was changed.
+
+### What changed
+
+- **Stale ranges fixed.** `requirements.md` intro now says R1 through R15;
+  `design.md` now says properties P1 through P12; `judges.html` now says R1
+  through R15; `KIRO.md` says R1 through R15. `.kiro/steering/structure.md` now
+  lists the real hook files (`correctness-check.json`, `public-copy-check.json`,
+  `spec-alignment.json`, not the old `.kiro.hook` names), the current `src/`
+  files (including `render-worker.js`, `arrange.js`, `instruments.js`,
+  `cipher-demo.js`, `make-helpers.js`, `ornament.js`, `diagrams.js`,
+  `scan-code.js`, `singalong.js`), the `fonts/` folder, and the current
+  `tests/` and `scripts/` files. The Phase 0 ranges in `tasks.md` are kept as
+  the original scope and marked as history.
+- **Session-log claim corrected.** The log began at Session 2. Reconstructed
+  Session 1 (foundation, commit `c0614e4`) and a palette-rename session entry
+  were added at the top, clearly marked as reconstructed from the commit history
+  and the KIRO.md session table. `judges.html` and `KIRO.md` now say "most
+  sessions left a log" rather than "each session".
+- **Hook claims corrected.** The Correctness Check matcher was `^(src|tests)/`,
+  which was compared against absolute saved paths and so fired only 7 times
+  across the main build (the Public Copy Check fired about 200 times). The
+  matcher was changed to `(^|/)(src|tests)/` and the command pointed at a fast
+  test subset (`npm run test:fast`, 97 tests in about 0.6 s) so it fires on every
+  source save; its working `pass=97` lines appear in the log from this session on.
+  `judges.html` and `KIRO.md` now state the real per-hook counts and say plainly
+  that the test hook fired rarely before the fix. No line was written into
+  `evidence/hook-runs.log` by hand; the new lines are the save hooks firing as
+  files were edited.
+- **Turn-end hook.** The Spec Alignment Review writes no file and has no recorded
+  output; `judges.html` and `KIRO.md` now say so plainly.
+- **Steering drift.** `product.md` and `tech.md` each carry a dated scope note
+  (December 4, 2026): the synthesized multi-voice arrangement and the opt-in
+  local sing-along (speech synthesis), the gilded-thread Versailles join, and the
+  self-hosted serif font in `fonts/`. The current rules were updated to match the
+  code.
+- **Traceability.** `evidence/traceability.md` now has a row for every
+  requirement R1 through R15 with implementation files, real test names, and a
+  status, plus a property index and a "not yet verified" list for the
+  hardware-dependent criteria (real-phone scan, printed paper, iPhone silent
+  mode, on-device sound). The A1 to A5 outside-review items cited in `tasks.md`
+  Phase 9 are now defined in one line each at the Phase 9 header.
+- **Copy checker.** `scripts/check-public-copy.mjs` no longer stores hashed lists
+  of banned tool, institution, or author names. It keeps the em dash, en dash,
+  literal backslash-n, palette, and author-metadata checks and the scan-code
+  trademark check (trademark text in plain form, README-only). The script header,
+  `copy.md`, `KIRO.md`, and the public-copy hook description were updated to
+  match. `cursor: pointer` was restored on the buttons and the How-it-works
+  summary in `styles/main.css`. The Kiro copy-hook example in `judges.html` and
+  `KIRO.md` now leads with the off-palette colour catch only, which the log
+  shows, and drops the unsupported "banned word" part.
+- **Attribution line.** The "Kiro is the only development tool named in this
+  project" line in `judges.html` and `docs/devpost-draft.md` was replaced with a
+  plain, true sentence about how the repo was produced. `KIRO.md` gained a "Done
+  outside Kiro" section and an "Answers to the Devpost Kiro prompts" section.
+- **CI.** `.github/workflows/test.yml` sets `PROP_SEED` from the run number and
+  attempt and prints it, so the property tests run with a fresh seed each CI run.
+  `tests/prop.js` reads `PROP_SEED`, mixes it with each property's fixed seed,
+  and prints the seed used. Local runs leave `PROP_SEED` unset and stay
+  reproducible.
+- **R12.8.** The criterion wording was aligned to the code: the real problem with
+  its count and limit is shown once under the field, and the preview area shows a
+  neutral pointer line (not the repeated error), which matches R15.4 and
+  `tests/error-placement.test.js`.
+
+### Checks
+
+- npm test: 149 tests, 149 passed, 0 failed.
+- npm run test:fast: 97 tests, 97 passed, 0 failed (the Correctness Check subset).
+- node scripts/check-public-copy.mjs: scanned 23 public files, no violations.
+- PROP_SEED verified: unset gives the fixed seeds (reproducible); a given value
+  reproduces; different values give different seeds; all pass.
+- evidence/test-results.txt was regenerated from a real `npm test` run.

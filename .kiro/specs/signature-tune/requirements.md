@@ -14,7 +14,7 @@ message database.
 This document states acceptance criteria in EARS form (Easy Approach to Requirements
 Syntax). Criteria use WHEN for event-driven behaviour, WHILE for state-driven behaviour,
 IF for conditional behaviour, and THE SYSTEM SHALL for the required response. Each
-requirement is numbered R1 through R10, and each acceptance criterion is numbered within
+requirement is numbered R1 through R15, and each acceptance criterion is numbered within
 its requirement (for example 1.1).
 
 The deployment base used for card links is `https://alenza.dev/signature-tune/`, and the
@@ -355,9 +355,11 @@ actual card link on screen in a visible, selectable, read-only field, and SHALL 
 instruct the visitor to copy an address that is not shown.
 
 12.8. WHEN a preview or song generation fails because a field is too long or otherwise
-invalid, THE SYSTEM SHALL report the real problem with the real count and limit next to
-the field and in the preview area, and SHALL show the "Enter a name to see your card."
-prompt only when the name is actually empty.
+invalid, THE SYSTEM SHALL report the real problem with the real count and limit once,
+directly under the field that has the problem, and SHALL show a neutral line in the preview
+area that points to the field without repeating the error, and SHALL show the "Enter a name
+to see your card." prompt only when the name is actually empty. (The exact placement and
+the single role=alert region are specified in R15.4.)
 
 12.9. THE SYSTEM SHALL provide, in addition to the name-tune preview, a clearly labelled
 control on the Make screen that plays the whole card song (name tune, message verse,

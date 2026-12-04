@@ -4,7 +4,7 @@
     {
       "name": "Public Copy Check",
       "trigger": "PostFileSave",
-      "description": "Runs the public-copy verification script when a public application file or document is saved: index.html, judges.html, styles/*.css, src/*.js, any *.svg, README.md, or KIRO.md. Read-only: it does not rewrite files. Checks the approved colour palette, project identity, Kiro-only development attribution, approved terminology and scan code usage, punctuation (no em dashes), no visible escaped line-break sequences, honest privacy language, and that the scan-code trademark notice appears only in README.md. Report violations without automatically changing files. The command may fail before the script exists; that is acceptable for now.",
+      "description": "Runs the public-copy verification script when a public application file or document is saved: index.html, judges.html, styles/*.css, src/*.js, any *.svg, README.md, or KIRO.md. Read-only: it does not rewrite files. Checks the approved colour palette, punctuation (no em or en dashes), no visible escaped line-break sequences, author metadata (John Khan), and that the scan-code trademark appears only in README.md. Report violations without automatically changing files. The command may fail before the script exists; that is acceptable for now.",
       "matcher": "(^|/)(index\\.html|judges\\.html|README\\.md|KIRO\\.md)$|(^|/)styles/.*\\.css$|(^|/)src/.*\\.js$|\\.svg$",
       "action": {
         "type": "command",

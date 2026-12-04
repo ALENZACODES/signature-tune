@@ -7,7 +7,7 @@ mechanisms into one object: a reversible letter-to-note cipher, a browser music 
 printable stationery card, a machine-readable scan code, and a web link that carries the
 card data. This document describes the architecture, the cipher tables, the data model,
 the link encoding, the scan-code capacity rules, defensive decoding, the audio engine,
-the printed card, and the screens, and it lists the correctness properties P1 through P9
+the printed card, and the screens, and it lists the correctness properties P1 through P12
 with the requirements each one validates.
 
 ## Architecture

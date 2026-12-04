@@ -17,7 +17,13 @@ jobs:
           node-version: "20"
 
       - name: Run the test suite
-        run: node --test --test-reporter=spec "tests/**/*.test.js" | tee test-results.txt
+        env:
+          # A fresh seed per CI run, so the property tests explore new inputs on
+          # every run. Local runs leave PROP_SEED unset and stay reproducible.
+          PROP_SEED: ${{ github.run_number }}${{ github.run_attempt }}
+        run: |
+          echo "Property tests running with PROP_SEED=$PROP_SEED"
+          node --test --test-reporter=spec "tests/**/*.test.js" | tee test-results.txt
 
       - name: Check public copy
         run: node scripts/check-public-copy.mjs

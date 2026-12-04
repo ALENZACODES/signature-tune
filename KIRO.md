@@ -17,7 +17,7 @@ The build followed a steering-first, spec-driven loop:
    These were always in context, so every session worked to the same rules.
 
 2. **Spec.** The folder `.kiro/specs/signature-tune` holds four files:
-   `requirements.md` (EARS acceptance criteria, R1 through R13),
+   `requirements.md` (EARS acceptance criteria, R1 through R15),
    `design.md` (the cipher, the data model, the song form, and the numbered
    correctness properties P1 through P12), `tasks.md` (the checkbox task list by
    phase, each task tied to requirements), and `requirements-analysis.md`.
@@ -25,9 +25,11 @@ The build followed a steering-first, spec-driven loop:
 3. **Hooks.** Three hooks under `.kiro/hooks` ran automatically: two save hooks
    and one turn-end review. They are described below.
 
-4. **Sessions.** The work ran as a series of Kiro CLI sessions, each leaving a
-   log under `evidence/`. Each session ticked a task only after the checks for
-   it passed.
+4. **Sessions.** The work ran as a series of Kiro CLI sessions. Most left a log
+   under `evidence/development-log.md`; the foundation session and a short
+   palette-rename session are reconstructed there from the commit history rather
+   than written live. Each session ticked a task only after the checks for it
+   passed.
 
 ## The Analyze Requirements note
 
@@ -91,13 +93,18 @@ Built the pure modules and their property tests:
 
 At the end of this stage the suite stood at 55 tests passing.
 
-### Copy checker hardening
+### Copy checker
 
-Changed `scripts/check-public-copy.mjs` so the banned tool, model, company,
-institution, and author names, and the trademarked scan-code name, are stored
-only as SHA-256 digests rather than as readable text. The repository therefore
-never spells out any other development tool. The checker tokenizes each public
-file and compares hashes, with the same coverage as the earlier plain-text list.
+`scripts/check-public-copy.mjs` is a read-only mechanical checker for the public
+files. It flags em dashes and en dashes in prose, literal escaped line-break
+sequences shown as visible copy, colours outside the approved Versailles palette,
+author metadata that is not John Khan, and the trademarked scan-code name used
+outside the README notice. It reports violations and exits non-zero; it never
+rewrites files. An earlier version of the script also carried hashed lists of
+banned tool, institution, and author names and compared file tokens against
+them; those hashed lists were removed, because a list of hidden names reads as a
+tool built to conceal other tools rather than to check copy. The palette,
+punctuation, and author-metadata checks do the real work.
 
 ### Make, Play, and the paper card, then verification
 
@@ -191,13 +198,12 @@ links, and the pre-rendered arrangements).
 Two moments from the recorded logs show how the rules and the measurements kept
 the build honest:
 
-- **The copy hook caught off-brand colour and a banned word.** During the palace
-  rework, the Public Copy Check save hook failed. `evidence/hook-runs.log` shows a
-  run of `exit=1` lines from 03:02 to 03:07 quoting the offending source, including
-  a non-palette hex used for the wax-seal shading and two colour defaults left over
-  from the previous palette, and the checker also flagged a word in the CSS that
-  matched one of the banned tool names. The session log records the fix: the
-  wax-seal shading moved to an approved burgundy with reduced opacity and the
+- **The copy hook caught off-palette colour and recorded the fix.** During the
+  palace rework, the Public Copy Check save hook failed. `evidence/hook-runs.log`
+  shows a run of `exit=1` lines from 03:02 to 03:07 quoting the offending source,
+  including a non-palette hex used for the wax-seal shading and two colour
+  defaults left over from the previous palette. The session log records the fix:
+  the wax-seal shading moved to an approved burgundy with reduced opacity and the
   offending declarations were removed. The hook log line at 03:07:57 shows the
   checker passing with no violations.
 - **The sound improved across two measured passes.** The first song pass measured
@@ -211,11 +217,12 @@ the build honest:
 
 ## The hooks
 
-Three hooks under `.kiro/hooks` ran during the build. They are read-only: they
-report, and never rewrite files.
+Three hooks under `.kiro/hooks` were configured during the build. They are
+read-only: they report, and never rewrite files.
 
-- **Correctness Check** (`PostFileSave` on `src/` or `tests/`): runs the test
-  suite and records the pass and fail counts.
+- **Correctness Check** (`PostFileSave` on `src/` or `tests/`): runs the pure
+  correctness test subset (`npm run test:fast`) and records the pass and fail
+  counts.
 - **Public Copy Check** (`PostFileSave` on public files): runs
   `scripts/check-public-copy.mjs` and records the result.
 - **Spec Alignment Review** (`Stop`, turn end): asks Kiro to compare the turn's
@@ -226,14 +233,31 @@ line to `evidence/hook-runs.log` with the local time, the hook name, the exit
 code, and a short summary, and then exits with the command's own code. No line
 is ever written into that log by hand.
 
-`evidence/hook-runs.log` shows these runs across the build. Most are the Public
-Copy Check firing as public files were saved, each recording exit 0 and the
-scanned file count (which grew from 11 to 16 as modules were added). The
-Correctness Check runs recorded 65 passing and 0 failing at the time they fired.
-A short run of exit-1 lines is also honest evidence: during the palette rework
-the checker caught off-palette colours and a banned word in the CSS, the save
-hook recorded each failure, and the following lines show the checker passing once
-those were fixed.
+What the log actually shows, honestly:
+
+- **Public Copy Check: about 200 lines across the main build**, from 02:12:29 to
+  06:07:22 (204 before this correction session began). Most are exit 0 with the
+  scanned-file count, which grew from 11 to 23 as modules and documents were
+  added. A short run of 27 exit-1 lines sits between them; the real ones at 03:02
+  to 03:07 are the off-palette colour catch during the palette rework (see
+  below), and the later exit-1 lines at 04:11 and after are the checker reading
+  its own description of that catch while this write-up was being edited.
+- **Correctness Check: 7 lines across the main build**, from 02:12:29 to
+  04:19:15, recording 65 up to 103 passing and 0 failing. It fired far less often
+  than the copy hook, and not at all while `src/` was being rewritten in the
+  later sessions. The cause was a matcher bug: the trigger was anchored as
+  `^(src|tests)/`, which was compared against the absolute saved path and so
+  rarely matched. The matcher was changed to `(^|/)(src|tests)/` and the command
+  pointed at the fast test subset, and from that fix on the hook fires on every
+  source save; its later `pass=97` lines in the log are those working runs. The
+  7 counts from the main build are the real ones at the times those runs fired;
+  they are not a claim that the test hook ran on every change.
+
+The turn-end **Spec Alignment Review** runs an agent review and writes no file,
+so it has no recorded output in the hook log, and no session log under
+`evidence/` reproduces one of its reviews. It is configured and visible in
+`.kiro/hooks/spec-alignment.json`; its effect shows up in the work, not in a
+log line.
 
 ## Test results
 
@@ -265,3 +289,61 @@ confirmed in this environment. They are recorded as unticked tasks for John:
 - Confirm playback on a supported iPhone in silent mode, and the
   `navigator.audioSession` fallback.
 - Review a card printed on paper.
+
+## Done outside Kiro
+
+Most of the project was written inside recorded Kiro CLI sessions: the
+application code, the spec, the steering, the hooks, and the tests. A few things
+were done outside Kiro, and this is the honest list:
+
+- **Screenshots.** The images under `evidence/screenshots/` were captured from
+  the running application (a private headless browser driven from a Node script
+  during the verification sessions). Capturing and saving the image files is not
+  itself a Kiro action.
+- **Git commits and pushes.** Committing the work and pushing it to the GitHub
+  remote were run outside the agent.
+- **A few small wording edits.** Minor copy tidying in the public text was made
+  by hand between sessions.
+- **The live deployment.** Enabling and checking GitHub Pages at the canonical
+  URL happened outside Kiro.
+
+The later phases (responsive playback, the visual and form defect fixes, and
+this correction pass) respond to written outside-review notes. Those notes came
+from a review done outside Kiro; the changes they asked for were made in Kiro
+sessions.
+
+## Answers to the Devpost Kiro prompts
+
+Plain answers to each prompt, with "not used" stated where it is true.
+
+- **Kiro surfaces used.** The Kiro CLI only. The IDE was not used; the IDE's
+  Analyze Requirements button was replaced by a written review,
+  `.kiro/specs/signature-tune/requirements-analysis.md`.
+- **Custom agents.** Not used. The build ran with the default agent.
+- **Hooks.** Three, under `.kiro/hooks`: Public Copy Check (about 200 runs across
+  the main build), Correctness Check (7 runs across the main build; its matcher
+  was anchored wrong for most of the build and has been fixed, so it now fires on
+  every source save), and the turn-end Spec Alignment Review (an agent review
+  with no log output). The real counts and the matcher fix are described in "The
+  hooks" above.
+- **Spec-driven versus vibe coding.** This repo is spec-driven. The requirements,
+  the design with its numbered properties, and the task list were written before
+  the code, and each task was ticked only after its checks passed. The visual
+  polish and the sound passes were the closest to vibe coding: the look and the
+  arrangement were shaped interactively, but even those were anchored by the
+  brand steering and by objective render measurements.
+- **Steering.** Six files under `.kiro/steering`: `product.md`, `tech.md`,
+  `structure.md`, `brand.md`, `privacy.md`, and `copy.md`. They were always in
+  context, so every session worked to the same rules.
+- **MCP.** Not used. No MCP servers were configured for this build.
+- **Property-based testing.** The pure modules carry numbered correctness
+  properties (P1 through P12) implemented as property tests with a small seeded
+  generator (`tests/prop.js`). Each property runs 200 generated cases plus fixed
+  regression cases and prints its seed and case count, so a run reproduces
+  exactly. The seeds are fixed hex constants in the test files (for example P1
+  uses `0x50315030`, which prints as `seed=1345409072`); CI can override them
+  with `PROP_SEED` so a run uses a fresh seed, which is printed in the CI log.
+- **Powers.** Not used.
+
+No counts here are invented; they come from the test runner, the hook log, and
+the evidence under `evidence/`.

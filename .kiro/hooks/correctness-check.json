@@ -4,11 +4,11 @@
     {
       "name": "Correctness Check",
       "trigger": "PostFileSave",
-      "description": "Runs the Signature Tune test suite when a file under src/ or tests/ is saved. Read-only: it does not modify files. Reports actual passing and failing counts. If a property fails, identify the property, its failing input, and the associated requirement. Do not change a correctness property merely to make a failing test pass. The command may fail before the tests exist; that is acceptable for now.",
-      "matcher": "^(src|tests)/",
+      "description": "Runs the Signature Tune test suite when a file under src/ or tests/ is saved. Read-only: it does not modify files. Reports actual passing and failing counts. If a property fails, identify the property, its failing input, and the associated requirement. Do not change a correctness property merely to make a failing test pass. To keep the save hook fast it runs the pure correctness subset (npm run test:fast); run the full suite with npm test before completing a task. The command may fail before the tests exist; that is acceptable for now.",
+      "matcher": "(^|/)(src|tests)/",
       "action": {
         "type": "command",
-        "command": "bash scripts/hook-run.sh \"Correctness Check\" npm test --silent"
+        "command": "bash scripts/hook-run.sh \"Correctness Check\" npm run test:fast --silent"
       }
     }
   ]

@@ -8,6 +8,7 @@
   "license": "MIT",
   "scripts": {
     "test": "node --test \"tests/**/*.test.js\"",
+    "test:fast": "node --test tests/cipher.test.js tests/codec.test.js tests/cipher-demo.test.js tests/property.cipher.test.js tests/property.codec.test.js tests/property.notes.test.js tests/property.player.test.js tests/property.song.test.js tests/make-helpers.test.js tests/error-placement.test.js tests/routing.test.js tests/samples.test.js",
     "check:copy": "node scripts/check-public-copy.mjs"
   }
 }
