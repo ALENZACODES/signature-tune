@@ -6,9 +6,10 @@
 // arrangement.
 //
 // The public entry point is renderSong(song, { sampleRate }), which returns a
-// stereo pair of Float32Array buffers. The master chain applies a synthesized
-// convolution reverb, a stereo spread, a compressor, and a limiter, and keeps
-// the peak below -1 dBFS with no clipping.
+// stereo pair of Float32Array buffers. The master chain applies a light tilt EQ
+// to lift the music-box lead and tame low-mid build-up, a synthesized short-hall
+// reverb, a stereo spread, a compressor, and a soft limiter, and keeps the peak
+// below -1 dBFS with no clipping.
 
 const TWO_PI = Math.PI * 2;
 
@@ -30,9 +31,24 @@ function makeRng(seed) {
 }
 
 /**
+ * Raised-cosine fade value in [0,1] for a sample index within a fade region.
+ * Smooth start and end, so note boundaries never click.
+ */
+function cosFade(i, len) {
+  if (len <= 0) return 1;
+  const x = Math.min(1, Math.max(0, i / len));
+  return 0.5 - 0.5 * Math.cos(Math.PI * x);
+}
+
+/**
  * Add a music-box / celesta voice into a mono buffer at a sample offset.
- * FM/additive synthesis with inharmonic bell partials, a short metallic attack
- * transient, and a fast-decaying envelope. gain scales the whole voice.
+ *
+ * Additive synthesis with a small set of inharmonic bell partials. The second
+ * sound pass retunes the voice: the fundamental rings longer so a note sustains
+ * and sits above the accompaniment, while the bright upper partials decay faster
+ * (a struck-metal shimmer that settles into a clean tone). A very short
+ * raised-cosine attack replaces the old noise-burst "ping", so there is no
+ * click and the top is sweet rather than harsh.
  *
  * @param {Float32Array} buf mono output buffer
  * @param {number} startSample start index
@@ -44,43 +60,44 @@ function makeRng(seed) {
  */
 function addMusicBox(buf, startSample, freq, durSec, sampleRate, gain, detuneCents = 0) {
   const f = freq * 2 ** (detuneCents / 1200);
-  // Inharmonic bell partials (ratio, relative amplitude). Music-box/celesta
-  // character: strong fundamental, a bright inharmonic shimmer, quick decay.
+  // (ratio, amplitude, decay-rate). A music box has a strong, fairly long
+  // fundamental, a slightly sharp octave for the bell quality, and a few quiet
+  // inharmonic partials that die quickly so the note opens bright and settles.
   const partials = [
-    [1.0, 1.0, 1.9],    // fundamental, slowest decay
-    [2.01, 0.55, 3.2],  // slightly sharp octave
-    [3.01, 0.32, 4.5],  // inharmonic
-    [4.17, 0.18, 6.0],  // metallic
-    [5.43, 0.10, 8.0],  // high shimmer
-    [6.79, 0.06, 10.0]
+    [1.0, 1.0, 1.1],    // fundamental, rings
+    [2.0, 0.45, 1.8],   // octave body
+    [3.01, 0.26, 2.8],  // slightly inharmonic
+    [4.2, 0.17, 4.2],   // metallic shimmer
+    [5.4, 0.11, 6.0],   // high sparkle
+    [6.8, 0.06, 8.5],   // air
+    [8.2, 0.03, 11.0]   // top shimmer
   ];
-  const total = Math.min(buf.length - startSample, Math.ceil((durSec + 0.6) * sampleRate));
+  // Let the fundamental ring out well past the written duration.
+  const ringSec = Math.max(durSec + 0.9, 1.2);
+  const total = Math.min(buf.length - startSample, Math.ceil(ringSec * sampleRate));
   if (total <= 0) return;
-  // Short attack transient (a few ms of filtered noise burst for the "ping").
-  const attackSec = 0.004;
-  const attackSamples = Math.floor(attackSec * sampleRate);
+  const attackSamples = Math.max(8, Math.floor(0.006 * sampleRate)); // ~6 ms
+  const releaseSamples = Math.min(total, Math.floor(0.03 * sampleRate));
   for (let i = 0; i < total; i++) {
     const tSec = i / sampleRate;
     let s = 0;
-    for (const [ratio, amp, decay] of partials) {
+    for (let p = 0; p < partials.length; p++) {
+      const ratio = partials[p][0];
+      const amp = partials[p][1];
+      const decay = partials[p][2];
       s += amp * Math.sin(TWO_PI * f * ratio * tSec) * Math.exp(-decay * tSec);
     }
-    // Attack transient: a quick bright click that fades in a few ms.
-    if (i < attackSamples) {
-      const env = 1 - i / attackSamples;
-      s += 0.25 * env * Math.sin(TWO_PI * f * 7.1 * tSec);
-    }
-    // Overall amplitude envelope (quick rise, natural decay).
-    const ampEnv = i < attackSamples
-      ? i / attackSamples
-      : Math.exp(-2.4 * (tSec - attackSec));
-    buf[startSample + i] += gain * s * ampEnv;
+    // Smooth attack in, smooth tail out; the body between is the partial decay.
+    let env = 1;
+    if (i < attackSamples) env = cosFade(i, attackSamples);
+    else if (i > total - releaseSamples) env = cosFade(total - i, releaseSamples);
+    buf[startSample + i] += gain * s * env;
   }
 }
 
 /**
- * Add a Karplus-Strong plucked-string note into a mono buffer. Used for the
- * bass line and the baroque chords (harpsichord-ish).
+ * Add a plucked note: a Karplus-Strong string blended with a short sine body.
+ * Used for the chords. For the bass, addBass adds a dedicated sub layer.
  *
  * @param {Float32Array} buf
  * @param {number} startSample
@@ -95,71 +112,103 @@ function addPluck(buf, startSample, freq, durSec, sampleRate, gain, seed, dampin
   const n = Math.max(2, Math.round(sampleRate / freq));
   const rng = makeRng(seed);
   const line = new Float32Array(n);
-  // Seed the delay line with a band-limited burst: smooth the raw noise once so
-  // the initial excitation has no sample-to-sample clicks.
+  // Band-limited excitation: smooth the raw noise twice so there is no click.
   let prev = 0;
   for (let i = 0; i < n; i++) {
     const white = rng() * 2 - 1;
-    prev = 0.5 * white + 0.5 * prev;
+    prev = 0.4 * white + 0.6 * prev;
     line[i] = prev;
   }
-  // Remove any DC so the pluck starts and ends near zero.
   let mean = 0;
   for (let i = 0; i < n; i++) mean += line[i];
   mean /= n;
   for (let i = 0; i < n; i++) line[i] -= mean;
 
-  const total = Math.min(buf.length - startSample, Math.ceil((durSec + 0.3) * sampleRate));
+  const total = Math.min(buf.length - startSample, Math.ceil((durSec + 0.4) * sampleRate));
   if (total <= 0) return;
-  const blend = 0.5 - damping * 0.1; // ~0.45..0.5
+  const blend = 0.5 - damping * 0.08;
   let idx = 0;
-  const fadeIn = Math.min(64, Math.floor(total / 8)); // short click-free attack
-  const fadeOut = Math.min(256, Math.floor(total / 6));
+  const fadeIn = Math.min(96, Math.floor(total / 8));
+  const fadeOut = Math.min(512, Math.floor(total / 4));
   for (let i = 0; i < total; i++) {
     const cur = line[idx];
     const nextIdx = (idx + 1) % n;
     const avg = blend * cur + (1 - blend) * line[nextIdx];
     line[idx] = avg * 0.996;
-    const decayEnv = Math.exp(-2.0 * (i / sampleRate));
+    const decayEnv = Math.exp(-2.4 * (i / sampleRate));
     let edge = 1;
-    if (i < fadeIn) edge = i / fadeIn;
-    else if (i > total - fadeOut) edge = Math.max(0, (total - i) / fadeOut);
+    if (i < fadeIn) edge = cosFade(i, fadeIn);
+    else if (i > total - fadeOut) edge = cosFade(total - i, fadeOut);
     buf[startSample + i] += gain * cur * decayEnv * edge;
     idx = nextIdx;
   }
 }
 
 /**
- * Add a soft pad voice (two slightly detuned saw-ish tones through a gentle
- * low-pass, long attack and release).
+ * Add a warm plucked bass note: a short sine/triangle fundamental (the body
+ * that was missing below 100 Hz) blended with a softly damped Karplus string
+ * for definition, plus a touch of the octave so it reads on small speakers.
  */
-function addPad(buf, startSample, freq, durSec, sampleRate, gain) {
-  const total = Math.min(buf.length - startSample, Math.ceil((durSec + 0.4) * sampleRate));
+function addBass(buf, startSample, freq, durSec, sampleRate, gain, seed) {
+  const total = Math.min(buf.length - startSample, Math.ceil((durSec + 0.5) * sampleRate));
   if (total <= 0) return;
-  const attack = 0.25 * sampleRate;
-  const release = 0.35 * sampleRate;
-  const sustain = total - release;
-  let lp = 0;
-  const lpCoef = 0.08; // low-pass for a soft pad
+  // Sub body.
+  const attack = Math.max(8, Math.floor(0.008 * sampleRate));
+  const release = Math.min(total, Math.floor(0.12 * sampleRate));
   for (let i = 0; i < total; i++) {
     const tSec = i / sampleRate;
-    // Two detuned tones, summed, softened with a few harmonics.
+    // Fundamental plus a quiet octave for presence on small speakers.
+    let s = Math.sin(TWO_PI * freq * tSec);
+    s += 0.28 * Math.sin(TWO_PI * freq * 2 * tSec);
+    // Light second-order softening (keeps it round, not buzzy).
+    s = Math.tanh(s * 1.1) * 0.85;
+    const bodyEnv = Math.exp(-1.8 * tSec);
+    let edge = 1;
+    if (i < attack) edge = cosFade(i, attack);
+    else if (i > total - release) edge = cosFade(total - i, release);
+    buf[startSample + i] += gain * 0.9 * s * bodyEnv * edge;
+  }
+  // A quiet string layer for attack definition.
+  addPluck(buf, startSample, freq * 2, durSec * 0.6, sampleRate, gain * 0.18, seed, 0.35);
+}
+
+/**
+ * Add a soft pad voice: three detuned tones through a gentle low-pass with a
+ * slow chorus/vibrato so it breathes instead of sitting as a flat drone, and a
+ * long raised-cosine attack and release.
+ */
+function addPad(buf, startSample, freq, durSec, sampleRate, gain, seed = 1) {
+  const total = Math.min(buf.length - startSample, Math.ceil((durSec + 0.5) * sampleRate));
+  if (total <= 0) return;
+  const attack = Math.floor(0.4 * sampleRate);
+  const release = Math.floor(0.5 * sampleRate);
+  const sustainEnd = total - release;
+  const rng = makeRng(seed);
+  const vibRate = 4.5 + rng() * 1.5;   // slow movement, Hz
+  const vibDepth = 0.004;              // +/-0.4% pitch, gentle
+  const vibPhase = rng() * TWO_PI;
+  let lp = 0;
+  const lpCoef = 0.05; // darker pad so it stays under the lead
+  for (let i = 0; i < total; i++) {
+    const tSec = i / sampleRate;
+    const vib = 1 + vibDepth * Math.sin(TWO_PI * vibRate * tSec + vibPhase);
     let s = 0;
-    s += Math.sin(TWO_PI * freq * tSec);
-    s += 0.7 * Math.sin(TWO_PI * freq * 1.003 * tSec);
-    s += 0.4 * Math.sin(TWO_PI * freq * 2.0 * tSec);
-    s *= 0.5;
+    s += Math.sin(TWO_PI * freq * vib * tSec);
+    s += 0.6 * Math.sin(TWO_PI * freq * 1.004 * vib * tSec);
+    s += 0.3 * Math.sin(TWO_PI * freq * 2.0 * tSec);
+    s *= 0.45;
     lp += lpCoef * (s - lp);
     let env;
-    if (i < attack) env = i / attack;
-    else if (i > sustain) env = Math.max(0, (total - i) / release);
+    if (i < attack) env = cosFade(i, attack);
+    else if (i > sustainEnd) env = cosFade(total - i, release);
     else env = 1;
     buf[startSample + i] += gain * lp * env;
   }
 }
 
 /**
- * Add a soft brushed percussion tick (filtered noise burst, short).
+ * Add a soft brushed percussion tick (band-passed noise burst, short). Second
+ * pass: softer and shorter, so the pulse supports rather than masks the lead.
  */
 function addPerc(buf, startSample, durSec, sampleRate, gain, seed) {
   const total = Math.min(buf.length - startSample, Math.ceil(durSec * sampleRate));
@@ -168,36 +217,40 @@ function addPerc(buf, startSample, durSec, sampleRate, gain, seed) {
   let hp = 0;
   let prev = 0;
   let lp = 0;
-  const fadeIn = Math.min(48, Math.floor(total / 6));
+  let lp2 = 0;
+  const fadeIn = Math.min(96, Math.floor(total / 3));
   for (let i = 0; i < total; i++) {
     const white = rng() * 2 - 1;
-    // Band-pass: high-pass for a brushed character, then a light low-pass to
-    // tame the sharpest edges so it reads as a shaker, not a spike.
-    hp = 0.85 * (hp + white - prev);
+    // Band-pass: high-pass for a brushed character, then two low-pass poles to
+    // tame the sharpest edges so it reads as a soft shaker, not a spike.
+    hp = 0.8 * (hp + white - prev);
     prev = white;
-    lp += 0.4 * (hp - lp);
-    const env = Math.exp(-28 * (i / sampleRate));
-    const edge = i < fadeIn ? i / fadeIn : 1;
-    buf[startSample + i] += gain * lp * env * edge;
+    lp += 0.3 * (hp - lp);
+    lp2 += 0.3 * (lp - lp2);
+    const env = Math.exp(-34 * (i / sampleRate));
+    const edge = i < fadeIn ? cosFade(i, fadeIn) : 1;
+    buf[startSample + i] += gain * lp2 * env * edge;
   }
 }
 
 /**
  * Generate a short-hall convolution impulse response (mono) from decaying,
- * low-passed noise. Deterministic.
+ * low-passed noise. Deterministic. A short pre-delay gives the lead room to
+ * speak before the tail arrives.
  */
-function makeReverbIR(sampleRate, seconds = 1.6, seed = 0x5eed) {
+function makeReverbIR(sampleRate, seconds = 1.4, seed = 0x5eed) {
   const len = Math.floor(seconds * sampleRate);
   const ir = new Float32Array(len);
   const rng = makeRng(seed);
+  const preDelay = Math.floor(0.02 * sampleRate);
   let lp = 0;
   for (let i = 0; i < len; i++) {
+    if (i < preDelay) continue;
     const white = rng() * 2 - 1;
-    lp += 0.2 * (white - lp); // low-pass: a darker, smoother tail
-    const decay = Math.pow(1 - i / len, 2.5);
+    lp += 0.25 * (white - lp); // low-pass: a darker, smoother tail
+    const decay = Math.pow(1 - (i - preDelay) / (len - preDelay), 2.8);
     ir[i] = lp * decay;
   }
-  // Normalise IR energy so reverb level is predictable.
   let sum = 0;
   for (let i = 0; i < len; i++) sum += ir[i] * ir[i];
   const norm = sum > 0 ? 1 / Math.sqrt(sum) : 1;
@@ -206,16 +259,12 @@ function makeReverbIR(sampleRate, seconds = 1.6, seed = 0x5eed) {
 }
 
 /**
- * Convolve a mono signal with an impulse response. O(n*m); the IR is short so
- * this stays tractable for a ~20 s song at 44.1 kHz with a block approach.
- * Returns a new buffer of length input.length + ir.length - 1 truncated to
- * input.length.
+ * Convolve a mono signal with an impulse response. The IR is strided to keep
+ * the cost bounded for a ~35 s song at 44.1 kHz.
  */
 function convolve(input, ir) {
   const out = new Float32Array(input.length);
   const irLen = ir.length;
-  // Downsample the IR taps actually used: only keep meaningful taps to keep
-  // the cost bounded. We stride the IR so convolution is ~ input.length * taps.
   const stride = Math.max(1, Math.floor(irLen / 2048));
   const taps = [];
   for (let k = 0; k < irLen; k += stride) {
@@ -231,6 +280,32 @@ function convolve(input, ir) {
     }
   }
   return out;
+}
+
+/**
+ * Gentle tilt EQ in place: thin the low-mid build-up, lift presence so the
+ * music-box lead cuts through, and add a little air on top for sparkle. Three
+ * one-pole filters isolate the low, presence, and air regions.
+ */
+function tiltEq(buf, sampleRate) {
+  let lpLow = 0;    // ~220 Hz
+  let lpPres = 0;   // ~2 kHz
+  let lpAir = 0;    // ~5 kHz
+  const cLow = 1 - Math.exp(-TWO_PI * 220 / sampleRate);
+  const cPres = 1 - Math.exp(-TWO_PI * 2000 / sampleRate);
+  const cAir = 1 - Math.exp(-TWO_PI * 5000 / sampleRate);
+  const lowMidCut = 0.16;   // thin the mud a touch
+  const presence = 0.28;    // lift the upper mids (sweet, not harsh)
+  const air = 0.28;         // a little sparkle above ~5 kHz, kept gentle
+  for (let i = 0; i < buf.length; i++) {
+    const x = buf[i];
+    lpLow += cLow * (x - lpLow);
+    lpPres += cPres * (x - lpPres);
+    lpAir += cAir * (x - lpAir);
+    const pres = x - lpPres;   // energy above ~2 kHz
+    const airBand = x - lpAir; // energy above ~5 kHz
+    buf[i] = x - lowMidCut * lpLow + presence * pres + air * airBand;
+  }
 }
 
 /** Simple soft-knee compressor over a mono buffer, in place. */
@@ -249,8 +324,7 @@ function compress(buf, threshold, ratio) {
 /** Soft limiter (tanh) and hard ceiling, in place. Keeps peak below ceiling. */
 function limit(buf, ceiling) {
   for (let i = 0; i < buf.length; i++) {
-    // tanh soft clip then enforce ceiling.
-    let x = Math.tanh(buf[i] * 1.1);
+    let x = Math.tanh(buf[i] * 1.05);
     if (x > ceiling) x = ceiling;
     else if (x < -ceiling) x = -ceiling;
     buf[i] = x;
@@ -259,8 +333,8 @@ function limit(buf, ceiling) {
 
 /**
  * Render a song (from arrange.buildSong) to a stereo pair of Float32Array
- * buffers. All voices are synthesized; the master chain adds reverb, stereo
- * spread, compression, and limiting, with the peak kept below -1 dBFS.
+ * buffers. All voices are synthesized; the master chain adds a tilt EQ, reverb,
+ * stereo spread, compression, and limiting, with the peak kept below -1 dBFS.
  *
  * @param {{events:Array, totalMs:number}} song
  * @param {{sampleRate?:number, tailSec?:number}} [opts]
@@ -268,16 +342,17 @@ function limit(buf, ceiling) {
  */
 export function renderSong(song, opts = {}) {
   const sampleRate = opts.sampleRate || 44100;
-  const tailSec = opts.tailSec != null ? opts.tailSec : 2.2; // reverb + release tail
+  const tailSec = opts.tailSec != null ? opts.tailSec : 2.4; // reverb + release tail
   const totalSec = song.totalMs / 1000 + tailSec;
   const length = Math.ceil(totalSec * sampleRate);
 
   // Dry stems, kept separate so we can pan and set reverb sends per role.
-  const lead = new Float32Array(length);   // music box lead (melody + refrain + cadence highs)
-  const pluck = new Float32Array(length);  // bass + chords (harpsichord)
+  const lead = new Float32Array(length);
+  const bass = new Float32Array(length);
+  const chord = new Float32Array(length);
   const pad = new Float32Array(length);
   const perc = new Float32Array(length);
-  const counter = new Float32Array(length); // refrain counter-melody
+  const counter = new Float32Array(length);
 
   let seedCounter = 0x1234;
   const nextSeed = () => (seedCounter = (seedCounter * 1664525 + 1013904223) >>> 0);
@@ -292,47 +367,49 @@ export function renderSong(song, opts = {}) {
     switch (ev.role) {
       case 'name':
       case 'verse':
+        addMusicBox(lead, startSample, freq, durSec, sampleRate, 0.56 * vel, ev.detuneCents || 0);
+        break;
       case 'sender':
-        addMusicBox(lead, startSample, freq, durSec, sampleRate, 0.5 * vel, ev.detuneCents || 0);
+        addMusicBox(lead, startSample, freq, durSec, sampleRate, 0.44 * vel, ev.detuneCents || 0);
         break;
       case 'refrain':
-        addMusicBox(lead, startSample, freq, durSec, sampleRate, 0.45 * vel, ev.detuneCents || 0);
+        addMusicBox(lead, startSample, freq, durSec, sampleRate, 0.5 * vel, ev.detuneCents || 0);
         break;
       case 'counter':
-        addMusicBox(counter, startSample, freq, durSec, sampleRate, 0.28 * vel, 0);
+        addMusicBox(counter, startSample, freq, durSec, sampleRate, 0.22 * vel, 0);
         break;
       case 'cadence':
-        // Cadence uses both a soft lead and a pad-like body.
-        addMusicBox(lead, startSample, freq, durSec, sampleRate, 0.4 * vel, 0);
-        addPad(pad, startSample, freq, durSec, sampleRate, 0.12 * vel);
+        addMusicBox(lead, startSample, freq, durSec, sampleRate, 0.42 * vel, 0);
+        addPad(pad, startSample, freq, durSec, sampleRate, 0.1 * vel, nextSeed());
         break;
       case 'bass':
-        addPluck(pluck, startSample, freq, durSec, sampleRate, 0.55 * vel, nextSeed(), 0.3);
+        addBass(bass, startSample, freq, durSec, sampleRate, 0.44 * vel, nextSeed());
         break;
       case 'chord':
-        addPluck(pluck, startSample, freq, durSec, sampleRate, 0.22 * vel, nextSeed(), 0.6);
+        addPluck(chord, startSample, freq, durSec, sampleRate, 0.16 * vel, nextSeed(), 0.7);
         break;
       case 'pad':
-        addPad(pad, startSample, freq, durSec, sampleRate, 0.18 * vel);
+        addPad(pad, startSample, freq, durSec, sampleRate, 0.15 * vel, nextSeed());
         break;
       case 'perc':
-        addPerc(perc, startSample, durSec, sampleRate, 0.14 * vel, nextSeed());
+        addPerc(perc, startSample, durSec, sampleRate, 0.1 * vel, nextSeed());
         break;
       default:
         break;
     }
   }
 
-  // Reverb send: a short hall on the lead, counter, and pad (not the dry perc).
-  const ir = makeReverbIR(sampleRate, 1.6);
+  // Reverb send: a short hall on the lead, counter, and pad (less on chords,
+  // none on bass or perc so the low end and pulse stay tight).
+  const ir = makeReverbIR(sampleRate, 1.4);
   const reverbInput = new Float32Array(length);
   for (let i = 0; i < length; i++) {
-    reverbInput[i] = lead[i] * 0.35 + counter[i] * 0.3 + pad[i] * 0.25 + pluck[i] * 0.12;
+    reverbInput[i] = lead[i] * 0.3 + counter[i] * 0.28 + pad[i] * 0.2 + chord[i] * 0.08;
   }
   const wet = convolve(reverbInput, ir);
 
-  // Stereo spread: lead slightly left-of-centre moving to centre, counter and
-  // chords to the right, bass centred, pad wide. Constant per-role pan.
+  // Stereo spread. Lead slightly left of centre, counter and chords right, bass
+  // centred and mono (low end stays solid), pad wide, perc gently left.
   const left = new Float32Array(length);
   const right = new Float32Array(length);
   const panInto = (src, pan, lw, rw) => {
@@ -343,22 +420,24 @@ export function renderSong(song, opts = {}) {
       right[i] += src[i] * r * rw;
     }
   };
-  panInto(lead, -0.15, 1, 1);
-  panInto(counter, 0.4, 1, 1);
-  panInto(pluck, 0.1, 1, 1);
-  panInto(pad, 0, 1.05, 1.05);
-  panInto(perc, -0.25, 1, 1);
-  // Reverb wet, spread wide.
+  panInto(lead, -0.12, 1, 1);
+  panInto(counter, 0.38, 1, 1);
+  panInto(chord, 0.22, 1, 1);
+  panInto(bass, 0, 1, 1);       // centred
+  panInto(pad, 0, 1.06, 1.06);  // wide
+  panInto(perc, -0.2, 1, 1);
   for (let i = 0; i < length; i++) {
-    left[i] += wet[i] * 0.9 * 0.6;
-    right[i] += wet[i] * 0.9 * 0.55;
+    left[i] += wet[i] * 0.55;
+    right[i] += wet[i] * 0.5;
   }
 
-  // Master bus: gentle gain trim, compression, limiter below -1 dBFS.
+  // Master bus: tilt EQ to lift the lead and thin the low-mids, gentle
+  // compression, soft limiter below -1 dBFS.
   const ceiling = Math.pow(10, -1 / 20); // -1 dBFS ~= 0.891
   for (const ch of [left, right]) {
-    for (let i = 0; i < ch.length; i++) ch[i] *= 0.8; // headroom trim
-    compress(ch, 0.5, 3);
+    tiltEq(ch, sampleRate);
+    for (let i = 0; i < ch.length; i++) ch[i] *= 0.82; // headroom trim
+    compress(ch, 0.55, 2.5);
     limit(ch, ceiling);
   }
 

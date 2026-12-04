@@ -387,3 +387,133 @@ loads a network voice pack.
   a check of speechSynthesis quality on a machine that has voices installed.
 - Consider a lighter-weight reverb (the convolution render is the slow part of
   the offline and in-browser render).
+
+## Session 5b: second sound pass
+
+Sound quality was again the priority. This pass listened to the render with
+numbers first, then retuned the instruments and the arrangement so the Michael
+Smith / Sarah demo plays as a finished short song. Lossless melody decoding and
+every property test still pass; only decorative arrangement, sounding octaves,
+velocities, and the synthesis changed, so A to Z reversibility (P1, P10) is
+untouched.
+
+### Listening with numbers (before)
+
+An objective WAV report (peak, clip count, click count, RMS) plus an averaged
+power-spectrum across the song, run on the Session 5 render of
+/tmp/signature-tune-demo.wav:
+
+- Duration 35.48 s, peak -3.24 dBFS, 0 clips, RMS -14.14 dBFS.
+- Clicks over 0.30 full scale sample-to-sample: 17 (0 at the 0.35 threshold
+  Session 5 used).
+- Spectrum: energy piled up in 100 to 500 Hz (about 88%), very little above
+  1 kHz, and only 0.2% below 100 Hz. So the mix was dark and muddy, the music
+  box lead was masked by the pad, chords, and bass in the low-mids, the bass had
+  almost no fundamental body, and the section-to-section dynamics were flat (the
+  verse sat around -11 to -14 dB with little lift into the refrain).
+
+That diagnosis matched the weaknesses noted at the end of Session 5: a lead that
+was overwhelmed, a thin bass, a lifeless pad, and a mechanical pulse.
+
+### What changed in the voices (src/instruments.js)
+
+- Music-box / celesta lead retuned. The fundamental now rings longer (slower
+  decay) so a note sustains and sits above the accompaniment, while the bright
+  inharmonic partials decay faster and a seventh partial was added for a little
+  top shimmer. The old few-millisecond noise-burst "ping" was replaced by a
+  short raised-cosine attack, so the onset is sweet rather than harsh and does
+  not click.
+- Warm plucked bass. A new addBass layers a soft sine/triangle fundamental plus
+  a quiet octave (the body that was missing below 100 Hz) under a lightly damped
+  Karplus string for attack definition, shaped with raised-cosine edges. The
+  bass is centred and mono so the low end stays solid.
+- Chords softened and lowered, and slightly rolled (each chord voice strikes a
+  few samples apart) so they no longer mask the lead.
+- Pad given slow movement: three detuned tones with a gentle vibrato/chorus and
+  a darker low-pass, long raised-cosine attack and release, so it breathes under
+  the verse and refrain instead of droning.
+- Percussion softened: a second low-pass pole, a longer raised-cosine fade-in,
+  lower level, and a backbeat pattern (beats 1 and 3 fuller, 2 and 4 ghosted) so
+  the pulse supports rather than ticks.
+- Master chain: a gentle tilt EQ now thins the low-mid build-up and lifts
+  presence and a little air so the lead cuts through; reverb got a short
+  pre-delay and a darker, shorter tail; compression and the soft limiter were
+  eased. Peak stays below -1 dBFS.
+- All note envelopes use raised-cosine fades, so boundaries do not click.
+
+### What changed in the arrangement (src/arrange.js)
+
+- Chords are now chosen per bar from the melody actually sounding in that bar
+  (counting how many melody pitch classes land on each diatonic chord, downbeat
+  weighted), instead of a fixed I-IV-V-vi cycle. A calm I-vi-IV-V fallback
+  covers bars with no melody.
+- The bass walks more: root on beat 1, fifth on beat 3, and a passing note into
+  the next bar.
+- Section dynamics: the intro and the soft "from Sarah" line are quieter, the
+  verse sits at full level, and the refrain lifts, through a per-section level
+  that scales bass, chords, and percussion.
+- A little more air between words (word and phrase rests lengthened) so the
+  greeting breathes.
+- The cadence is smoother: a four-note stepwise descent G E D C with a mild
+  ritardando and a soft walking bass under it, landing on a warm held tonic
+  chord (root, octave, and triad) instead of the old abrupt three-note drop.
+
+### Listening with numbers (after)
+
+Re-rendered /tmp/signature-tune-demo.wav and the three sample WAVs, then ran the
+same objective report:
+
+- Demo: duration 36.67 s, peak -1.56 dBFS, 0 clips, RMS -10.99 dBFS.
+- 01-for-michael (same as the demo), 02-birthday-card, 03-thank-you-note: peaks
+  -1.56, -1.53, -1.54 dBFS, all 0 clips.
+- Clicks over 0.35 full scale: 0 on all four files (the same metric Session 5
+  reported as 0). At the stricter 0.30 threshold the demo shows 5 sample pairs;
+  inspection of their neighbourhoods shows they are continuous steep slopes of
+  the loud bass fundamental (for example a smooth run from -0.6 to +0.6 over a
+  dozen samples), not discontinuities, so they are music, not clicks.
+- Averaged spectrum: 0-100 Hz now 3.1% (was 0.2%, the bass has body), 500-1000 Hz
+  18.1%, 1-2 kHz 4.9%, with presence and air lifted while the mix stays warm
+  rather than harsh. Section dynamics now read clearly: a soft intro around
+  -25 to -29 dB, the verse around -9 to -11 dB, and a clear lift and a clean
+  fade through the cadence tail.
+
+Peak is below the -1 dBFS ceiling with margin on every file.
+
+### Before and after (demo)
+
+- Peak: -3.24 dBFS -> -1.56 dBFS.
+- Clips: 0 -> 0.
+- Clicks (>0.35): 0 -> 0. Clicks (>0.30): 17 -> 5 (continuous loud-bass slopes,
+  not discontinuities).
+- RMS: -14.14 dBFS -> -10.99 dBFS (louder, fuller).
+- Low end (0-100 Hz): 0.2% -> 3.1%.
+- Duration: 35.48 s -> 36.67 s (the extra air between words and the longer
+  cadence).
+
+### Tests and checks
+
+- npm test: 69 tests, 69 passed, 0 failed. P10 (full-card song round trip) and
+  P11 (decorative events ignored) still recover the exact name, message, and
+  sender from the melody events alone; the render check still confirms the demo
+  stays below -1 dBFS with no clipping, and the deterministic-render check still
+  passes.
+- node scripts/check-public-copy.mjs: scanned 15 public files, no violations.
+- No WAV files were committed to the repository; all WAV renders stayed in /tmp.
+
+### MP3s
+
+Encoded with /usr/bin/ffmpeg (libmp3lame) at 128 kbps, verified with ffprobe.
+Each is well under 1 MB:
+
+- /tmp/signature-tune-demo.mp3  (587,693 bytes, 36.70 s)
+- /tmp/signature-tune-samples/01-for-michael.mp3  (587,693 bytes)
+- /tmp/signature-tune-samples/02-birthday-card.mp3  (573,065 bytes)
+- /tmp/signature-tune-samples/03-thank-you-note.mp3  (672,539 bytes)
+
+Copied into the project:
+
+- /workspace/kiroween/signature-tune-demo-song.mp3  (587,693 bytes, the demo).
+- media/01-for-michael.mp3, media/02-birthday-card.mp3,
+  media/03-thank-you-note.mp3, so the live site can later offer "Hear the full
+  arrangement" on the judges page. Each is under 1 MB; no large WAVs are in the
+  repository.
