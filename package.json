@@ -1,0 +1,13 @@
+{
+  "name": "signature-tune",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Paper that carries its own song.",
+  "author": "John Khan",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\"",
+    "check:copy": "node scripts/check-public-copy.mjs"
+  }
+}

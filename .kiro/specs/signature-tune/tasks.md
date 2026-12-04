@@ -27,69 +27,69 @@ written in the foundation phase; later sessions do the implementation.
 
 ## Phase 1: Core engine
 
-- [ ] 1.1 Implement the musical cipher in src/cipher.js: 30 slots from ten pitches and
+- [x] 1.1 Implement the musical cipher in src/cipher.js: 30 slots from ten pitches and
   three durations, A to Z direct map, space and punctuation slots, deterministic UTF-8
   hash fallback, one note event per code point, original character preserved per event.
   - _Requirements: R1.1, R1.2, R1.4, R2.1, R2.2, R2.4, R2.5_
-- [ ] 1.2 Implement the A to Z inverse decoder in src/cipher.js and confirm it never
+- [x] 1.2 Implement the A to Z inverse decoder in src/cipher.js and confirm it never
   reconstructs messages from fallback notes.
   - _Requirements: R2.3, R2.6_
-- [ ] 1.3 Implement card validation and Unicode handling in src/codec.js: code-point
+- [x] 1.3 Implement card validation and Unicode handling in src/codec.js: code-point
   counts, length limits, nonblank name via trim-only check, reject malformed Unicode, line
   breaks, and control characters, preserve text exactly.
   - _Requirements: R3.1, R3.2, R3.3, R3.4, R3.5, R3.6_
-- [ ] 1.4 Implement versioned link packing in src/codec.js: compact JSON array, UTF-8,
+- [x] 1.4 Implement versioned link packing in src/codec.js: compact JSON array, UTF-8,
   unpadded Base64 URL, #v1.PAYLOAD fragment, canonical URL assembly.
   - _Requirements: R4.1, R4.4, R4.6_
-- [ ] 1.5 Implement defensive unpacking in src/codec.js following the ordered decode steps,
+- [x] 1.5 Implement defensive unpacking in src/codec.js following the ordered decode steps,
   returning a validated card or a controlled error.
   - _Requirements: R4.2, R7.1, R7.2, R7.3, R7.5_
-- [ ] 1.6 Vendor the MIT scan-code encoder under vendor/ and keep its licence and copyright
+- [x] 1.6 Vendor the MIT scan-code encoder under vendor/ and keep its licence and copyright
   notice intact.
   - _Requirements: R5.1, R10.3_
-- [ ] 1.7 Implement capacity validation: 400-byte URL budget, byte mode, medium error
+- [x] 1.7 Implement capacity validation: 400-byte URL budget, byte mode, medium error
   correction, version-15 ceiling, 77 by 77 matrix limit; reject over-capacity cards and
   show the capacity warning.
   - _Requirements: R3.7, R3.8, R4.3, R5.1_
-- [ ] 1.8 Implement the SVG melody strip in src/tune-strip.js using DOM methods.
+- [x] 1.8 Implement the SVG melody strip in src/tune-strip.js using DOM methods.
   - _Requirements: R1.6_
-- [ ] 1.9 Create the seeded property generators and fixtures under tests/ (seeded PRNG,
+- [x] 1.9 Create the seeded property generators and fixtures under tests/ (seeded PRNG,
   A to Z builder, Unicode sample builder, card builder); record seed and case count.
   - _Requirements: R1, R2, R3, R4_
-- [ ] 1.10 Property test P1 (reversible letter cipher): decode of encoded A to Z slots
+- [x] 1.10 Property test P1 (reversible letter cipher): decode of encoded A to Z slots
   equals the uppercase original, 100+ generated cases plus A, Z, and all 30 slots.
   - _Requirements: R2.2, R2.3_
   - _Property: P1_
-- [ ] 1.11 Property test P2 (case invariance): any case mix of an A to Z string yields an
+- [x] 1.11 Property test P2 (case invariance): any case mix of an A to Z string yields an
   identical pitch and duration sequence, 100+ cases plus Kiro and KIRO.
   - _Requirements: R1.3, R2.3_
   - _Property: P2_
-- [ ] 1.12 Property test P3 (scale membership and deterministic fallback): every pitch in
+- [x] 1.12 Property test P3 (scale membership and deterministic fallback): every pitch in
   scale, every duration in set, repeated encoding identical, one event per code point, over
   accented text, other scripts, and emoji, 100+ cases.
   - _Requirements: R1.1, R1.2, R1.4, R2.1, R2.4_
   - _Property: P3_
-- [ ] 1.13 Property test P4 (card serialization round trip): unpack of pack returns the
+- [x] 1.13 Property test P4 (card serialization round trip): unpack of pack returns the
   exact name, message, and sender, over spaces, punctuation, accents, combining marks,
   emoji, and right-to-left text, 100+ cases.
   - _Requirements: R3.5, R4.1, R4.2_
   - _Property: P4_
-- [ ] 1.14 Property test P5 (scan-code capacity): accepted printable cards have a URL at
+- [x] 1.14 Property test P5 (scan-code capacity): accepted printable cards have a URL at
   most 400 ASCII bytes, encode in byte mode at medium error correction, and a matrix at
   most 77 by 77; over-capacity cards are rejected, 100+ cases plus boundary and overflow.
   - _Requirements: R4.3, R5.1_
   - _Property: P5_
-- [ ] 1.15 Property test P6 (total and safe decoding): malformed fragments, unsupported
+- [x] 1.15 Property test P6 (total and safe decoding): malformed fragments, unsupported
   versions, oversized inputs, invalid UTF-8, invalid JSON, wrong types, and markup-like
   payloads never throw, always return a validated card or controlled error, never execute
   or render recovered text as markup, 100+ cases.
   - _Requirements: R7.1, R7.2, R7.3, R7.5, R10.3_
   - _Property: P6_
-- [ ] 1.16 Property test P9 (name independence): two cards with the same name but different
+- [x] 1.16 Property test P9 (name independence): two cards with the same name but different
   message or sender produce identical signature melodies, 100+ cases.
   - _Requirements: R1.1, R1.2, R6.3_
   - _Property: P9_
-- [ ] 1.17 Add the Correctness Check hook and run the full core test suite; record actual
+- [x] 1.17 Add the Correctness Check hook and run the full core test suite; record actual
   pass and fail counts.
   - _Requirements: R9.6_
 
