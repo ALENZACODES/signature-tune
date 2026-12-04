@@ -890,3 +890,70 @@ cipher, codec, routing, CI, and styles are not changed.
   changed; regenerate evidence/test-results.txt from a real run; append a dated Session 18
   entry to evidence/development-log.md.
   - _Requirements: R9.6, R13.13_
+
+## Phase 18: Fit card text to the real measured font width (session 19)
+
+An outside review measured the live card in Chrome and found that the card width estimate was
+too optimistic: `src/card.js` assumed `SERIF_ADVANCE = 0.62` em per letter, but Cormorant
+Garamond capitals measure 0.76 to 0.92 em. Ten capital O ended at 113.7 mm, twenty-four W at
+106.6 mm, GRANDMOTHER at 104 mm, and MOHAMMED at 102.5 mm (crossing the dashed divider), while
+twelve ⭐ ran to 182.7 mm, off the 150 mm card. ⭐ (U+2B50), ⌚ (U+231A), and ▶ (U+25B6) sit
+outside the two hard-coded emoji ranges in `isEmojiCodePoint()`. The Session 15 and 18 width
+tests passed only because they used the same assumed widths as the code. This phase measures
+the drawn width in the browser (`getComputedTextLength()` on a hidden measuring SVG after the
+card fonts load), shrinks the font to fit the 78 mm name column, and uses `textLength` only as
+a last resort; the pure estimate remains as a conservative Node fallback. Audio, cipher, codec,
+routing, CI, and the music box are not changed.
+
+- [x] 18.1 Spec first: revise R13.12 and R13.13 and add R13.14 in requirements.md. R13.12: the
+  name and sender widths are measured from the drawn text (`getComputedTextLength()` on a text
+  element attached to a hidden measuring SVG, after the card fonts load through `document.fonts`
+  when available); the font shrinks in steps until the measured width fits the 78 mm column;
+  `textLength` with `lengthAdjust="spacingAndGlyphs"` applies only as a last resort at the
+  minimum font size and only ever compresses. R13.13: the pure estimate is the fallback when no
+  measuring is available, must be conservative for wide capitals and symbol emoji, and covers the
+  symbol/pictograph ranges rather than two hard-coded emoji ranges. R13.14: the app waits for
+  `document.fonts.ready` (or loads the card font) before the first build and rebuilds the preview
+  once fonts load; the printed and play-screen cards use the same path.
+  - _Requirements: R13.12, R13.13, R13.14_
+- [x] 18.2 Write `scripts/measure-widths.mjs`: write a small HTML page into /tmp that @font-face
+  loads `fonts/cormorant-garamond-600.woff2` and measures `getComputedTextLength()` at font-size
+  100 for each test string (OOOOOOOOOO, 24 W, GRANDMOTHER, MOHAMMED, Michael Smith, アレクサンドラ,
+  中文字音楽音楽音楽, twelve ⭐, twelve ⌚, twelve ▶, twelve 😀, and a sender "From Sarah"), drive
+  headless Chrome without any remote-debugging port (never touch ports 9222 to 9230), parse the
+  result, and save the real widths per 100 px of font size to tests/fixtures/real-text-widths.json
+  with a note on how they were measured. Delete the /tmp profile and page afterwards.
+  - _Requirements: R13.12, R13.13_
+- [x] 18.3 Write failing tests first using the real widths: inject a measurer into `buildCard`
+  (`options.measureText(text, fontSize, fontWeight)`, which card.js uses when present, falling
+  back to the DOM measurer and then the estimate). In tests the measurer returns fixture width
+  times fontSize/100. Assert, for every fixture string as the name, that the chosen font size
+  times its real width fits 78 mm and that `textLength` is absent whenever the text fits at or
+  above the minimum size; the sender does the same within its column. Add a test that the pure
+  fallback estimate is never narrower than the real width for every fixture string, and a unit
+  test that ⭐ ⌚ ▶ count as wide in the fallback. Confirm they fail on the old code.
+  - _Requirements: R13.12, R13.13_
+- [x] 18.4 Fix `src/card.js`: implement the measured fit with a DOM measurer (append a temporary
+  text node to a hidden, absolutely positioned SVG in document.body, read
+  `getComputedTextLength()`, remove it), the shrink loop, the compress-only `textLength` last
+  resort, and a wider conservative fallback (widen capitals and cover the symbol and pictograph
+  ranges, or use `\p{Extended_Pictographic}` where supported). Wait for `document.fonts.ready`
+  (or load the card font) before the first build and rebuild the preview once fonts load. The
+  printed card and the play-screen card use the same path.
+  - _Requirements: R13.12, R13.13, R13.14_
+- [x] 18.5 Part B form fixes: use `input.name-input` (or fix the cascade) so the name field shows
+  Cormorant Garamond at its intended size, with a test asserting the rule exists with the serif
+  family and is not overridden by a later more specific input rule. Make `validateCard()` report
+  which field holds a control character (a `field` property) and mark only that field with
+  aria-invalid and its error, with a test that a control character in the name marks the name
+  only and in the sender marks the sender only. Make the keyboard focus ring visually distinct
+  from the error highlight (gilt/navy double outline for `:focus-visible`, burgundy border for the
+  error) at 3:1 or better against the background, extending the contrast test.
+  - _Requirements: R13.12, R15.4, R8.2_
+- [x] 18.6 Run `npm test` (and PROP_SEED 91 and 4242) and `node scripts/check-public-copy.mjs`;
+  all must pass. Regenerate evidence/test-results.txt from a real run, update
+  evidence/traceability.md, and append a dated Session 19 entry to evidence/development-log.md
+  that states plainly that the Session 15 and 18 width tests used assumed widths and passed while
+  real capitals and symbols still overflowed. Do not update public test counts or the Kiro table
+  yet.
+  - _Requirements: R9.6, R13.12, R13.13, R13.14_

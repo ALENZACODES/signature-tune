@@ -1,0 +1,35 @@
+{
+  "note": "Real getComputedTextLength() of each test string in Cormorant Garamond 600 (fonts/cormorant-garamond-600.woff2), measured at font-size 100, so each value is the drawn width per 100 px of font size. Multiply by fontSize/100 to get the width at a given font size.",
+  "measuredWith": "headless Chrome over the DevTools pipe (--remote-debugging-pipe), getComputedTextLength()",
+  "fontFile": "fonts/cormorant-garamond-600.woff2",
+  "fontSizeMeasuredAt": 100,
+  "date": "2026-12-04",
+  "strings": {
+    "ten-O": "OOOOOOOOOO",
+    "twentyfour-W": "WWWWWWWWWWWWWWWWWWWWWWWW",
+    "GRANDMOTHER": "GRANDMOTHER",
+    "MOHAMMED": "MOHAMMED",
+    "Michael Smith": "Michael Smith",
+    "katakana": "アレクサンドラ",
+    "cjk": "中文字音楽音楽音楽",
+    "twelve-star": "⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐",
+    "twelve-watch": "⌚⌚⌚⌚⌚⌚⌚⌚⌚⌚⌚⌚",
+    "twelve-play": "▶▶▶▶▶▶▶▶▶▶▶▶",
+    "twelve-grin": "😀😀😀😀😀😀😀😀😀😀😀😀",
+    "From Sarah": "From Sarah"
+  },
+  "widthPer100px": {
+    "ten-O": 766,
+    "twentyfour-W": 2203.203,
+    "GRANDMOTHER": 778.5,
+    "MOHAMMED": 603.609,
+    "Michael Smith": 576.109,
+    "katakana": 563.281,
+    "cjk": 900,
+    "twelve-star": 1497.25,
+    "twelve-watch": 1497.25,
+    "twelve-play": 733.203,
+    "twelve-grin": 1497.25,
+    "From Sarah": 458.406
+  }
+}

@@ -96,9 +96,10 @@ function isBlank(str) {
 /**
  * Controlled error result. Never carries technical detail.
  * @param {string} reason friendly, non-technical reason
+ * @param {('name'|'message'|'sender'|null)} [field] which field the problem is about
  */
-function fail(reason) {
-  return { ok: false, reason };
+function fail(reason, field = null) {
+  return { ok: false, reason, field };
 }
 
 /**
@@ -108,7 +109,7 @@ function fail(reason) {
  * @param {unknown} name
  * @param {unknown} message
  * @param {unknown} sender
- * @returns {{ok: true, card: {name: string, message: string, sender: string}} | {ok: false, reason: string}}
+ * @returns {{ok: true, card: {name: string, message: string, sender: string}} | {ok: false, reason: string, field: ('name'|'message'|'sender'|null)}}
  */
 export function validateCard(name, message, sender) {
   // message and sender default to empty strings when absent.
@@ -119,31 +120,43 @@ export function validateCard(name, message, sender) {
     return fail('This card is missing some details. Please check the name, message, and sender.');
   }
 
-  if (!isWellFormedUnicode(name) || !isWellFormedUnicode(message) || !isWellFormedUnicode(sender)) {
-    return fail('Some characters in this card could not be read. Please retype them.');
+  // Report the specific field that fails, so the maker can mark only that field
+  // (not always the message field) with aria-invalid and its error.
+  const fields = [
+    ['name', name],
+    ['message', message],
+    ['sender', sender]
+  ];
+
+  for (const [field, value] of fields) {
+    if (!isWellFormedUnicode(value)) {
+      return fail('Some characters in this card could not be read. Please retype them.', field);
+    }
   }
 
-  if (hasForbiddenControl(name) || hasForbiddenControl(message) || hasForbiddenControl(sender)) {
-    return fail('Please remove any line breaks or hidden characters and try again.');
+  for (const [field, value] of fields) {
+    if (hasForbiddenControl(value)) {
+      return fail('Please remove any line breaks or hidden characters and try again.', field);
+    }
   }
 
   if (isBlank(name)) {
-    return fail('Please enter a name for the card.');
+    return fail('Please enter a name for the card.', 'name');
   }
 
   const nameLen = codePointLength(name);
   if (nameLen < NAME_MIN || nameLen > NAME_MAX) {
-    return fail('The name is a little too long for the card. Try shortening it.');
+    return fail('The name is a little too long for the card. Try shortening it.', 'name');
   }
 
   const messageLen = codePointLength(message);
   if (messageLen > MESSAGE_MAX) {
-    return fail('This message is a little too long for the card. Try shortening it.');
+    return fail('This message is a little too long for the card. Try shortening it.', 'message');
   }
 
   const senderLen = codePointLength(sender);
   if (senderLen > SENDER_MAX) {
-    return fail('The sender name is a little too long for the card. Try shortening it.');
+    return fail('The sender name is a little too long for the card. Try shortening it.', 'sender');
   }
 
   return { ok: true, card: { name, message, sender } };

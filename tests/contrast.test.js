@@ -106,3 +106,46 @@ test('judges a link base colour is burgundy (so the override is needed)', () => 
   assert.ok(rule, '.judges a rule exists');
   assert.match(rule[1], /color\s*:\s*var\(--burgundy\)/);
 });
+
+// --- the keyboard focus ring is distinct from the error highlight ---
+//
+// Part B item 7: :focus-visible must use a colour distinct from the Burgundy
+// error border, and clear at least 3:1 against the page backgrounds so the ring
+// is visible. The focus ring is navy with a gilt offset ring; the error border
+// is Burgundy.
+
+test('the focus-visible ring colour is distinct from the burgundy error border', () => {
+  // The global :focus-visible rule (not .judges a:focus-visible).
+  const rule = /(?:^|[^.\w])\:focus-visible\s*\{([^}]*)\}/m.exec(css);
+  assert.ok(rule, 'a global :focus-visible rule exists');
+  const body = rule[1];
+  // The outline colour must be navy (or gold/gilt), not burgundy.
+  const outline = /outline\s*:[^;]*var\(--(navy|gold|gilt)\b/.exec(body);
+  assert.ok(outline, `:focus-visible outline uses a navy/gold/gilt variable (got "${body.trim()}")`);
+  assert.doesNotMatch(body, /outline\s*:[^;]*var\(--burgundy\)/, 'the focus ring must not be burgundy (the error colour)');
+
+  // The aria-invalid error border is burgundy, so they differ.
+  const invalid = /\[aria-invalid="true"\][^{]*\{([^}]*)\}/.exec(css);
+  assert.ok(invalid, 'an [aria-invalid="true"] rule exists');
+  assert.match(invalid[1], /border-color\s*:\s*var\(--burgundy\)/, 'error border stays burgundy');
+});
+
+test('the focus-ring colours clear 3:1 against ivory and white backgrounds', () => {
+  const rule = /(?:^|[^.\w])\:focus-visible\s*\{([^}]*)\}/m.exec(css);
+  assert.ok(rule, 'a global :focus-visible rule exists');
+  const body = rule[1];
+  // Gather the variables used for outline and box-shadow colours.
+  const names = new Set();
+  for (const m of body.matchAll(/var\((--[\w-]+)\)/g)) names.add(m[1]);
+  assert.ok(names.size >= 1, 'focus ring uses at least one palette variable');
+  for (const name of names) {
+    const hex = resolveHex(name);
+    for (const bg of ['--ivory', '--white']) {
+      const ratio = contrastRatio(hex, resolveHex(bg));
+      assert.ok(
+        ratio >= 3,
+        `focus ring ${name} on ${bg} is ${ratio.toFixed(2)}:1, want >= 3:1`
+      );
+    }
+  }
+});

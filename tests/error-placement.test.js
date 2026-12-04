@@ -131,6 +131,48 @@ test('clearing the problem removes the alert and the invalid mark', () => {
   }
 });
 
+// ---------- control-character field attribution (Part B item 6) ----------
+//
+// A control character (for example a tab, U+0009) must be reported against the
+// field it is in, so the app marks only that field aria-invalid, not always the
+// message field.
+
+test('a control character in the name marks only the name field', () => {
+  const doc = makeMakeDom();
+  const placement = errorPlacement({ name: 'Ann\tie', message: 'Hi', sender: 'Sam' });
+  assert.equal(placement.ok, false);
+  assert.equal(placement.field, 'name', 'the control-character error is attributed to the name');
+  renderFieldError(doc, placement);
+  assert.equal(doc.getElementById('name-input').getAttribute('aria-invalid'), 'true');
+  assert.equal(doc.getElementById('message-input').getAttribute('aria-invalid'), null);
+  assert.equal(doc.getElementById('sender-input').getAttribute('aria-invalid'), null);
+  assert.equal(doc.getElementById('name-error').hidden, false);
+  assert.equal(doc.getElementById('message-error').hidden, true);
+});
+
+test('a control character in the sender marks only the sender field', () => {
+  const doc = makeMakeDom();
+  const placement = errorPlacement({ name: 'Ann', message: 'Hi', sender: 'Sa\tm' });
+  assert.equal(placement.ok, false);
+  assert.equal(placement.field, 'sender', 'the control-character error is attributed to the sender');
+  renderFieldError(doc, placement);
+  assert.equal(doc.getElementById('sender-input').getAttribute('aria-invalid'), 'true');
+  assert.equal(doc.getElementById('name-input').getAttribute('aria-invalid'), null);
+  assert.equal(doc.getElementById('message-input').getAttribute('aria-invalid'), null);
+  assert.equal(doc.getElementById('sender-error').hidden, false);
+});
+
+test('a control character in the message marks only the message field', () => {
+  const doc = makeMakeDom();
+  const placement = errorPlacement({ name: 'Ann', message: 'Hel\tlo', sender: 'Sam' });
+  assert.equal(placement.ok, false);
+  assert.equal(placement.field, 'message');
+  renderFieldError(doc, placement);
+  assert.equal(doc.getElementById('message-input').getAttribute('aria-invalid'), 'true');
+  assert.equal(doc.getElementById('name-input').getAttribute('aria-invalid'), null);
+  assert.equal(doc.getElementById('sender-input').getAttribute('aria-invalid'), null);
+});
+
 // ---------- counter and budget agreement (R15.10) ----------
 
 test('a message at the code-point limit that still fails the URL budget states the reason in plain words', () => {

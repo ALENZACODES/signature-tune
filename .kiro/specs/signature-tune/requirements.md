@@ -477,27 +477,42 @@ box, the wax seal, or the scan code with its quiet zone SHALL come within one mi
 any flourish's rendered extent, and the scale parsed from the built SVG SHALL equal the
 flourish scale the card builder uses.
 
-13.12. THE SYSTEM SHALL estimate each card text element's width per character rather than by
-code-point count alone, counting full-width East Asian characters, emoji, and wide Latin
-letters as wider, and SHALL shrink the name font to fit the name column. WHEN the per-
-character estimate still exceeds the name column width, THE SYSTEM SHALL set the name
-element's textLength with lengthAdjust="spacingAndGlyphs" so the name never reaches the scan-
-code box or its quiet zone. The same width estimate and overflow guard SHALL apply to the
-sender line. This SHALL hold for names such as アレクサンドラ, 中文字音楽音楽音楽, and
-WWWWWWWWWWWWWWWWWWWW, and for a maximum-length emoji name.
+13.12. THE SYSTEM SHALL fit the recipient name and the sender line to the name column
+(78 mm wide, starting at x = 18 mm, ending before the scan block that starts at 106 mm) by
+shrinking the font in steps until the text fits, and SHALL measure the text width from the
+drawn glyphs when a browser layout is available, so the fit reflects the real font rather
+than a per-character guess. In the browser, THE SYSTEM SHALL measure width with
+`getComputedTextLength()` on a `<text>` element attached to a hidden measuring SVG in the
+document, after the card fonts have loaded (through `document.fonts` when available). WHEN
+the measured text still exceeds the column at the minimum font size, THE SYSTEM SHALL apply
+`textLength` with `lengthAdjust="spacingAndGlyphs"` as a last resort, only compressing the
+text (never stretching a name that already fits within the column), so the name or sender
+never reaches the scan-code box or its quiet zone. This SHALL hold for names such as
+OOOOOOOOOO, WWWWWWWWWWWWWWWWWWWWWWWW, GRANDMOTHER, MOHAMMED, アレクサンドラ,
+中文字音楽音楽音楽, and a maximum-length emoji name, and SHALL apply equally to the sender
+line.
 
-13.13. THE SYSTEM SHALL count each emoji (including an emoji with a variation selector and
-a zero-width-joiner sequence, counted once per grapheme cluster where the platform exposes
-grapheme segmentation, and otherwise per code point) at no less than 1.35 em when it
-estimates the width of the name or the sender line, because colour emoji fonts draw each
-emoji about 1.25 to 1.35 em wide, so a per-code-point count at one em under-counts the drawn
-width. WHEN the width estimate for the name or the sender exceeds 92 percent of its column
-width, THE SYSTEM SHALL set that element's `textLength` (no wider than the column) with
-`lengthAdjust="spacingAndGlyphs"`, so a real font drawing emoji wider than the estimate
-cannot push the name or the sender into the scan-code box or its quiet zone. This SHALL hold
-for a name of twelve identical emoji, a maximum-length (twenty-four code point) emoji name, a
-mixed emoji string, and a repeated zero-width-joiner family emoji, and the same estimate and
-guard SHALL apply to the sender line.
+13.13. WHEN no browser layout is available (for example in Node, or an SVG without layout),
+THE SYSTEM SHALL fall back to a pure per-character width estimate, counting full-width East
+Asian characters, wide Latin capitals, and symbol or pictograph glyphs (such as ⭐ U+2B50,
+⌚ U+231A, ▶ U+25B6, and colour emoji) as wider than a narrow Latin letter, and that estimate
+SHALL never be narrower than the glyphs' real drawn width for the tested strings, so the
+Node fallback stays conservative and a card built without layout still keeps the name and the
+sender clear of the scan-code box. The fallback width classes SHALL cover the symbol and
+pictograph ranges (for example U+2190 to U+2BFF, U+2300 to U+23FF, and U+25A0 to U+25FF)
+rather than only the two hard-coded emoji ranges, and SHALL count each emoji or symbol
+grapheme (including a variation-selector or zero-width-joiner sequence, once per grapheme
+cluster where the platform exposes grapheme segmentation, otherwise per code point) at no
+less than its measured drawn width. The same estimate and overflow guard SHALL apply to the
+name and the sender line, holding for a name of twelve identical emoji or symbols, a
+maximum-length emoji name, a mixed emoji string, and a repeated zero-width-joiner family
+emoji.
+
+13.14. WHEN the card is first built before the card fonts have finished loading, THE SYSTEM
+SHALL wait for `document.fonts.ready` (or otherwise load the card font) and rebuild the
+preview once the fonts load, so a width measured in a fallback font is corrected to the real
+font. The printed card and the play-screen card SHALL use the same measured-fit path as the
+maker preview.
 
 ### R14. Responsive playback
 

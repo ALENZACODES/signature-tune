@@ -73,7 +73,9 @@ export function previewState(fields) {
   const validation = validateCard(name, message, sender);
   if (!validation.ok) {
     // Some other validation problem (malformed Unicode, control characters).
-    return { kind: 'problem', field: null, message: validation.reason };
+    // Carry the specific field so the maker marks only that field, not always
+    // the message field.
+    return { kind: 'problem', field: validation.field || null, message: validation.reason };
   }
 
   if (!fitsUrlBudget(validation.card)) {

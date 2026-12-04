@@ -660,3 +660,31 @@ wireMakeOwnLinks();
 wireSkipLink();
 renderStaticDiagrams();
 route();
+
+// The card fits the name and sender to the column from the real drawn glyph
+// width (getComputedTextLength). Until the self-hosted Cormorant Garamond card
+// font has loaded, that measurement is taken in a fallback font and can be
+// wrong, so once the card fonts are ready, rebuild whatever card is on screen
+// so the fit is corrected to the real font. (R13.14)
+function rebuildCurrentCardForFonts() {
+  const hash = window.location.hash || '';
+  const target = routeFor(hash);
+  if (target === 'play' && currentCard) {
+    // Rebuild the hidden print card against the real font metrics.
+    updatePrintCard(currentCard);
+  } else if (target === 'make' && makeState.wired) {
+    // Re-render the maker preview (and the print card) with measured widths.
+    updateMakePreview();
+  }
+}
+
+if (doc.fonts && doc.fonts.ready && typeof doc.fonts.ready.then === 'function') {
+  // Load the two card display weights explicitly, then rebuild on ready.
+  try {
+    if (typeof doc.fonts.load === 'function') {
+      doc.fonts.load('600 15px "Cormorant Garamond"');
+      doc.fonts.load('italic 400 5px "Cormorant Garamond"');
+    }
+  } catch { /* measurement falls back to the estimate */ }
+  Promise.resolve(doc.fonts.ready).then(rebuildCurrentCardForFonts).catch(() => {});
+}

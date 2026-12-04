@@ -82,40 +82,85 @@ export const FLOURISH_REGIONS = computeFlourishRegions();
 const LEFT_X = 18;
 
 // Conservative per-character horizontal advance as a fraction of the font size,
-// used to estimate a text element's width from its character count. Serif
-// display text is wider than sans; both estimates stay on the generous side so
-// the computed box is never narrower than the drawn glyphs. These are the base
-// advances for ordinary (narrow-ish) Latin letters; wider characters are scaled
-// up by charAdvanceFactor below.
-const SERIF_ADVANCE = 0.62;
+// used ONLY for the pure fallback estimate when no measurer is available (Node,
+// or an SVG without layout). In the browser the real drawn width is measured
+// with getComputedTextLength(), so this estimate never governs the browser fit.
+// The fallback is intentionally generous so a card built without layout never
+// lets a name or sender run under the scan code. SERIF_ADVANCE is the base
+// advance for an ordinary (narrow) serif letter; wider glyph classes are scaled
+// up by charAdvanceFactor below. These numbers were checked against the real
+// Cormorant Garamond 600 widths measured by scripts/measure-widths.mjs so the
+// estimate is never narrower than the glyphs actually draw.
+export const SERIF_ADVANCE = 0.62;
 const SANS_ADVANCE = 0.58;
 
-// Emoji advance as a fraction of an em. Colour emoji fonts draw each emoji about
-// 1.25 to 1.35 em wide; counting them at 1.35 em keeps the width estimate from
-// under-counting, so the textLength guard arms before a real render can push a
-// name or sender into the scan code. An all-emoji name estimated at one em was
-// what let twelve emoji run under the scan code before this fix (R13.13).
-const EMOJI_EM = 1.35;
+// Target em widths (fractions of the font size) for the fallback estimate,
+// chosen to stay at or above the real measured Cormorant Garamond widths:
+//   capital letters measured 0.76 to 0.92 em (O 0.77, W 0.92); full-width East
+//   Asian glyphs about 1.0 em; symbol and colour-emoji glyphs about 1.25 em.
+const CAP_EM = 0.82;        // ordinary capital A to Z (>= measured 0.77)
+const WIDE_CAP_EM = 0.95;   // the widest capitals W, M (>= measured 0.92)
+const FULLWIDTH_EM = 1.0;   // CJK / Kana / full-width forms
+const EMOJI_EM = 1.35;      // colour emoji and symbol pictographs (>= measured 1.25)
 
-// Arm the overflow guard when the estimate reaches this fraction of the column
-// width, so real font differences (emoji drawn wider than estimated) cannot push
-// text into the scan box or its quiet zone. (R13.13)
+// Arm the fallback overflow guard when the estimate reaches this fraction of
+// the column width, so real font differences cannot push text into the scan box
+// or its quiet zone when no measurer corrected the fit.
 const GUARD_FRACTION = 0.92;
 
 /**
- * Is this code point part of an emoji presentation (base emoji, regional
- * indicator, variation selector, or zero-width joiner)? Used both to apply the
- * emoji em width and to treat a ZWJ/variation-selector sequence as one wide
- * glyph when grapheme segmentation is unavailable.
+ * Is this code point part of an emoji or a wide symbol/pictograph presentation?
+ * Covers the two emoji blocks AND the symbol and pictograph ranges that colour
+ * fonts draw wide (for example ⭐ U+2B50, ⌚ U+231A, ▶ U+25B6), plus regional
+ * indicators, variation selectors, and the zero-width joiner, so a width
+ * estimate counts these glyphs as wide and treats a ZWJ/variation sequence as
+ * one wide glyph when grapheme segmentation is unavailable.
+ * @param {number} cp
+ * @returns {boolean}
+ */
+function isWideSymbolCodePoint(cp) {
+  return (
+    (cp >= 0x1F000 && cp <= 0x1FAFF) ||  // emoji & pictographs
+    (cp >= 0x2600 && cp <= 0x27BF) ||    // misc symbols & dingbats
+    (cp >= 0x2190 && cp <= 0x2BFF) ||    // arrows, technical, shapes, misc symbols (⭐ 2B50, ▶ 25B6)
+    (cp >= 0x2300 && cp <= 0x23FF) ||    // misc technical (⌚ 231A)
+    (cp >= 0x25A0 && cp <= 0x25FF) ||    // geometric shapes
+    (cp >= 0x1F1E6 && cp <= 0x1F1FF) ||  // regional indicators
+    cp === 0x200D || cp === 0xFE0F || cp === 0xFE0E || cp === 0x20E3 ||
+    (cp >= 0x1F3FB && cp <= 0x1F3FF)     // skin-tone modifiers
+  );
+}
+
+// A single-glyph Extended_Pictographic test, used where the engine supports the
+// Unicode property escape. It widens recognition beyond the ranges above.
+let EXTENDED_PICTOGRAPHIC = null;
+try {
+  EXTENDED_PICTOGRAPHIC = new RegExp('\\p{Extended_Pictographic}', 'u');
+} catch {
+  EXTENDED_PICTOGRAPHIC = null;
+}
+
+/**
+ * Does this single code point draw as a wide symbol or emoji glyph?
+ * @param {string} ch one-code-point string
+ * @returns {boolean}
+ */
+function isWideSymbolChar(ch) {
+  const cp = ch.codePointAt(0);
+  if (isWideSymbolCodePoint(cp)) return true;
+  if (EXTENDED_PICTOGRAPHIC && EXTENDED_PICTOGRAPHIC.test(ch)) return true;
+  return false;
+}
+
+/**
+ * Is this code point part of an emoji/wide-symbol presentation? Kept under the
+ * old name for the "has wide glyphs" check and the display-unit folding; now
+ * delegates to the broader symbol/pictograph test so ⭐ ⌚ ▶ count as wide.
  * @param {number} cp
  * @returns {boolean}
  */
 function isEmojiCodePoint(cp) {
-  return (
-    (cp >= 0x1F000 && cp <= 0x1FAFF) || (cp >= 0x2600 && cp <= 0x27BF) ||
-    (cp >= 0x1F1E6 && cp <= 0x1F1FF) || cp === 0x200D || cp === 0xFE0F ||
-    cp === 0xFE0E || cp === 0x20E3 || (cp >= 0x1F3FB && cp <= 0x1F3FF)
-  );
+  return isWideSymbolCodePoint(cp);
 }
 
 /**
@@ -142,18 +187,20 @@ function hasWideGlyphs(str) {
 }
 
 /**
- * Per-character width factor (relative to a base narrow Latin letter) for width
- * estimation. Full-width East Asian characters take about a full em; emoji take
- * about 1.35 em (colour emoji fonts draw wider than one em); wide Latin capitals
- * (W, M) and similar take more room than average. Counting these wider keeps the estimate from under-counting a name's real drawn width,
- * which is what let wide names run under the scan code before this fix.
+ * Per-character width factor (relative to the base narrow serif advance) for
+ * the fallback width estimate. Full-width East Asian characters take about a
+ * full em; symbol and colour-emoji glyphs about 1.35 em; wide Latin capitals
+ * (W, M) the most among letters, ordinary capitals less. Counting these wider
+ * keeps the estimate from under-counting a name's real drawn width, which is
+ * what let wide names and symbol emoji run under the scan code before this fix.
  *
- * The returned factor multiplies the base advance (SERIF_ADVANCE/SANS_ADVANCE),
- * so a factor of 1 keeps the base advance and a larger factor widens it.
+ * The returned factor multiplies the base advance (SERIF_ADVANCE/SANS_ADVANCE).
+ * Each class is expressed as its target em width divided by SERIF_ADVANCE so
+ * the product is the intended em width regardless of the base advance passed.
  * @param {string} ch a single-character string (one code point)
  * @returns {number}
  */
-function charAdvanceFactor(ch) {
+export function charAdvanceFactor(ch) {
   const cp = ch.codePointAt(0);
   // Full-width / wide East Asian ranges (Hangul, CJK, Kana, full-width forms).
   const fullWidth =
@@ -161,13 +208,11 @@ function charAdvanceFactor(ch) {
     (cp >= 0xAC00 && cp <= 0xD7A3) || (cp >= 0xF900 && cp <= 0xFAFF) ||
     (cp >= 0x3000 && cp <= 0x303F) || (cp >= 0x3040 && cp <= 0x30FF) ||
     (cp >= 0xFF00 && cp <= 0xFF60) || (cp >= 0x20000 && cp <= 0x3FFFD);
-  const emoji =
-    (cp >= 0x1F000 && cp <= 0x1FAFF) || (cp >= 0x2600 && cp <= 0x27BF) ||
-    (cp >= 0x1F1E6 && cp <= 0x1F1FF);
-  if (emoji) return EMOJI_EM / SERIF_ADVANCE;      // ~1.35 em (colour emoji fonts)
-  if (fullWidth) return 1.0 / SERIF_ADVANCE;        // about one em wide
-  // Wide Latin capitals relative to the base narrow advance.
-  if (ch === 'W' || ch === 'M' || ch === 'W'.toLowerCase()) return 0.8 / SERIF_ADVANCE;
+  if (isWideSymbolChar(ch)) return EMOJI_EM / SERIF_ADVANCE;   // symbols & colour emoji
+  if (fullWidth) return FULLWIDTH_EM / SERIF_ADVANCE;           // about one em wide
+  if (ch === 'W' || ch === 'M') return WIDE_CAP_EM / SERIF_ADVANCE;
+  // Any other upper-case letter (A to Z and accented capitals).
+  if (ch !== ch.toLowerCase() && ch === ch.toUpperCase()) return CAP_EM / SERIF_ADVANCE;
   return 1;
 }
 
@@ -213,7 +258,7 @@ function displayUnits(str) {
  * @param {number} advance base advance (SERIF_ADVANCE or SANS_ADVANCE)
  * @returns {number}
  */
-function estimateTextWidth(content, fontSize, advance = SANS_ADVANCE) {
+export function estimateTextWidth(content, fontSize, advance = SANS_ADVANCE) {
   let units = 0;
   for (const ch of displayUnits(content)) units += advance * charAdvanceFactor(ch);
   return units * fontSize;
@@ -251,18 +296,139 @@ function text(doc, content, attrs) {
   return node;
 }
 
+// Font weights used by the two fitted text elements, so a measurer can match
+// the drawn weight. The name is 600 (semibold); the sender is 400 italic.
+const NAME_FONT_WEIGHT = 600;
+const SENDER_FONT_WEIGHT = 400;
+
+/**
+ * Build a DOM-backed width measurer when a real browser layout is available.
+ * It appends a temporary <text> to a hidden, absolutely positioned <svg> in
+ * document.body, reads getComputedTextLength(), and removes it. Returns null
+ * when no usable layout exists (the fake test document, Node, or an SVG without
+ * layout), so the caller can fall back to an injected measurer or the estimate.
+ * @param {Document} doc
+ * @returns {((text:string, fontSize:number, fontWeight:number, italic:boolean)=>number)|null}
+ */
+function domMeasurer(doc) {
+  const body = doc.body;
+  if (!body || typeof body.appendChild !== 'function') return null;
+  // Create one hidden measuring SVG and reuse it across calls.
+  let host = null;
+  const SERIF = '"Cormorant Garamond", Georgia, "Times New Roman", serif';
+  const measure = (content, fontSize, fontWeight = 400, italic = false) => {
+    try {
+      if (!host) {
+        host = doc.createElementNS(SVG_NS, 'svg');
+        host.setAttribute('width', '0');
+        host.setAttribute('height', '0');
+        host.setAttribute('aria-hidden', 'true');
+        host.style.position = 'absolute';
+        host.style.left = '-99999px';
+        host.style.top = '0';
+        host.style.overflow = 'hidden';
+        body.appendChild(host);
+      }
+      const t = doc.createElementNS(SVG_NS, 'text');
+      t.setAttribute('x', '0');
+      t.setAttribute('y', '0');
+      t.setAttribute('font-family', SERIF);
+      t.setAttribute('font-size', String(fontSize));
+      t.setAttribute('font-weight', String(fontWeight));
+      if (italic) t.setAttribute('font-style', 'italic');
+      t.appendChild(doc.createTextNode(content));
+      host.appendChild(t);
+      // getComputedTextLength is only meaningful with a real layout engine.
+      if (typeof t.getComputedTextLength !== 'function') {
+        host.removeChild(t);
+        return null;
+      }
+      const w = t.getComputedTextLength();
+      host.removeChild(t);
+      if (!Number.isFinite(w) || w <= 0) return null;
+      return w;
+    } catch {
+      return null;
+    }
+  };
+  return measure;
+}
+
+/**
+ * Fit a text element to a column width by shrinking the font and, only as a
+ * last resort at the minimum font size, compressing with textLength. Width is
+ * taken from the measurer when it returns a finite width, otherwise from the
+ * conservative estimate. textLength is applied ONLY when the content still
+ * exceeds the column at the minimum font size (never to stretch text that fits).
+ *
+ * @param {object} opts
+ * @param {string} opts.content the text to fit
+ * @param {number} opts.startFont starting font size (mm)
+ * @param {number} opts.minFont minimum font size (mm)
+ * @param {number} opts.step shrink step (mm)
+ * @param {number} opts.colWidth available column width (mm)
+ * @param {number} opts.fontWeight weight for the measurer
+ * @param {boolean} opts.italic italic for the measurer
+ * @param {number} opts.baseAdvance SERIF_ADVANCE or SANS_ADVANCE for the estimate
+ * @param {(t:string,fs:number,fw:number,it:boolean)=>number|null} [opts.measure]
+ * @returns {{fontSize:number, textLength:number|null, drawnWidth:number}}
+ */
+function fitText(opts) {
+  const {
+    content, startFont, minFont, step, colWidth,
+    fontWeight = 400, italic = false, baseAdvance, measure
+  } = opts;
+
+  const widthAt = (fs) => {
+    if (measure) {
+      const w = measure(content, fs, fontWeight, italic);
+      if (Number.isFinite(w) && w > 0) return w;
+    }
+    return estimateTextWidth(content, fs, baseAdvance);
+  };
+
+  let fontSize = startFont;
+  while (fontSize > minFont + 1e-9 && widthAt(fontSize) > colWidth) {
+    fontSize = Math.round((fontSize - step) * 1000) / 1000;
+  }
+  if (fontSize < minFont) fontSize = minFont;
+
+  const width = widthAt(fontSize);
+  if (width > colWidth) {
+    // Still too wide at the floor: compress with textLength (never stretch).
+    return { fontSize, textLength: colWidth, drawnWidth: colWidth };
+  }
+  return { fontSize, textLength: null, drawnWidth: width };
+}
+
 /**
  * Build the finished card SVG for a validated card.
  *
  * @param {{name: string, message: string, sender: string}} card
  * @param {object} [options]
  * @param {Document} [options.document] DOM document (defaults to global document)
+ * @param {(text:string, fontSize:number, fontWeight:number)=>number} [options.measureText]
+ *   Optional width measurer. When present, card.js uses it to fit the name and
+ *   sender to the column; otherwise it uses a DOM measurer (getComputedTextLength
+ *   on a hidden SVG) when a real layout is available, and finally the pure
+ *   per-character estimate (the conservative Node fallback).
  * @returns {{ok: true, svg: SVGElement, layout: object} | {ok: false}} ok:false when the scan code will not fit
  */
 export function buildCard(card, options = {}) {
   const doc = options.document || (typeof document !== 'undefined' ? document : null);
   if (!doc) {
     throw new Error('buildCard requires a DOM document');
+  }
+
+  // Resolve a width measurer: the injected one wins (tests and a caller that
+  // already measured), then a DOM measurer when a real layout exists, else null
+  // (the pure estimate is used). The injected measurer takes (text, fontSize,
+  // fontWeight); wrap it to the (text, fontSize, fontWeight, italic) shape.
+  let measure = null;
+  if (typeof options.measureText === 'function') {
+    measure = (content, fontSize, fontWeight) => options.measureText(content, fontSize, fontWeight);
+  } else {
+    measure = domMeasurer(doc);
   }
 
   const link = buildLink(card);
@@ -335,37 +501,49 @@ export function buildCard(card, options = {}) {
     'font-size': 3.2, fill: MUTED_NAVY, 'letter-spacing': 0.3
   }));
 
-  // Recipient name (serif display). Scale the font down for longer names so the
-  // whole name stays within the left column, clear of the central seam and the
-  // scan block on the right. Width is estimated per character (full-width East
-  // Asian characters, emoji, and wide Latin letters count wider), so a wide
-  // name shrinks enough and never runs under the scan code.
+  // Recipient name (serif display). Fit it to the left name column (78 mm,
+  // clear of the central seam and the scan block). The width is measured from
+  // the drawn glyphs when a browser layout (or an injected measurer) is
+  // available, so the fit reflects the real Cormorant Garamond metrics rather
+  // than a per-character guess; otherwise a conservative estimate is used.
+  // The font shrinks in steps until the text fits; textLength is applied only
+  // as a last resort at the minimum font size, and only ever compresses.
   const nameLen = [...card.name].length;
-  const nameColWidth = (CARD_W - 54) - LEFT_X; // left column up to the seam
-  let nameFontSize = nameLen <= 10 ? 15 : nameLen <= 16 ? 11 : 8;
-  while (nameFontSize > 4 && estimateTextWidth(card.name, nameFontSize, SERIF_ADVANCE) > nameColWidth) {
-    nameFontSize -= 0.5;
+  const nameColWidth = (CARD_W - 54) - LEFT_X; // 78 mm: left column up to the seam
+  const nameStartFont = nameLen <= 10 ? 15 : nameLen <= 16 ? 11 : 8;
+  const nameFit = fitText({
+    content: card.name,
+    startFont: nameStartFont,
+    minFont: 4,
+    step: 0.5,
+    colWidth: nameColWidth,
+    fontWeight: NAME_FONT_WEIGHT,
+    italic: false,
+    baseAdvance: SERIF_ADVANCE,
+    measure
+  });
+  // When no measurer corrected the fit, arm a tighter guard for wide glyphs so
+  // the estimate's uncertainty cannot push a wide name into the scan box.
+  if (!measure && nameFit.textLength === null && hasWideGlyphs(card.name)) {
+    const est = estimateTextWidth(card.name, nameFit.fontSize, SERIF_ADVANCE);
+    if (est > nameColWidth * GUARD_FRACTION) {
+      nameFit.textLength = nameColWidth;
+      nameFit.drawnWidth = nameColWidth;
+    }
   }
-  // Hard guard: if the estimate reaches 92% of the column width (a wide
-  // full-width or emoji name, where the real font may draw wider than the
-  // estimate), constrain the drawn glyphs with textLength + lengthAdjust so the
-  // name never reaches the scan-code box or its quiet zone. (R13.13)
-  const nameEstWidth = estimateTextWidth(card.name, nameFontSize, SERIF_ADVANCE);
+  const nameFontSize = nameFit.fontSize;
   const nameAttrs = {
     x: LEFT_X, y: 56,
     'font-family': '"Cormorant Garamond", Georgia, "Times New Roman", serif',
     'font-size': nameFontSize, 'font-weight': 600, fill: NAVY
   };
-  let nameDrawnWidth = nameEstWidth;
-  const nameGuardAt = hasWideGlyphs(card.name) ? nameColWidth * GUARD_FRACTION : nameColWidth;
-  if (nameEstWidth > nameGuardAt) {
-    nameAttrs.textLength = nameColWidth;
+  if (nameFit.textLength !== null) {
+    nameAttrs.textLength = nameFit.textLength;
     nameAttrs.lengthAdjust = 'spacingAndGlyphs';
-    nameDrawnWidth = nameColWidth;
   }
   anchors.push({ label: 'name', x: LEFT_X, y: 56 });
   // Record the real drawn box (honouring any textLength constraint).
-  boxes.push({ label: 'name', kind: 'text', x1: LEFT_X, y1: 56 - nameFontSize * 0.8, x2: LEFT_X + nameDrawnWidth, y2: 56 + nameFontSize * 0.25 });
+  boxes.push({ label: 'name', kind: 'text', x1: LEFT_X, y1: 56 - nameFontSize * 0.8, x2: LEFT_X + nameFit.drawnWidth, y2: 56 + nameFontSize * 0.25 });
   svg.appendChild(text(doc, card.name, nameAttrs));
 
   // Melody strip under the name, scaled to fit the left area before the seam.
@@ -389,29 +567,40 @@ export function buildCard(card, options = {}) {
   const senderBaselineY = 84;
   if (card.sender && card.sender.length > 0) {
     const senderText = 'From ' + card.sender;
-    const senderColWidth = (CARD_W - 54) - LEFT_X;
-    let senderFontSize = 5;
-    while (senderFontSize > 3 && estimateTextWidth(senderText, senderFontSize, SERIF_ADVANCE) > senderColWidth) {
-      senderFontSize -= 0.25;
+    const senderColWidth = (CARD_W - 54) - LEFT_X; // 78 mm
+    const senderFit = fitText({
+      content: senderText,
+      startFont: 5,
+      minFont: 3,
+      step: 0.25,
+      colWidth: senderColWidth,
+      fontWeight: SENDER_FONT_WEIGHT,
+      italic: true,
+      baseAdvance: SERIF_ADVANCE,
+      measure
+    });
+    if (!measure && senderFit.textLength === null && hasWideGlyphs(senderText)) {
+      const est = estimateTextWidth(senderText, senderFit.fontSize, SERIF_ADVANCE);
+      if (est > senderColWidth * GUARD_FRACTION) {
+        senderFit.textLength = senderColWidth;
+        senderFit.drawnWidth = senderColWidth;
+      }
     }
-    const senderEstWidth = estimateTextWidth(senderText, senderFontSize, SERIF_ADVANCE);
+    const senderFontSize = senderFit.fontSize;
     const senderAttrs = {
       x: LEFT_X, y: senderBaselineY,
       'font-family': '"Cormorant Garamond", Georgia, serif', 'font-style': 'italic',
       'font-size': senderFontSize, fill: NAVY
     };
-    let senderDrawnWidth = senderEstWidth;
-    const senderGuardAt = hasWideGlyphs(senderText) ? senderColWidth * GUARD_FRACTION : senderColWidth;
-    if (senderEstWidth > senderGuardAt) {
-      senderAttrs.textLength = senderColWidth;
+    if (senderFit.textLength !== null) {
+      senderAttrs.textLength = senderFit.textLength;
       senderAttrs.lengthAdjust = 'spacingAndGlyphs';
-      senderDrawnWidth = senderColWidth;
     }
     anchors.push({ label: 'sender', x: LEFT_X, y: senderBaselineY });
     boxes.push({
       label: 'sender', kind: 'text',
       x1: LEFT_X, y1: senderBaselineY - senderFontSize * 0.8,
-      x2: LEFT_X + senderDrawnWidth, y2: senderBaselineY + senderFontSize * 0.25
+      x2: LEFT_X + senderFit.drawnWidth, y2: senderBaselineY + senderFontSize * 0.25
     });
     svg.appendChild(text(doc, senderText, senderAttrs));
   }
